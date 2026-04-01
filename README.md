@@ -1,0 +1,1 @@
+# Allocator-of-Smart-Space-Tech-Resource-Analysis-ASTRA-
