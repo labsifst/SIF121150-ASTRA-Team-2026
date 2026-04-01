@@ -1,0 +1,73 @@
+@model StudentDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Mahasiswa";
+    ViewData["PageSubtitle"] = "Cari ruang yang cocok, ajukan pinjam, dan pantau status secara real time.";
+}
+
+<section class="stack-lg">
+    <div class="hero-banner">
+        <div>
+            <h2>@Model.HeroTitle</h2>
+            <p>@Model.HeroSubtitle</p>
+        </div>
+        <div class="hero-actions">
+            <a asp-action="Submission" class="btn btn-primary">Ajukan peminjaman</a>
+            <a asp-action="Calendar" class="btn btn-secondary">Lihat kalender</a>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+    <div class="content-grid">
+        <section class="panel panel-span-2">
+            <div class="panel-header">
+                <div>
+                    <h3>Ruang rekomendasi</h3>
+                    <p>Daftar ruang terbaik dari skor kecocokan sistem.</p>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("/Views/Shared/Partials/_RoomCards.cshtml", Model.RecommendedRooms)
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Status pengajuan</h3>
+                    <p>Progres pengajuan aktif saat ini.</p>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("/Views/Shared/Partials/_StatusTimeline.cshtml", Model.SubmissionSteps)
+        </aside>
+    </div>
+
+    <div class="content-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Rekomendasi cepat</h3>
+                    <p>Alternatif ruang berdasarkan skor tertinggi.</p>
+                </div>
+            </div>
+
+            <ul class="plain-list">
+                @foreach (var item in Model.QuickRecommendations)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Butuh bantuan?</h3>
+                    <p>Dokumen, panduan, dan notifikasi ada di dashboard.</p>
+                </div>
+            </div>
+
+            <a href="#" class="btn btn-primary">Buka pusat bantuan</a>
+        </section>
+    </div>
+</section>

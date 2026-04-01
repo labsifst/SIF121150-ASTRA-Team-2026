@@ -1,0 +1,106 @@
+@model SubmissionViewModel
+@{
+    ViewData["Title"] = "Pengajuan Peminjaman";
+    ViewData["PageSubtitle"] = "Form dibuat bertahap agar input tidak membebani pengguna dan tetap mudah dipahami.";
+}
+
+<section class="stack-lg">
+    <div class="content-grid">
+        <section class="panel panel-span-2">
+            <div class="panel-header">
+                <div>
+                    <h3>Form kegiatan</h3>
+                    <p>Lengkapi data kegiatan, kebutuhan ruang, dan dokumen pendukung.</p>
+                </div>
+                <div class="steps-inline">
+                    <span class="step-chip active">1 Detail kegiatan</span>
+                    <span class="step-chip">2 Waktu & ruang</span>
+                    <span class="step-chip">3 Dokumen</span>
+                    <span class="step-chip">4 Review</span>
+                </div>
+            </div>
+
+            <form class="form-grid">
+                <div class="form-group">
+                    <label>Nama kegiatan</label>
+                    <input class="input" value="@Model.ActivityName" />
+                </div>
+                <div class="form-group">
+                    <label>Organisasi / Unit</label>
+                    <input class="input" value="@Model.Organization" />
+                </div>
+                <div class="form-group">
+                    <label>Tanggal kegiatan</label>
+                    <input class="input" value="@Model.EventDate" />
+                </div>
+                <div class="form-group">
+                    <label>Waktu mulai</label>
+                    <input class="input" value="@Model.StartTime" />
+                </div>
+                <div class="form-group">
+                    <label>Waktu selesai</label>
+                    <input class="input" value="@Model.EndTime" />
+                </div>
+                <div class="form-group">
+                    <label>Jumlah peserta</label>
+                    <input class="input" value="@Model.Participants peserta" />
+                </div>
+                <div class="form-group form-span-2">
+                    <label>Deskripsi singkat</label>
+                    <textarea class="input textarea">@Model.Description</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Jenis kegiatan</label>
+                    <input class="input" value="@Model.ActivityType" />
+                </div>
+                <div class="form-group">
+                    <label>Fasilitas wajib</label>
+                    <input class="input" value="@Model.RequiredFacilities" />
+                </div>
+            </form>
+
+            <div class="attachment-row">
+                @foreach (var item in Model.Attachments)
+                {
+                    <div class="upload-card">
+                        <strong>Preview</strong>
+                        <span>@item</span>
+                    </div>
+                }
+            </div>
+
+            <div class="actions-between">
+                <button class="btn btn-secondary" type="button">Simpan draft</button>
+                <div class="button-group">
+                    <button class="btn btn-secondary" type="button">Cek ruangan</button>
+                    <button class="btn btn-primary" type="button">Ajukan sekarang</button>
+                </div>
+            </div>
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Validasi cerdas</h3>
+                    <p>Sistem memeriksa bentrok dan memberi rekomendasi ruang.</p>
+                </div>
+            </div>
+
+            <div class="callout success">
+                <strong>Collision detection</strong>
+                <p>Tidak ada bentrok pada tanggal dan waktu yang dipilih.</p>
+            </div>
+
+            <h4>Top rekomendasi Simple Additive Weighting</h4>
+            <ul class="plain-list">
+                @foreach (var room in Model.Recommendations)
+                {
+                    <li>@room.Name <strong>@room.MatchScore%</strong></li>
+                }
+            </ul>
+
+            <div class="panel-separator"></div>
+            @await Html.PartialAsync("/Views/Shared/Partials/_StatusTimeline.cshtml", Model.SubmissionSteps)
+        </aside>
+    </div>
+</section>

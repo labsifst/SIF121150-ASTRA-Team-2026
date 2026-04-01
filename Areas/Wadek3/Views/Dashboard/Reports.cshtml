@@ -1,0 +1,118 @@
+@using System.Linq
+@model ReportViewModel
+@{
+    ViewData["Title"] = "Monitoring Laporan Statistik";
+    ViewData["PageSubtitle"] = "Dashboard visual untuk melihat frekuensi penggunaan ruang, konflik, dan tingkat persetujuan.";
+    var usageMax = Model.MonthlyUsage.Max(x => x.Value);
+    var rejectMax = Model.Rejections.Max(x => x.Value);
+}
+
+<section class="stack-lg">
+    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+    <div class="content-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Penggunaan ruang per bulan</h3>
+                    <p>Total pemakaian per bulan.</p>
+                </div>
+            </div>
+
+            <div class="chart-bars">
+                @foreach (var item in Model.MonthlyUsage)
+                {
+                    var height = (int)Math.Round(item.Value / (double)usageMax * 180);
+                    <div class="bar-wrapper">
+                        <div class="chart-bar" style="height:@($"{Math.Max(height, 40)}px")"></div>
+                        <span>@item.Label</span>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Tingkat penolakan per kategori</h3>
+                    <p>Alasan penolakan yang paling sering.</p>
+                </div>
+            </div>
+
+            <div class="chart-bars small">
+                @foreach (var item in Model.Rejections)
+                {
+                    var height = (int)Math.Round(item.Value / (double)rejectMax * 180);
+                    <div class="bar-wrapper">
+                        <div class="chart-bar alt" style="height:@($"{Math.Max(height, 40)}px")"></div>
+                        <span>@item.Label</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="content-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Heatmap jam sibuk</h3>
+                    <p>Pemetaan aktivitas ruang per jam.</p>
+                </div>
+            </div>
+
+            <div class="heatmap">
+                <div class="heatmap-head">
+                    <span></span>
+                    <span>Sen</span>
+                    <span>Sel</span>
+                    <span>Rab</span>
+                    <span>Kam</span>
+                    <span>Jum</span>
+                </div>
+                @foreach (var row in Model.HeatmapRows)
+                {
+                    <div class="heatmap-row">
+                        <span>@row.Label</span>
+                        @foreach (var cell in row.Cells)
+                        {
+                            <div class="heat-cell level-@cell"></div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Top ruang paling sering dipakai</h3>
+                    <p>Ruang dengan intensitas tertinggi.</p>
+                </div>
+            </div>
+
+            <ul class="plain-list">
+                @foreach (var item in Model.TopRooms)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Insight pimpinan</h3>
+                    <p>Ringkasan tindakan yang direkomendasikan.</p>
+                </div>
+            </div>
+
+            <ul class="plain-list">
+                @foreach (var item in Model.Insights)
+                {
+                    <li><span class="badge @(item.Tone == "action" ? "warning" : "info")">@item.Tone</span> @item.Title</li>
+                }
+            </ul>
+        </section>
+    </div>
+</section>

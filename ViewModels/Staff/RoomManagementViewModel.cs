@@ -1,0 +1,20 @@
+using Astra.Mvc.ViewModels.Common;
+
+namespace Astra.Mvc.ViewModels.Staff;
+
+public class RoomManagementViewModel
+{
+    public List<StatCardViewModel> Stats { get; set; } = [];
+    public List<RoomInventoryItemViewModel> Rooms { get; set; } = [];
+    public RoomInventoryItemViewModel SelectedRoom { get; set; } = new();
+}
+
+public class RoomInventoryItemViewModel
+{
+    public string Name { get; set; } = string.Empty;
+    public string Location { get; set; } = string.Empty;
+    public int Capacity { get; set; }
+    public string Features { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string Notes { get; set; } = string.Empty;
+}

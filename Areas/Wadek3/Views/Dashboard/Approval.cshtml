@@ -1,0 +1,62 @@
+@model ApprovalViewModel
+@{
+    ViewData["Title"] = "Persetujuan Peminjaman";
+    ViewData["PageSubtitle"] = "Pimpinan memberi keputusan akhir berdasarkan urgensi, kelengkapan, dan ketersediaan fasilitas.";
+}
+
+<section class="stack-lg">
+    <div class="content-grid">
+        <section class="panel panel-span-2">
+            <div class="panel-header">
+                <div>
+                    <h3>Detail pengajuan</h3>
+                    <p>@Model.Activity</p>
+                </div>
+                <span class="badge success">@Model.DocumentStatus</span>
+            </div>
+
+            <div class="detail-grid">
+                <div class="detail-item"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
+                <div class="detail-item"><span>Unit</span><strong>@Model.Unit</strong></div>
+                <div class="detail-item"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
+                <div class="detail-item"><span>Jam</span><strong>@Model.TimeRange</strong></div>
+                <div class="detail-item"><span>Ruang usulan</span><strong>@Model.ProposedRoom</strong></div>
+                <div class="detail-item"><span>Skor ruang</span><strong>@Model.MatchScore%</strong></div>
+                <div class="detail-item"><span>Bentrok</span><strong>@Model.Conflicts</strong></div>
+            </div>
+
+            <div class="content-grid">
+                <section class="panel nested">
+                    <h4>Pertimbangan keputusan</h4>
+                    <ul class="plain-list">
+                        @foreach (var item in Model.Considerations)
+                        {
+                            <li>@item.Label <strong>@item.Value</strong></li>
+                        }
+                    </ul>
+                </section>
+
+                <section class="panel nested">
+                    <h4>Catatan</h4>
+                    <textarea class="input textarea">Tuliskan alasan persetujuan, penolakan, atau perubahan ruang / waktu.</textarea>
+                </section>
+            </div>
+
+            <div class="actions-between">
+                <button class="btn btn-danger">Tolak pengajuan</button>
+                <button class="btn btn-primary">Setujui pengajuan</button>
+            </div>
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Status pengajuan</h3>
+                    <p>Alur approval saat ini.</p>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("/Views/Shared/Partials/_StatusTimeline.cshtml", Model.Steps)
+        </aside>
+    </div>
+</section>

@@ -1,0 +1,73 @@
+@model LandingPageViewModel
+@{
+    ViewData["Title"] = "Masuk ke ASTRA";
+}
+
+<section class="landing-wrapper">
+    <div class="landing-hero">
+        <div class="landing-badge">@Model.AppName</div>
+        <h1>@Model.AppName - @Model.Title</h1>
+        <p>@Model.Description</p>
+
+        <div class="feature-grid">
+            @foreach (var feature in Model.Features)
+            {
+                <article class="feature-card">
+                    <span class="feature-icon">@feature.Icon</span>
+                    <div>
+                        <h3>@feature.Title</h3>
+                        <p>@feature.Description</p>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div class="landing-stats">
+            @foreach (var stat in Model.Stats)
+            {
+                <div class="mini-stat">
+                    <span>@stat.Title</span>
+                    <strong>@stat.Value</strong>
+                    <small>@stat.Subtitle</small>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="login-card">
+        <div class="brand-inline">
+            <div class="brand-mark">A</div>
+            <strong>Masuk ke ASTRA</strong>
+        </div>
+        <p>Gunakan NIM / NIP kampus untuk mengakses dashboard.</p>
+
+        <form asp-action="Login" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+
+            <div class="form-group">
+                <label asp-for="Login.CampusId"></label>
+                <input asp-for="Login.CampusId" class="input" placeholder="Masukkan identitas kampus" />
+                <span asp-validation-for="Login.CampusId" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Login.Password"></label>
+                <input asp-for="Login.Password" class="input" placeholder="Masukkan password" />
+                <span asp-validation-for="Login.Password" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Login.Role">Masuk sebagai (demo)</label>
+                <select asp-for="Login.Role" class="input">
+                    <option value="Mahasiswa">Mahasiswa</option>
+                    <option value="StaffAkademik">Staf Akademik</option>
+                    <option value="Wadek3">Wakil Dekan 3</option>
+                    <option value="Kabag">Kepala Bagian</option>
+                </select>
+                <span asp-validation-for="Login.Role" class="field-error"></span>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Masuk ke dashboard</button>
+        </form>
+    </div>
+</section>

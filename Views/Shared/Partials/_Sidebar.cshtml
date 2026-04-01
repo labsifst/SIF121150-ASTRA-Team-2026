@@ -1,0 +1,19 @@
+@model IEnumerable<Astra.Mvc.ViewModels.Common.SidebarItemViewModel>
+
+<div class="sidebar-brand">
+    <div class="brand-mark">A</div>
+    <div>
+        <strong>ASTRA</strong>
+        <span>Allocator of Smart Space</span>
+    </div>
+</div>
+
+<nav class="sidebar-nav">
+    @foreach (var item in Model)
+    {
+        <a asp-area="@item.Area" asp-controller="@item.Controller" asp-action="@item.Action" class="nav-item @(item.IsActive ? "active" : "")">
+            <span class="nav-icon">@item.Icon</span>
+            <span>@item.Label</span>
+        </a>
+    }
+</nav>

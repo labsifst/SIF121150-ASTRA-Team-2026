@@ -1,0 +1,24 @@
+using Astra.Mvc.ViewModels.Common;
+
+namespace Astra.Mvc.ViewModels.Wadek;
+
+public class ApprovalViewModel
+{
+    public string Activity { get; set; } = string.Empty;
+    public string Applicant { get; set; } = string.Empty;
+    public string Unit { get; set; } = string.Empty;
+    public string EventDate { get; set; } = string.Empty;
+    public string TimeRange { get; set; } = string.Empty;
+    public string ProposedRoom { get; set; } = string.Empty;
+    public int MatchScore { get; set; }
+    public int Conflicts { get; set; }
+    public string DocumentStatus { get; set; } = string.Empty;
+    public List<ApprovalConsiderationItemViewModel> Considerations { get; set; } = [];
+    public List<TimelineStepViewModel> Steps { get; set; } = [];
+}
+
+public class ApprovalConsiderationItemViewModel
+{
+    public string Label { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+}

@@ -1,0 +1,12 @@
+@model IEnumerable<Astra.Mvc.ViewModels.Common.StatCardViewModel>
+
+<div class="stats-grid">
+    @foreach (var stat in Model)
+    {
+        <div class="stat-card @stat.Tone">
+            <span class="stat-title">@stat.Title</span>
+            <strong class="stat-value">@stat.Value</strong>
+            <small class="stat-subtitle">@stat.Subtitle</small>
+        </div>
+    }
+</div>

@@ -1,0 +1,49 @@
+@using Astra.Mvc.ViewModels.Common
+@{
+    var roleName = ViewData["RoleName"]?.ToString() ?? "Pengguna";
+    var unitName = ViewData["UnitName"]?.ToString() ?? "FST UIN Sunan Ampel Surabaya";
+    var avatarText = ViewData["AvatarText"]?.ToString() ?? "A";
+    var sidebarItems = ViewData["SidebarItems"] as List<SidebarItemViewModel> ?? new();
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ASTRA</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="dashboard-shell">
+        <aside class="sidebar">
+            @await Html.PartialAsync("/Views/Shared/Partials/_Sidebar.cshtml", sidebarItems)
+            <div class="help-card">
+                <h4>Butuh bantuan?</h4>
+                <p>Dokumen, panduan, dan status notifikasi ada di dashboard.</p>
+                <a href="#" class="btn btn-white">Buka pusat bantuan</a>
+            </div>
+        </aside>
+
+        <main class="main-shell">
+            <header class="topbar">
+                <div>
+                    <h1>@ViewData["Title"]</h1>
+                    <p>@ViewData["PageSubtitle"]</p>
+                </div>
+
+                <div class="profile-pill">
+                    <div class="avatar">@avatarText</div>
+                    <div>
+                        <strong>@roleName</strong>
+                        <span>@unitName</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+</body>
+</html>

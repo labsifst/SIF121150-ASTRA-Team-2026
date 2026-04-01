@@ -1,0 +1,46 @@
+@model WadekDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Wadek 3";
+    ViewData["PageSubtitle"] = "Memantau antrean peminjaman dan memberi keputusan akhir persetujuan peminjaman ruangan.";
+}
+
+<section class="stack-lg">
+    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Antrean persetujuan peminjaman</h3>
+                <p>Permohonan yang menunggu keputusan pimpinan.</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Pemohon</th>
+                        <th>Kegiatan</th>
+                        <th>Ruang</th>
+                        <th>Status</th>
+                        <th>Waktu</th>
+                        <th>Prioritas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.QueueItems)
+                    {
+                        <tr>
+                            <td>@item.Applicant</td>
+                            <td>@item.Activity</td>
+                            <td>@item.Room</td>
+                            <td><span class="badge info">@item.Status</span></td>
+                            <td>@item.Time</td>
+                            <td><span class="badge @(item.Priority == "Tinggi" ? "danger" : item.Priority == "Sedang" ? "warning" : "default")">@item.Priority</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

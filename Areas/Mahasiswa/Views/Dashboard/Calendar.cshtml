@@ -1,0 +1,102 @@
+@model CalendarViewModel
+@{
+    ViewData["Title"] = "Kalender Ketersediaan Ruangan";
+    ViewData["PageSubtitle"] = "Kalender interaktif agar mahasiswa tidak lagi mengecek spreadsheet secara manual.";
+}
+
+<section class="stack-lg">
+    <div class="panel">
+        <div class="filter-row">
+            <div class="form-group compact">
+                <label>Bulan</label>
+                <input class="input" value="@Model.MonthLabel" />
+            </div>
+            <div class="form-group compact">
+                <label>Jenis ruang</label>
+                <input class="input" value="@Model.RoomType" />
+            </div>
+            <div class="form-group compact">
+                <label>Gedung</label>
+                <input class="input" value="@Model.Building" />
+            </div>
+            <div class="form-group compact grow">
+                <label>Cari ruang</label>
+                <input class="input" value="@Model.SearchKeyword" />
+            </div>
+            <button class="btn btn-primary filter-btn">Terapkan filter</button>
+        </div>
+    </div>
+
+    <div class="content-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Daftar ruang</h3>
+                    <p>Status cepat ketersediaan ruang.</p>
+                </div>
+            </div>
+
+            <ul class="plain-list room-list">
+                @foreach (var room in Model.Rooms)
+                {
+                    <li>
+                        <span>@room.Name</span>
+                        <span class="badge @(room.IsAvailable ? "success" : "danger")">@(room.IsAvailable ? "Tersedia" : "Tidak Tersedia")</span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="panel panel-span-2">
+            <div class="panel-header">
+                <div>
+                    <h3>Kalender ketersediaan</h3>
+                    <p>Klik slot untuk melihat detail ruang.</p>
+                </div>
+            </div>
+
+            <div class="calendar-weekdays">
+                <span>Sen</span>
+                <span>Sel</span>
+                <span>Rab</span>
+                <span>Kam</span>
+                <span>Jum</span>
+                <span>Sab</span>
+                <span>Min</span>
+            </div>
+            <div class="calendar-grid">
+                @foreach (var day in Model.Days)
+                {
+                    <div class="calendar-cell @(day.IsAvailable ? "available" : "blocked")">
+                        <strong>@day.DayLabel</strong>
+                        <small>@day.StatusLabel</small>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Slot terpilih</h3>
+                    <p>@Model.SelectedRoom</p>
+                </div>
+            </div>
+
+            <div class="details-card">
+                <div class="badge success">Tersedia</div>
+                <p>Kapasitas @Model.SelectedCapacity orang</p>
+                <p>Fasilitas: @Model.SelectedFacilities</p>
+                <p>Lokasi: @Model.SelectedLocation</p>
+            </div>
+
+            <div class="legend">
+                <span><i class="legend-dot available"></i>Tersedia</span>
+                <span><i class="legend-dot blocked"></i>Tidak tersedia</span>
+            </div>
+
+            <p class="muted">Jika slot utama tidak tersedia, tampilkan alternatif yang paling dekat waktunya.</p>
+            <a asp-action="Submission" class="btn btn-primary">Ajukan ruang ini</a>
+        </aside>
+    </div>
+</section>

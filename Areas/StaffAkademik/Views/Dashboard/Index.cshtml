@@ -1,0 +1,84 @@
+@model StaffDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Staff Akademik";
+    ViewData["PageSubtitle"] = "Memantau antrean verifikasi, data ruang, dan status pengajuan harian.";
+}
+
+<section class="stack-lg">
+    <div class="hero-banner">
+        <div>
+            <h2>Antrean verifikasi hari ini terpusat di satu layar.</h2>
+            <p>Staf akademik memeriksa kelengkapan dokumen, mengecek jadwal, lalu meneruskan ke pimpinan.</p>
+        </div>
+        <div class="hero-actions">
+            <a asp-action="Verification" class="btn btn-primary">Buka antrean</a>
+            <a asp-action="Rooms" class="btn btn-secondary">Kelola ruang</a>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+    <div class="content-grid">
+        <section class="panel panel-span-2">
+            <div class="panel-header">
+                <div>
+                    <h3>Antrean verifikasi dokumen</h3>
+                    <p>Pantau permohonan yang masuk per hari.</p>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Pemohon</th>
+                            <th>Kegiatan</th>
+                            <th>Ruang</th>
+                            <th>Status</th>
+                            <th>Waktu</th>
+                            <th>Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.QueueItems)
+                        {
+                            <tr>
+                                <td>@item.Applicant</td>
+                                <td>@item.Activity</td>
+                                <td>@item.Room</td>
+                                <td><span class="badge info">@item.Status</span></td>
+                                <td>@item.TimeRange</td>
+                                <td>@item.Date</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Shortcut kerja</h3>
+                    <p>Akses cepat ke pekerjaan harian.</p>
+                </div>
+            </div>
+
+            <ul class="plain-list">
+                @foreach (var item in Model.Shortcuts)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+
+            <div class="panel-separator"></div>
+            <h4>Agenda yang sudah disetujui</h4>
+            <ul class="plain-list">
+                @foreach (var item in Model.ApprovedAgenda)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </aside>
+    </div>
+</section>

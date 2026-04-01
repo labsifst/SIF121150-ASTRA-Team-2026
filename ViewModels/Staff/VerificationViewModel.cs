@@ -1,0 +1,26 @@
+namespace Astra.Mvc.ViewModels.Staff;
+
+public class VerificationViewModel
+{
+    public string Applicant { get; set; } = string.Empty;
+    public string Activity { get; set; } = string.Empty;
+    public string Room { get; set; } = string.Empty;
+    public string EventDate { get; set; } = string.Empty;
+    public string TimeRange { get; set; } = string.Empty;
+    public int Participants { get; set; }
+    public List<VerificationCheckItemViewModel> Checks { get; set; } = [];
+    public List<string> Documents { get; set; } = [];
+    public List<AuditTrailItemViewModel> AuditTrail { get; set; } = [];
+}
+
+public class VerificationCheckItemViewModel
+{
+    public string Title { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+}
+
+public class AuditTrailItemViewModel
+{
+    public string Activity { get; set; } = string.Empty;
+    public string Time { get; set; } = string.Empty;
+}

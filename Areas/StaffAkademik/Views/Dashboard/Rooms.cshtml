@@ -1,0 +1,127 @@
+@model RoomManagementViewModel
+@{
+    ViewData["Title"] = "Manajemen Data Ruangan";
+    ViewData["PageSubtitle"] = "Kelola inventaris ruang, kapasitas, fasilitas, dan status kelayakan.";
+}
+
+<section class="stack-lg">
+    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+    <div class="panel">
+        <div class="filter-row">
+            <div class="form-group compact grow">
+                <label>Cari ruang</label>
+                <input class="input" value="Ketik nama ruang" />
+            </div>
+            <div class="form-group compact">
+                <label>Gedung</label>
+                <input class="input" value="FST" />
+            </div>
+            <div class="form-group compact">
+                <label>Status</label>
+                <input class="input" value="Aktif" />
+            </div>
+            <div class="form-group compact">
+                <label>Jenis</label>
+                <input class="input" value="Kelas / Lab / Seminar" />
+            </div>
+            <button class="btn btn-primary filter-btn">Terapkan filter</button>
+        </div>
+    </div>
+
+    <div class="content-grid">
+        <section class="panel panel-span-2">
+            <div class="panel-header">
+                <div>
+                    <h3>Inventaris ruang</h3>
+                    <p>Data ruang beserta kapasitas dan status terkini.</p>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Ruang</th>
+                            <th>Lokasi</th>
+                            <th>Kapasitas</th>
+                            <th>Fasilitas</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var room in Model.Rooms)
+                        {
+                            <tr>
+                                <td>@room.Name</td>
+                                <td>@room.Location</td>
+                                <td>@room.Capacity</td>
+                                <td>@room.Features</td>
+                                <td><span class="badge @(RoomStatusClass(room.Status))">@room.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel-separator"></div>
+
+            <h3>Form penambahan ruangan</h3>
+            <form class="form-grid">
+                <div class="form-group">
+                    <label>Nama ruangan</label>
+                    <input class="input" value="Ruang Sidang 2" />
+                </div>
+                <div class="form-group">
+                    <label>Lokasi</label>
+                    <input class="input" value="FST Lt. 3" />
+                </div>
+                <div class="form-group">
+                    <label>Fasilitas</label>
+                    <input class="input" value="Proyektor, sound system, AC" />
+                </div>
+                <div class="form-group">
+                    <label>Kapasitas</label>
+                    <input class="input" value="40 peserta" />
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <input class="input" value="Aktif / Maintenance" />
+                </div>
+                <div class="form-group form-span-2">
+                    <label>Deskripsi singkat</label>
+                    <textarea class="input textarea">Penjelasan singkat terkait ruangan.</textarea>
+                </div>
+            </form>
+
+            <button class="btn btn-primary">Tambah ruang</button>
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Detail ruang</h3>
+                    <p>@Model.SelectedRoom.Name</p>
+                </div>
+            </div>
+
+            <div class="detail-block">
+                <strong>@Model.SelectedRoom.Capacity orang</strong>
+                <p>@Model.SelectedRoom.Location</p>
+                <p>@Model.SelectedRoom.Status</p>
+                <p>@Model.SelectedRoom.Features</p>
+                <p class="muted">@Model.SelectedRoom.Notes</p>
+            </div>
+        </aside>
+    </div>
+</section>
+
+@functions {
+    private string RoomStatusClass(string status) => status switch
+    {
+        "Layak" => "success",
+        "Dalam Perbaikan" => "warning",
+        "Tidak Layak" => "danger",
+        _ => "default"
+    };
+}

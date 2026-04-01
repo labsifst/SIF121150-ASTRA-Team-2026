@@ -1,0 +1,15 @@
+@using System.Linq
+@model IEnumerable<Astra.Mvc.ViewModels.Common.TimelineStepViewModel>
+
+<div class="timeline">
+    @foreach (var step in Model.OrderBy(x => x.Order))
+    {
+        <div class="timeline-item">
+            <div class="timeline-dot">@step.Order</div>
+            <div>
+                <strong>@step.Title</strong>
+                <p>@step.Status</p>
+            </div>
+        </div>
+    }
+</div>

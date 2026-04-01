@@ -1,0 +1,16 @@
+@model IEnumerable<Astra.Mvc.ViewModels.Common.RoomCardViewModel>
+
+<div class="room-grid">
+    @foreach (var room in Model)
+    {
+        <article class="card room-card">
+            <div class="room-card__header">
+                <h3>@room.Name</h3>
+                <span class="badge success">Skor @room.MatchScore%</span>
+            </div>
+            <p>@room.Location</p>
+            <p class="muted">@room.Features</p>
+            <a href="#" class="text-link">Lihat detail</a>
+        </article>
+    }
+</div>
