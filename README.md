@@ -1,3 +1,4 @@
+
 # ASTRA MVC Starter (.NET 8)
 
 Starter project ini dibuat dari referensi layout ASTRA pada PDF/Figma yang berisi:
@@ -141,3 +142,5 @@ Semua styling global.
 ## Catatan implementasi
 Project ini fokus pada **konversi tampilan** dari desain ke ASP.NET Core MVC.
 Logika bisnis seperti autentikasi nyata, upload file, approval workflow, dan perhitungan SAW belum dihubungkan ke database.
+
+# Allocator-of-Smart-Space-Tech-Resource-Analysis-ASTRA-
