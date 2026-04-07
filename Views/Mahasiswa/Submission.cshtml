@@ -70,10 +70,10 @@
             </div>
 
             <div class="actions-between">
-                <button class="btn btn-secondary" type="button">Simpan draft</button>
+                <button class="btn btn-secondary" type="button" onclick="fnToast('Draft tersimpan sementara.', 'success')">Simpan draft</button>
                 <div class="button-group">
-                    <button class="btn btn-secondary" type="button">Cek ruangan</button>
-                    <button class="btn btn-primary" type="button">Ajukan sekarang</button>
+                    <button class="btn btn-secondary" type="button" onclick="fnCekRuangan()">Cek ruangan</button>
+                    <button class="btn btn-primary" type="button" onclick="fnAjukan()">Ajukan sekarang</button>
                 </div>
             </div>
         </section>
@@ -104,3 +104,121 @@
         </aside>
     </div>
 </section>
+@section Scripts {
+<script>
+    //cek collision + saw rekom
+    function fnCekRuangan() {
+        var date  = $('input[class="input"]').eq(2).val();
+        var start = $('input[class="input"]').eq(3).val(); 
+        var end   = $('input[class="input"]').eq(4).val(); 
+        var pax   = parseInt($('input[class="input"]').eq(5).val()) || 0;
+
+        if (!date || !start || !end) {
+            fnToast('Isi tanggal dan waktu terlebih dahulu.', 'error');
+            return;
+        }
+
+        fnOpenModal(
+            'Validasi Cerdas & Rekomendasi SAW',
+            '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>'
+        );
+        $('#astraModalBody').html('<p>Memeriksa ketersediaan ruangan...</p>');
+
+        //cek collision
+        $.ajax({
+            type: 'GET',
+            url: '@Url.Action("GetRecommendations", "Mahasiswa")',
+            data: { date: date, startTime: start, endTime: end, participantCount: pax },
+            beforeSend: function() {},
+            complete: function() {},
+            success: function(res) {
+                if (!res.success) {
+                    $('#astraModalBody').html('<p style="color:red">' + res.message + '</p>');
+                    return;
+                }
+                var html = '<div class="callout success" style="margin-bottom:1rem;">';
+                html += '<strong>Collision Detection</strong>';
+                html += '<p>Slot waktu diperiksa. Lihat rekomendasi terbaik di bawah.</p></div>';
+                html += '<h4>Top Rekomendasi (SAW)</h4><ul class="plain-list">';
+
+                if (res.recommendations && res.recommendations.length) {
+                    res.recommendations.forEach(function(r) {
+                        html += '<li style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid #e5e7eb;">' +
+                            '<span><strong>' + r.name + '</strong><br/>' +
+                            '<small>' + (r.location || '-') + ' • ' + r.capacity + ' orang</small></span>' +
+                            '<span style="display:flex;align-items:center;gap:.5rem;">' +
+                            '<span class="badge success">' + r.score + '%</span>' +
+                            '<button class="btn btn-secondary" style="padding:.2rem .6rem;font-size:.8rem;" ' +
+                            'onclick="fnPilihRuang('' + r.id + '','' + r.name + '')">Pilih</button>' +
+                            '</span></li>';
+                    });
+                } else {
+                    html += '<li>Tidak ada ruang tersedia pada slot ini.</li>';
+                }
+
+                html += '</ul>';
+                $('#astraModalBody').html(html);
+            },
+            error: function() {
+                $('#astraModalBody').html('<p style="color:red">Gagal memeriksa ketersediaan.</p>');
+            }
+        });
+    }
+
+    var _selectedRoomId   = null;
+    var _selectedRoomName = '';
+
+    function fnPilihRuang(id, name) {
+        _selectedRoomId   = id;
+        _selectedRoomName = name;
+        fnToast('Ruang terpilih: ' + name, 'success');
+        fnCloseModal();
+    }
+
+    function fnAjukan() {
+        var inputs   = $('input.input');
+        var activity = inputs.eq(0).val();
+        var org      = inputs.eq(1).val();
+        var date     = inputs.eq(2).val();
+        var start    = inputs.eq(3).val();
+        var end_     = inputs.eq(4).val();
+        var pax      = parseInt(inputs.eq(5).val()) || 0;
+
+        if (!activity || !date || !start || !end_) {
+            fnToast('Lengkapi data kegiatan, tanggal, dan waktu.', 'error');
+            return;
+        }
+
+        if (!_selectedRoomId) {
+            fnToast('Pilih ruangan terlebih dahulu melalui Cek Ruangan.', 'error');
+            return;
+        }
+
+        fnPost(
+            '@Url.Action("SubmitReservation", "Mahasiswa")',
+            {
+                roomId:           _selectedRoomId,
+                activityName:     activity,
+                organization:     org,
+                date:             date,
+                startTime:        start,
+                endTime:          end_,
+                participantCount: pax
+            },
+            function(res) {
+                fnOpenModal(
+                    'Pengajuan Berhasil Dikirim',
+                    '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
+                );
+                $('#astraModalBody').html(
+                    '<div class="callout success">' +
+                    '<strong>Pengajuan Terkirim!</strong>' +
+                    '<p>' + res.message + '</p>' +
+                    '<p>Pantau status di halaman <strong>Riwayat</strong>.</p>' +
+                    '</div>'
+                );
+            }
+        );
+    }
+</script>
+}

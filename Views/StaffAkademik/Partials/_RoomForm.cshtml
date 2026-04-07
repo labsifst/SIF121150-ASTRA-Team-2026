@@ -1,0 +1,59 @@
+@model ASTRA.Models.Room
+@* Partial ini dimuat via AJAX ke dalam modal di Rooms.cshtml *@
+
+<div class="form-grid">
+    <input type="hidden" id="modalRoomId" value="@Model.Id" />
+
+    <div class="form-group">
+        <label>Nama ruangan</label>
+        <input class="input" id="modalRoomName" value="@Model.RoomName" placeholder="Nama ruangan" />
+    </div>
+    <div class="form-group">
+        <label>Kode ruang</label>
+        <input class="input" id="modalRoomCode" value="@Model.RoomCode" placeholder="mis. FST-301" />
+    </div>
+    <div class="form-group">
+        <label>Gedung</label>
+        <input class="input" id="modalBuilding" value="@Model.Building" placeholder="FST" />
+    </div>
+    <div class="form-group">
+        <label>Lantai</label>
+        <input class="input" id="modalFloor" value="@Model.Floor" type="number" />
+    </div>
+    <div class="form-group">
+        <label>Lokasi</label>
+        <input class="input" id="modalLocation" value="@Model.Location" placeholder="Gedung FST Lt. 3" />
+    </div>
+    <div class="form-group">
+        <label>Kapasitas default</label>
+        <input class="input" id="modalCapacityDefault" value="@Model.CapacityDefault" type="number" />
+    </div>
+    <div class="form-group">
+        <label>Kapasitas min</label>
+        <input class="input" id="modalCapacityMin" value="@Model.CapacityMin" type="number" />
+    </div>
+    <div class="form-group">
+        <label>Kapasitas max</label>
+        <input class="input" id="modalCapacityMax" value="@Model.CapacityMax" type="number" />
+    </div>
+    <div class="form-group form-span-2">
+        <label>Deskripsi</label>
+        <textarea class="input textarea" id="modalDescription">@Model.Description</textarea>
+    </div>
+    <div class="form-group form-span-2">
+        <label>Catatan kelayakan</label>
+        <textarea class="input textarea" id="modalNotes">@Model.Notes</textarea>
+    </div>
+    <div class="form-group">
+        <label>
+            <input type="checkbox" id="modalRequiresLabPermit" @(Model.RequiresLabPermit ? "checked" : "") />
+            Butuh izin lab
+        </label>
+    </div>
+    <div class="form-group">
+        <label>
+            <input type="checkbox" id="modalIsActive" @(Model.IsActive ? "checked" : "") />
+            Ruang aktif
+        </label>
+    </div>
+</div>

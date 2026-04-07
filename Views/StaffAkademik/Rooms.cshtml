@@ -1,5 +1,6 @@
 @model RoomManagementViewModel
 @{
+    Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Manajemen Data Ruangan";
     ViewData["PageSubtitle"] = "Kelola inventaris ruang, kapasitas, fasilitas, dan status kelayakan.";
 }
@@ -47,6 +48,7 @@
                             <th>Kapasitas</th>
                             <th>Fasilitas</th>
                             <th>Status</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -58,6 +60,12 @@
                                 <td>@room.Capacity</td>
                                 <td>@room.Features</td>
                                 <td><span class="badge @(RoomStatusClass(room.Status))">@room.Status</span></td>
+                                <td>
+                                    <button class="btn btn-secondary" style="padding:.25rem .6rem;font-size:.8rem;"
+                                        onclick="fnEdit('@Guid.NewGuid()')">Edit</button>
+                                    <button class="btn btn-danger" style="padding:.25rem .6rem;font-size:.8rem;"
+                                        onclick="fnSetStatus('@Guid.NewGuid()', false)">Nonaktif</button>
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -94,7 +102,7 @@
                 </div>
             </form>
 
-            <button class="btn btn-primary">Tambah ruang</button>
+            <button class="btn btn-primary" onclick="fnAdd()">Tambah ruang</button>
         </section>
 
         <aside class="panel">
@@ -124,4 +132,78 @@
         "Tidak Layak" => "danger",
         _ => "default"
     };
+}
+@section Scripts {
+<script>
+    function fnAdd() {
+        fnLoadPartial(
+            '@Url.Action("GetRoomFormAdd", "StaffAkademik")',
+            'Tambah Ruangan Baru',
+            '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+            '<button class="btn btn-primary" onclick="fnSaveAdd()">Simpan</button>'
+        );
+    }
+
+    function fnSaveAdd() {
+        fnPost(
+            '@Url.Action("SaveRoomAdd", "StaffAkademik")',
+            {
+                roomName:        $('#modalRoomName').val(),
+                roomCode:        $('#modalRoomCode').val(),
+                building:        $('#modalBuilding').val(),
+                floor:           $('#modalFloor').val(),
+                location:        $('#modalLocation').val(),
+                capacityMin:     $('#modalCapacityMin').val(),
+                capacityDefault: $('#modalCapacityDefault').val(),
+                capacityMax:     $('#modalCapacityMax').val(),
+                description:     $('#modalDescription').val(),
+                notes:           $('#modalNotes').val(),
+                requiresLabPermit: $('#modalRequiresLabPermit').is(':checked'),
+                isActive:        $('#modalIsActive').is(':checked')
+            },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnEdit(id) {
+        fnLoadPartial(
+            '@Url.Action("GetRoomFormEdit", "StaffAkademik")' + '?id=' + id,
+            'Edit Ruangan',
+            '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+            '<button class="btn btn-primary" onclick="fnSaveEdit()">Simpan</button>'
+        );
+    }
+
+    function fnSaveEdit() {
+        fnPost(
+            '@Url.Action("SaveRoomEdit", "StaffAkademik")',
+            {
+                id:              $('#modalRoomId').val(),
+                roomName:        $('#modalRoomName').val(),
+                roomCode:        $('#modalRoomCode').val(),
+                building:        $('#modalBuilding').val(),
+                floor:           $('#modalFloor').val(),
+                location:        $('#modalLocation').val(),
+                capacityMin:     $('#modalCapacityMin').val(),
+                capacityDefault: $('#modalCapacityDefault').val(),
+                capacityMax:     $('#modalCapacityMax').val(),
+                description:     $('#modalDescription').val(),
+                notes:           $('#modalNotes').val(),
+                requiresLabPermit: $('#modalRequiresLabPermit').is(':checked'),
+                isActive:        $('#modalIsActive').is(':checked')
+            },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnSetStatus(id, isActive) {
+        var label = isActive ? 'mengaktifkan' : 'menonaktifkan';
+        if (!confirm('Yakin ingin ' + label + ' ruangan ini?')) return;
+        fnPost(
+            '@Url.Action("SetRoomStatus", "StaffAkademik")',
+            { id: id, isActive: isActive },
+            function() { location.reload(); }
+        );
+    }
+</script>
 }

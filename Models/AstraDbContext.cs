@@ -4,13 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ASTRA.Models;
 
-public partial class NewAstraContext : DbContext
+public partial class AstraDbContext : DbContext
 {
-    public NewAstraContext()
+    public AstraDbContext()
     {
     }
 
-    public NewAstraContext(DbContextOptions<NewAstraContext> options)
+    public AstraDbContext(DbContextOptions<AstraDbContext> options)
         : base(options)
     {
     }

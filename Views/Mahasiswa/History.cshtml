@@ -30,7 +30,8 @@
                     <tbody>
                         @foreach (var item in Model.Items)
                         {
-                            <tr>
+                            <tr style="cursor:pointer;"
+                                onclick="fnBukaDetail('@item.Activity','@item.Date','@item.Room','@item.Status','@item.Note','@string.Join("|", item.Attachments)')">
                                 <td>@item.Activity</td>
                                 <td>@item.Date</td>
                                 <td>@item.Room</td>
@@ -80,4 +81,38 @@
         "Ditolak" => "danger",
         _ => "default"
     };
+}
+@section Scripts {
+<script>
+    function fnBukaDetail(activity, date, room, status, note, attachments) {
+        var files = attachments ? attachments.split('|') : [];
+        var fileHtml = files.length
+            ? files.map(function(f) { return '<li>' + f + '</li>'; }).join('')
+            : '<li>Tidak ada lampiran.</li>';
+
+        var badgeClass = { 'Disetujui':'success','Diproses':'info','Butuh revisi':'warning','Ditolak':'danger' }[status] || 'default';
+
+        var html =
+            '<div class="detail-block">' +
+            '<p><strong>Kegiatan:</strong> ' + activity + '</p>' +
+            '<p><strong>Tanggal:</strong> ' + date + '</p>' +
+            '<p><strong>Ruang:</strong> ' + room + '</p>' +
+            '<p><strong>Status:</strong> <span class="badge ' + badgeClass + '">' + status + '</span></p>' +
+            '<p><strong>Catatan:</strong> ' + (note || '-') + '</p>' +
+            '</div>' +
+            '<div class="detail-block"><strong>Lampiran</strong><ul class="plain-list">' + fileHtml + '</ul></div>';
+
+        fnOpenModal(
+            'Detail Riwayat Pengajuan',
+            '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>' +
+            '<button class="btn btn-primary" onclick="fnAjukanUlang('' + activity + '')">Ajukan Ulang</button>'
+        );
+        $('#astraModalBody').html(html);
+    }
+
+    function fnAjukanUlang(activity) {
+        try { sessionStorage.setItem('prefill_activity', activity); } catch(e){}
+        window.location.href = '@Url.Action("Submission", "Mahasiswa")';
+    }
+</script>
 }

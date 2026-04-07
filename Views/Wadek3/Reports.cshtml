@@ -116,3 +116,20 @@
         </section>
     </div>
 </section>
+@section Scripts {
+<script>
+    function fnExport(format) {
+        fnOpenModal(
+            'Export Laporan',
+            '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>'
+        );
+        $('#astraModalBody').html(
+            '<p>Mempersiapkan file laporan format <strong>' + format.toUpperCase() + '</strong>...</p>'
+        );
+        setTimeout(function() {
+            fnToast('File laporan ' + format.toUpperCase() + ' siap diunduh.', 'success');
+            fnCloseModal();
+        }, 1500);
+    }
+</script>
+}

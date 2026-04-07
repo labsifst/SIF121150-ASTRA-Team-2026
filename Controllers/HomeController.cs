@@ -25,10 +25,10 @@ public class HomeController : Controller
 
         return login.Role switch
         {
-            "Mahasiswa" => RedirectToAction("Index", "Dashboard", new { area = "Mahasiswa" }),
-            "StaffAkademik" => RedirectToAction("Index", "Dashboard", new { area = "StaffAkademik" }),
-            "Wadek3" => RedirectToAction("Index", "Dashboard", new { area = "Wadek3" }),
-            "Kabag" => RedirectToAction("Index", "Dashboard", new { area = "Kabag" }),
+            "Mahasiswa" => RedirectToAction("Index", "Mahasiswa"),
+            "StaffAkademik" => RedirectToAction("Index", "StaffAkademik"),
+            "Wadek3" => RedirectToAction("Index", "Wadek3"),
+            "Kabag" => RedirectToAction("Index", "Kabag"),
             _ => RedirectToAction(nameof(Index))
         };
     }

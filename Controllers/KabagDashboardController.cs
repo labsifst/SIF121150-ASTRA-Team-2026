@@ -2,10 +2,9 @@ using Astra.Mvc.Controllers;
 using Astra.Mvc.Data;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Astra.Mvc.Areas.Kabag.Controllers;
+namespace Astra.Mvc.Kabag.Controllers;
 
-[Area("Kabag")]
-public class DashboardController : BaseDashboardController
+public class KabagController : BaseDashboardController
 {
     public IActionResult Index()
     {

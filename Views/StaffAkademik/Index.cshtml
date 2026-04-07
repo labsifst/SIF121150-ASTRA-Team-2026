@@ -1,5 +1,6 @@
-@model StaffDashboardViewModel
+﻿@model StaffDashboardViewModel
 @{
+    Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Dashboard Staff Akademik";
     ViewData["PageSubtitle"] = "Memantau antrean verifikasi, data ruang, dan status pengajuan harian.";
 }
@@ -42,7 +43,7 @@
                     <tbody>
                         @foreach (var item in Model.QueueItems)
                         {
-                            <tr>
+                            <tr style="cursor:pointer;" onclick="fnBukaVerifikasi('@item.Applicant')">
                                 <td>@item.Applicant</td>
                                 <td>@item.Activity</td>
                                 <td>@item.Room</td>
@@ -82,3 +83,12 @@
         </aside>
     </div>
 </section>
+@section Scripts {
+    <script>
+        function fnBukaVerifikasi(applicant) {
+            if (confirm('Buka detail verifikasi untuk: ' + applicant + '?')) {
+                window.location.href = '@Url.Action("Verification", "StaffAkademik")';
+            }
+        }
+    </script>
+}

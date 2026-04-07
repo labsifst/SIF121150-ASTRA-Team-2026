@@ -2,10 +2,9 @@ using Astra.Mvc.Controllers;
 using Astra.Mvc.Data;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Astra.Mvc.Areas.Mahasiswa.Controllers;
+namespace Astra.Mvc.Mahasiswa.Controllers;
 
-[Area("Mahasiswa")]
-public class DashboardController : BaseDashboardController
+public class MahasiswaController : BaseDashboardController
 {
     public IActionResult Index()
     {

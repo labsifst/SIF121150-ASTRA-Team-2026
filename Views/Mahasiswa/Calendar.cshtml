@@ -67,7 +67,9 @@
             <div class="calendar-grid">
                 @foreach (var day in Model.Days)
                 {
-                    <div class="calendar-cell @(day.IsAvailable ? "available" : "blocked")">
+                    <div class="calendar-cell @(day.IsAvailable ? "available" : "blocked")"
+                        style="cursor:pointer;"
+                        onclick="fnKlikSlot('@day.DayLabel', @(day.IsAvailable ? "true" : "false"), '@day.StatusLabel')">
                         <strong>@day.DayLabel</strong>
                         <small>@day.StatusLabel</small>
                     </div>
@@ -100,3 +102,44 @@
         </aside>
     </div>
 </section>
+@section Scripts {
+<script>
+    function fnKlikSlot(day, isAvailable, statusLabel) {
+        var room      = '@Model.SelectedRoom';
+        var capacity  = '@Model.SelectedCapacity';
+        var facilities= '@Model.SelectedFacilities';
+        var location  = '@Model.SelectedLocation';
+        var month     = '@Model.MonthLabel';
+
+        var badgeClass  = isAvailable ? 'success' : 'danger';
+        var footerHtml  = isAvailable
+            ? '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>' +
+              '<button class="btn btn-primary" onclick="fnAjukanDariKalender('' + day + '')">Ajukan ruang ini</button>'
+            : '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>';
+
+        var html =
+            '<div class="details-card">' +
+            '<div class="badge ' + badgeClass + '" style="margin-bottom:.5rem;">' + statusLabel + '</div>' +
+            '<p><strong>Ruang:</strong> ' + room + '</p>' +
+            '<p><strong>Tanggal:</strong> ' + day + ' ' + month + '</p>' +
+            '<p>Kapasitas ' + capacity + ' orang</p>' +
+            '<p>Fasilitas: ' + facilities + '</p>' +
+            '<p>Lokasi: ' + location + '</p>' +
+            '</div>';
+
+        if (!isAvailable) {
+            html += '<div class="callout" style="margin-top:.75rem;background:#fef2f2;padding:.75rem;border-radius:6px;">' +
+                '<p style="margin:0;color:#b91c1c;">Slot ini tidak tersedia. Pilih tanggal lain.</p></div>';
+        }
+
+        fnOpenModal('Detail Slot Kalender', footerHtml);
+        $('#astraModalBody').html(html);
+    }
+
+    //direct submission
+    function fnAjukanDariKalender(day) {
+        try { sessionStorage.setItem('prefill_date', day + ' @Model.MonthLabel'); } catch(e){}
+        window.location.href = '@Url.Action("Submission", "Mahasiswa")';
+    }
+</script>
+}

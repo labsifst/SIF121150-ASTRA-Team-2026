@@ -1,5 +1,6 @@
 @model VerificationViewModel
 @{
+    Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Verifikasi Dokumen";
     ViewData["PageSubtitle"] = "Periksa kelengkapan berkas sebelum permohonan diteruskan ke Wakil Dekan 3.";
 }
@@ -43,8 +44,8 @@
             </div>
 
             <div class="actions-between">
-                <button class="btn btn-secondary">Kembalikan revisi</button>
-                <button class="btn btn-primary">Lolos verifikasi</button>
+                <button class="btn btn-secondary" onclick="fnRevisi()">Kembalikan revisi</button>
+                <button class="btn btn-primary" onclick="fnVerifikasi()">Lolos verifikasi</button>
             </div>
         </section>
 
@@ -74,3 +75,60 @@
         </aside>
     </div>
 </section>
+@section Scripts {
+<script>
+    var _activeReservationId = null;
+
+    function fnBukaDetail(reservationId) {
+        _activeReservationId = reservationId;
+        fnLoadPartial(
+            '@Url.Action("GetVerificationDetail", "StaffAkademik")' + '?reservationId=' + reservationId,
+            'Detail Pengajuan',
+            '<button class="btn btn-secondary" onclick="fnRevisiModal()">Kembalikan revisi</button>' +
+            '<button class="btn btn-primary" onclick="fnVerifikasiModal()">Lolos verifikasi</button>'
+        );
+    }
+
+    function fnVerifikasi() {
+        var notes = $('textarea.input.textarea').first().val();
+        if (!_activeReservationId) { fnToast('Pilih pengajuan terlebih dahulu.', 'error'); return; }
+        fnPost(
+            '@Url.Action("VerifyDocument", "StaffAkademik")',
+            { reservationId: _activeReservationId, notes: notes },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnRevisi() {
+        var notes = $('textarea.input.textarea').first().val();
+        if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
+        if (!_activeReservationId) { fnToast('Pilih pengajuan terlebih dahulu.', 'error'); return; }
+        fnPost(
+            '@Url.Action("RequestRevision", "StaffAkademik")',
+            { reservationId: _activeReservationId, notes: notes },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnVerifikasiModal() {
+        var notes = $('#modalVerifNotes').val();
+        var id    = $('#modalVerifId').val();
+        fnPost(
+            '@Url.Action("VerifyDocument", "StaffAkademik")',
+            { reservationId: id, notes: notes },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnRevisiModal() {
+        var notes = $('#modalVerifNotes').val();
+        if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
+        var id = $('#modalVerifId').val();
+        fnPost(
+            '@Url.Action("RequestRevision", "StaffAkademik")',
+            { reservationId: id, notes: notes },
+            function() { location.reload(); }
+        );
+    }
+</script>
+}

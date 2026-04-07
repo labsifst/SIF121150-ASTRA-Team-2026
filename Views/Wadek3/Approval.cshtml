@@ -38,13 +38,17 @@
 
                 <section class="panel nested">
                     <h4>Catatan</h4>
-                    <textarea class="input textarea">Tuliskan alasan persetujuan, penolakan, atau perubahan ruang / waktu.</textarea>
+                    <text
+                        
+                        
+                        
+                        class="input textarea">Tuliskan alasan persetujuan, penolakan, atau perubahan ruang / waktu.</textarea>
                 </section>
             </div>
 
             <div class="actions-between">
-                <button class="btn btn-danger">Tolak pengajuan</button>
-                <button class="btn btn-primary">Setujui pengajuan</button>
+                <button class="btn btn-danger" onclick="fnTolak()">Tolak pengajuan</button>
+                <button class="btn btn-primary" onclick="fnSetujui()">Setujui pengajuan</button>
             </div>
         </section>
 
@@ -60,3 +64,60 @@
         </aside>
     </div>
 </section>
+@section Scripts {
+<script>
+    var _activeApprovalId = null;
+
+    function fnBukaApproval(reservationId) {
+        _activeApprovalId = reservationId;
+        fnLoadPartial(
+            '@Url.Action("GetApprovalDetail", "Wadek3")' + '?reservationId=' + reservationId,
+            'Detail Pengajuan',
+            '<button class="btn btn-danger"  onclick="fnTolakModal()">Tolak</button>' +
+            '<button class="btn btn-primary" onclick="fnSetujuiModal()">Setujui</button>'
+        );
+    }
+
+    function fnSetujui() {
+        var notes = $('textarea.input.textarea').first().val();
+        if (!_activeApprovalId) { fnToast('Pilih pengajuan dari dashboard.', 'error'); return; }
+        fnPost(
+            '@Url.Action("ApproveReservation", "Wadek3")',
+            { reservationId: _activeApprovalId, notes: notes },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnTolak() {
+        var notes = $('textarea.input.textarea').first().val();
+        if (!notes) { fnToast('Isi alasan penolakan terlebih dahulu.', 'error'); return; }
+        if (!_activeApprovalId) { fnToast('Pilih pengajuan dari dashboard.', 'error'); return; }
+        fnPost(
+            '@Url.Action("RejectReservation", "Wadek3")',
+            { reservationId: _activeApprovalId, reason: notes },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnSetujuiModal() {
+        var notes = $('#modalApprovalNotes').val();
+        var id    = $('#modalApprovalId').val();
+        fnPost(
+            '@Url.Action("ApproveReservation", "Wadek3")',
+            { reservationId: id, notes: notes },
+            function() { location.reload(); }
+        );
+    }
+
+    function fnTolakModal() {
+        var notes = $('#modalApprovalNotes').val();
+        if (!notes) { fnToast('Isi alasan penolakan terlebih dahulu.', 'error'); return; }
+        var id = $('#modalApprovalId').val();
+        fnPost(
+            '@Url.Action("RejectReservation", "Wadek3")',
+            { reservationId: id, reason: notes },
+            function() { location.reload(); }
+        );
+    }
+</script>
+}

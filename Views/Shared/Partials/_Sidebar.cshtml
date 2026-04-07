@@ -11,7 +11,7 @@
 <nav class="sidebar-nav">
     @foreach (var item in Model)
     {
-        <a asp-area="@item.Area" asp-controller="@item.Controller" asp-action="@item.Action" class="nav-item @(item.IsActive ? "active" : "")">
+        <a asp-controller="@item.Controller" asp-action="@item.Action" class="nav-item @(item.IsActive ? "active" : "")">
             <span class="nav-icon">@item.Icon</span>
             <span>@item.Label</span>
         </a>

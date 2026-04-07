@@ -2,10 +2,9 @@ using Astra.Mvc.Controllers;
 using Astra.Mvc.Data;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Astra.Mvc.Areas.Wadek3.Controllers;
+namespace Astra.Mvc.Wadek3.Controllers;
 
-[Area("Wadek3")]
-public class DashboardController : BaseDashboardController
+public class Wadek3Controller : BaseDashboardController
 {
     public IActionResult Index()
     {

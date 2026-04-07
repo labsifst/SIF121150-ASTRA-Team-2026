@@ -30,7 +30,7 @@
                 <tbody>
                     @foreach (var item in Model.QueueItems)
                     {
-                        <tr>
+                        <tr style="cursor:pointer;" onclick="fnBukaApproval('@item.Applicant')">
                             <td>@item.Applicant</td>
                             <td>@item.Activity</td>
                             <td>@item.Room</td>
@@ -44,3 +44,12 @@
         </div>
     </div>
 </section>
+@section Scripts {
+<script>
+    function fnBukaApproval(applicant) {
+        if (confirm('Buka detail persetujuan untuk: ' + applicant + '?')) {
+            window.location.href = '@Url.Action("Approval", "Wadek3")';
+        }
+    }
+</script>
+}
