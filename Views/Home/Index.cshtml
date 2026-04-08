@@ -43,6 +43,7 @@
 
         <form asp-action="Login" method="post" class="form-stack">
             @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
             <div class="form-group">
                 <label asp-for="Login.CampusId"></label>
@@ -57,7 +58,7 @@
             </div>
 
             <div class="form-group">
-                <label asp-for="Login.Role">Masuk sebagai (demo)</label>
+                <label asp-for="Login.Role">Masuk sebagai</label>
                 <select asp-for="Login.Role" class="input">
                     <option value="Mahasiswa">Mahasiswa</option>
                     <option value="StaffAkademik">Staf Akademik</option>
