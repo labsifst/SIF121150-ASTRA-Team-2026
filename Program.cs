@@ -22,6 +22,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<ReservationService>();
 builder.Services.AddScoped<ApprovalService>();
+builder.Services.AddScoped<ReportService>();
 
 var app = builder.Build();
 

@@ -1,11 +1,21 @@
 using Astra.Mvc.Controllers;
 using Astra.Mvc.Data;
+using ASTRA.Services; // Tambahkan ini
 using Microsoft.AspNetCore.Mvc;
 
 namespace Astra.Mvc.Mahasiswa.Controllers;
 
 public class MahasiswaController : BaseDashboardController
 {
+    private readonly ReservationService _reservationSvc;
+    private readonly RoomService _roomSvc;
+
+    public MahasiswaController(ReservationService reservationSvc, RoomService roomSvc)
+    {
+        _reservationSvc = reservationSvc;
+        _roomSvc = roomSvc;
+    }
+
     public IActionResult Index()
     {
         ConfigureShell("Mahasiswa", "Mahasiswa", "FST UIN Sunan Ampel Surabaya", "M", nameof(Index));
@@ -18,21 +28,32 @@ public class MahasiswaController : BaseDashboardController
         return View(AstraDemoData.GetCalendar());
     }
 
-    public IActionResult Submission()
+    public async Task<IActionResult> Submission()
     {
         ConfigureShell("Mahasiswa", "Mahasiswa", "FST UIN Sunan Ampel Surabaya", "M", nameof(Submission));
-        return View(AstraDemoData.GetSubmission());
+        
+        ViewData["Rooms"] = await _roomSvc.GetAllAsync();
+        return View();
     }
 
-    public IActionResult History()
+    public async Task<IActionResult> History()
     {
         ConfigureShell("Mahasiswa", "Mahasiswa", "FST UIN Sunan Ampel Surabaya", "M", nameof(History));
-        return View(AstraDemoData.GetHistory());
+
+        var userIdString = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
+        if (Guid.TryParse(userIdString, out Guid userId))
+        {
+            var userHistory = await _reservationSvc.GetByUserAsync(userId);
+            return View(userHistory);
+        }
+
+        return RedirectToAction("Index", "Home");
     }
 
     public IActionResult Profile()
     {
         ConfigureShell("Mahasiswa", "Mahasiswa", "FST UIN Sunan Ampel Surabaya", "M", nameof(Profile));
-        return View(AstraDemoData.GetStudentProfile());
+        
+        return View(BuildCurrentProfile(AstraDemoData.GetStudentProfile()));
     }
 }

@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ASTRA", "ASTRA.csproj", "{4DF76206-2D46-F29A-80C8-E6ED14F855B5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4DF76206-2D46-F29A-80C8-E6ED14F855B5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4DF76206-2D46-F29A-80C8-E6ED14F855B5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4DF76206-2D46-F29A-80C8-E6ED14F855B5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4DF76206-2D46-F29A-80C8-E6ED14F855B5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3311CC19-C3C2-424E-B1A7-2D4D018C6D50}
+	EndGlobalSection
+EndGlobal
