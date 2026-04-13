@@ -12,6 +12,4 @@ public class LoginViewModel
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Pilih peran untuk demo tampilan")]
-    public string Role { get; set; } = string.Empty;
 }

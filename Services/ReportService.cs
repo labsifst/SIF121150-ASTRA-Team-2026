@@ -1,9 +1,20 @@
 using ASTRA.Models;
-using Astra.Mvc.ViewModels.Common;
-using Astra.Mvc.ViewModels.Wadek;
 using Microsoft.EntityFrameworkCore;
 
 namespace ASTRA.Services;
+
+// DTO hasil kalkulasi report — bukan ViewModel, bisa dipakai semua controller
+public sealed record ReportData(
+    int TotalReservations,
+    int ApprovalRate,
+    string BusiestRoomLabel,
+    int BusiestRoomCount,
+    int TotalRooms,
+    IReadOnlyList<(string Label, int Count)> MonthlyUsage,
+    IReadOnlyDictionary<string, int> RejectionSummary,
+    IReadOnlyList<(string Label, IReadOnlyList<int> Cells)> HeatmapRows,
+    IReadOnlyList<string> TopRooms
+);
 
 public class ReportService
 {
@@ -11,7 +22,7 @@ public class ReportService
 
     public ReportService(AstraDbContext db) => _db = db;
 
-    public async Task<ReportViewModel> GetGeneralReportAsync()
+    public async Task<ReportData> GetGeneralReportAsync()
     {
         var rooms = await _db.Rooms.AsNoTracking().ToListAsync();
         var reservations = await _db.Reservations
@@ -20,72 +31,91 @@ public class ReportService
             .ToListAsync();
 
         var total = reservations.Count;
-        var rejectedReservations = reservations.Where(r => !string.IsNullOrWhiteSpace(r.RejectionReason)).ToList();
-        var approvalRate = total == 0 ? 0 : (int)Math.Round((total - rejectedReservations.Count) * 100d / total);
+        var rejected = reservations.Where(r => !string.IsNullOrWhiteSpace(r.RejectionReason)).ToList();
+        var approvalRate = total == 0 ? 0 : (int)Math.Round((total - rejected.Count) * 100d / total);
 
-        var busiestRoom = reservations
+        var busiestGroup = reservations
             .GroupBy(r => r.Room?.RoomName ?? "Umum")
             .OrderByDescending(g => g.Count())
             .FirstOrDefault();
 
-        return new ReportViewModel
-        {
-            Stats = new List<StatCardViewModel>
-            {
-                new() { Title = "Total Pengajuan", Value = total.ToString("D2"), Subtitle = "Dari semua unit", Tone = "default" },
-                new() { Title = "Approval Rate", Value = $"{approvalRate}%", Subtitle = "Tingkat persetujuan", Tone = approvalRate >= 70 ? "green" : "yellow" },
-                new() { Title = "Ruang Tersibuk", Value = busiestRoom?.Key ?? "-", Subtitle = "Paling sering dipesan", Tone = "blue" }
-            },
-            MonthlyUsage = BuildMonthlyUsage(reservations),
-            Rejections = BuildRejectionStats(rejectedReservations), 
-            HeatmapRows = BuildHeatmapData(reservations),
-            TopRooms = reservations
+        var rejectionSummary = BuildRejectionSummary(rejected);
+
+        return new ReportData(
+            TotalReservations: total,
+            ApprovalRate: approvalRate,
+            BusiestRoomLabel: busiestGroup?.Key ?? "-",
+            BusiestRoomCount: busiestGroup?.Count() ?? 0,
+            TotalRooms: rooms.Count,
+            MonthlyUsage: BuildMonthlyUsage(reservations),
+            RejectionSummary: rejectionSummary,
+            HeatmapRows: BuildHeatmapRows(reservations),
+            TopRooms: reservations
                 .GroupBy(r => r.Room?.RoomName ?? "Unknown")
                 .OrderByDescending(g => g.Count())
                 .Take(5)
-                .Select(g => $"{g.Key} ({g.Count()}x)")
-                .ToList(),
-            Insights = BuildInsights(total, approvalRate, busiestRoom?.Key)
-        };
+                .Select(g => $"{g.Key} - {g.Count()}x")
+                .ToList()
+        );
     }
 
-    private static List<ChartItemViewModel> BuildMonthlyUsage(IEnumerable<Reservation> reservations)
+    private static IReadOnlyList<(string Label, int Count)> BuildMonthlyUsage(IEnumerable<Reservation> reservations)
     {
-        var items = new List<ChartItemViewModel>();
+        var items = new List<(string, int)>();
         for (int i = 5; i >= 0; i--)
         {
-            var monthDate = DateTime.Today.AddMonths(-i);
-            var count = reservations.Count(r => r.ReservationDate.Month == monthDate.Month && r.ReservationDate.Year == monthDate.Year);
-            items.Add(new ChartItemViewModel { Label = monthDate.ToString("MMM"), Value = count });
+            var month = DateTime.Today.AddMonths(-i);
+            var count = reservations.Count(r =>
+                r.ReservationDate.Month == month.Month &&
+                r.ReservationDate.Year == month.Year);
+            items.Add((month.ToString("MMM"), count));
         }
         return items;
     }
 
-    private static List<ChartItemViewModel> BuildRejectionStats(List<Reservation> rejected)
+    private static IReadOnlyDictionary<string, int> BuildRejectionSummary(IEnumerable<Reservation> rejected)
     {
-        return new List<ChartItemViewModel>
+        var summary = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            new() { Label = "Bentrok", Value = rejected.Count(r => r.RejectionReason.Contains("Bentrok")) },
-            new() { Label = "Dokumen", Value = rejected.Count(r => r.RejectionReason.Contains("Dokumen")) },
-            new() { Label = "Lainnya", Value = rejected.Count(r => !r.RejectionReason.Contains("Bentrok") && !r.RejectionReason.Contains("Dokumen")) }
+            ["Bentrok"] = 0,
+            ["Dokumen"] = 0,
+            ["Kapasitas"] = 0,
+            ["Lainnya"] = 0
         };
+
+        foreach (var r in rejected)
+        {
+            var reason = r.RejectionReason?.ToLowerInvariant() ?? string.Empty;
+            var category = reason switch
+            {
+                _ when reason.Contains("bentrok") || reason.Contains("jadwal") => "Bentrok",
+                _ when reason.Contains("dokumen") || reason.Contains("proposal") || reason.Contains("surat") => "Dokumen",
+                _ when reason.Contains("kapasitas") || reason.Contains("peserta") || reason.Contains("penuh") => "Kapasitas",
+                _ => "Lainnya"
+            };
+            summary[category]++;
+        }
+
+        return summary;
     }
 
-    private static List<HeatmapRowViewModel> BuildHeatmapData(List<Reservation> reservations)
+    private static IReadOnlyList<(string Label, IReadOnlyList<int> Cells)> BuildHeatmapRows(IEnumerable<Reservation> reservations)
     {
-        return new List<HeatmapRowViewModel>
-        {
-            new() { Label = "08:00", Cells = new List<int> { 1, 3, 0, 2, 1 } },
-            new() { Label = "13:00", Cells = new List<int> { 4, 0, 1, 5, 2 } }
-        };
-    }
+        var slotStarts = new[] { 8, 10, 12, 14, 16 };
+        var weekdays = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
 
-    private static List<InsightItemViewModel> BuildInsights(int total, int rate, string? busyRoom)
-    {
-        return new List<InsightItemViewModel>
+        return slotStarts.Select(slotStart =>
         {
-            new() { Title = total > 50 ? "Volume pengajuan tinggi bulan ini." : "Volume pengajuan terpantau stabil.", Tone = "info" },
-            new() { Title = rate < 70 ? "Segera tinjau alasan penolakan dokumen." : "Proses verifikasi berjalan sangat baik.", Tone = rate < 70 ? "action" : "info" }
-        };
+            var from = new TimeOnly(slotStart, 0);
+            var until = new TimeOnly(Math.Min(slotStart + 2, 23), 0);
+            var cells = weekdays
+                .Select(day => reservations.Count(r =>
+                    r.ReservationDate.DayOfWeek == day &&
+                    r.StartTime < until &&
+                    r.EndTime > from))
+                .Select(c => Math.Clamp(c, 1, 5))
+                .ToList() as IReadOnlyList<int>;
+            return (slotStart.ToString("00"), cells);
+        }).ToList();
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,9 +39,9 @@ public partial class AstraDbContext : DbContext
 
     public virtual DbSet<VRoomDailyUsage> VRoomDailyUsages { get; set; }
 
-//     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-// #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-//         => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=astra;Username=postgres;Password=12345678");
+    //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+//        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=new_astra;Username=postgres;Password=12345");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -51,7 +51,7 @@ public partial class AstraDbContext : DbContext
             .HasPostgresEnum("room_status", new[] { "aktif", "maintenance", "nonaktif" })
             .HasPostgresEnum("room_type", new[] { "ruang_kelas", "studio_ta", "laboratorium", "ruang_literasi", "sekretariat", "lobby", "ruang_rapat", "area_luar" })
             .HasPostgresEnum("slot_status", new[] { "tersedia", "terisi", "maintenance", "kuliah" })
-            .HasPostgresEnum("user_role", new[] { "mahasiswa", "staf_akademik", "kepala_bagian", "wakil_dekan" })
+            .HasPostgresEnum<UserRole>()
             .HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<Approval>(entity =>
@@ -162,6 +162,8 @@ public partial class AstraDbContext : DbContext
                 .HasDefaultValueSql("now()")
                 .HasColumnName("created_at");
             entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.RoleName)
+                .HasColumnName("role_name");
         });
 
         modelBuilder.Entity<Room>(entity =>
@@ -371,6 +373,14 @@ public partial class AstraDbContext : DbContext
             entity.Property(e => e.Username)
                 .HasMaxLength(50)
                 .HasColumnName("username");
+            entity.Property(e => e.Nim)
+                .HasMaxLength(20)
+                .HasColumnName("nim");
+            entity.Property(e => e.Nip)
+                .HasMaxLength(30)
+                .HasColumnName("nip");
+            entity.HasIndex(e => e.Nim, "users_nim_unique").IsUnique();
+            entity.HasIndex(e => e.Nip, "users_nip_unique").IsUnique();
 
             entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .HasForeignKey(d => d.RoleId)

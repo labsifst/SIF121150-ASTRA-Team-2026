@@ -875,3 +875,123 @@ a {
         padding: 20px;
     }
 }
+/* ── Sidebar footer & logout button ──────────────────────────────────────── */
+.sidebar-footer {
+    margin-top: auto;
+}
+
+.btn-logout {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.94);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.btn-logout:hover {
+    background: rgba(255,255,255,0.24);
+}
+
+/* ── Login page improvements ─────────────────────────────────────────────── */
+.login-note {
+    margin-top: 14px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+}
+
+.login-card p {
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.login-card .brand-inline {
+    margin-bottom: 8px;
+}
+
+/* ── Profile page improvements ───────────────────────────────────────────── */
+.profile-avatar {
+    width: 64px !important;
+    height: 64px !important;
+    border-radius: 20px !important;
+    font-size: 1.6rem;
+    background: var(--orange) !important;
+    color: #fff !important;
+}
+
+.profile-logout-section {
+    margin-top: 20px;
+}
+
+.divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+}
+
+.logout-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.btn-block {
+    width: 100%;
+    justify-content: center;
+}
+
+/* ── Topbar right area ───────────────────────────────────────────────────── */
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.topbar-logout {
+    white-space: nowrap;
+    font-size: 0.88rem;
+    padding: 10px 16px;
+}
+
+/* ── Topbar right: profile + logout ────────────────────────────────────────── */
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.btn-logout-topbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 14px;
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+.btn-logout-topbar:hover {
+    background: #fcd9c4;
+}
+
+/* Hapus sidebar-footer jika masih ada */
+.sidebar-footer { display: none; }

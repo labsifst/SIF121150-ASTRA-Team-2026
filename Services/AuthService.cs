@@ -1,207 +1,139 @@
-﻿using ASTRA.Models;
+using ASTRA.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace ASTRA.Services;
 
 public class AuthService
 {
-    public const string SessionTokenKey = "Auth.Token";
-    public const string SessionUserIdKey = "Auth.UserId";
-    public const string SessionRoleKey = "Auth.RoleKey";
+    public const string SessionTokenKey       = "Auth.Token";
+    public const string SessionUserIdKey      = "Auth.UserId";
+    public const string SessionRoleKey        = "Auth.RoleKey";
     public const string SessionRoleDisplayKey = "Auth.RoleDisplayName";
-    public const string SessionUnitNameKey = "Auth.UnitName";
-    public const string SessionAvatarTextKey = "Auth.AvatarText";
-    public const string SessionFullNameKey = "Auth.FullName";
-    public const string SessionUsernameKey = "Auth.Username";
-    public const string SessionEmailKey = "Auth.Email";
-    public const string SessionPhoneKey = "Auth.PhoneNumber";
-
-    private const string DemoTokenPrefix = "demo-";
+    public const string SessionUnitNameKey    = "Auth.UnitName";
+    public const string SessionAvatarTextKey  = "Auth.AvatarText";
+    public const string SessionFullNameKey    = "Auth.FullName";
+    public const string SessionUsernameKey    = "Auth.Username";
+    public const string SessionEmailKey       = "Auth.Email";
+    public const string SessionPhoneKey       = "Auth.PhoneNumber";
 
     private readonly AstraDbContext _db;
 
     public AuthService(AstraDbContext db) => _db = db;
 
-    public async Task<AuthLoginResult> LoginAsync(string campusId, string password, string requestedRole)
+    public async Task<AuthLoginResult> LoginAsync(string campusId, string password)
     {
         campusId = (campusId ?? string.Empty).Trim();
         password = (password ?? string.Empty).Trim();
-        var normalizedRole = NormalizeRoleKey(requestedRole);
 
         if (string.IsNullOrWhiteSpace(campusId) || string.IsNullOrWhiteSpace(password))
             return AuthLoginResult.Fail("NIM / NIP dan password wajib diisi.");
-
-        if (string.IsNullOrWhiteSpace(normalizedRole))
-            return AuthLoginResult.Fail("Peran login tidak dikenali.");
 
         try
         {
             var user = await _db.Users
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.IsActive &&
-                    (u.Username == campusId || u.Email == campusId));
+                    (u.Username == campusId ||
+                     u.Email    == campusId ||
+                     u.Nim      == campusId ||
+                     u.Nip      == campusId));
 
-            if (user is not null)
+            if (user is null)
+                return AuthLoginResult.Fail("Akun tidak ditemukan. Periksa kembali NIM / NIP Anda.");
+
+            if (!VerifyPassword(user, password))
+                return AuthLoginResult.Fail("Password yang Anda masukkan tidak sesuai.");
+
+            var roleKey = ResolveRoleKey(user);
+            var token   = Guid.NewGuid().ToString("N");
+
+            _db.Sessions.Add(new Session
             {
-                if (!VerifyPassword(user, password))
-                    return AuthLoginResult.Fail("Password yang Anda masukkan tidak sesuai.");
+                Id        = Guid.NewGuid(),
+                UserId    = user.Id,
+                Token     = token,
+                ExpiresAt = DateTime.UtcNow.AddHours(8),
+                CreatedAt = DateTime.UtcNow
+            });
 
-                var roleKey = ResolveRoleKey(user);
-                if (!string.Equals(roleKey, normalizedRole, StringComparison.OrdinalIgnoreCase))
-                    return AuthLoginResult.Fail($"Role salah. Akun ini terdaftar sebagai {GetRoleProfile(roleKey).DisplayName}.");
-
-                var token = Guid.NewGuid().ToString("N");
-                _db.Sessions.Add(new Session
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = user.Id,
-                    Token = token,
-                    ExpiresAt = DateTime.UtcNow.AddHours(8),
-                    CreatedAt = DateTime.UtcNow
-                });
-
-                await _db.SaveChangesAsync();
-                return AuthLoginResult.Success(token, BuildAuthenticatedUser(user, roleKey, isDemo: false));
-            }
-
-            if (await IsDemoModeAllowedAsync())
-            {
-                var demoUser = BuildDemoUser(campusId, normalizedRole);
-                return AuthLoginResult.Success(
-                    $"{DemoTokenPrefix}{Guid.NewGuid():N}",
-                    demoUser,
-                    "Berhasil masuk menggunakan mode demo."
-                );
-            }
-
-            return AuthLoginResult.Fail("Akun tidak ditemukan atau role yang dipilih tidak sesuai.");
+            await _db.SaveChangesAsync();
+            return AuthLoginResult.Success(token, BuildAuthenticatedUser(user, roleKey));
         }
-        catch
+        catch (Exception ex)
         {
-            return AuthLoginResult.Fail("Pastikan data yang Anda masukkan benar. Silakan coba lagi.");
-        }
-    }
-
-
-    private async Task<bool> IsDemoModeAllowedAsync()
-    {
-        try
-        {
-            return !await _db.Users.AnyAsync();
-        }
-        catch
-        {
-            return false;
+            // Tampilkan pesan error lengkap langsung ke user (SEMENTARA untuk debug)
+            var detail = ex.InnerException is not null
+                ? $"{ex.GetType().Name}: {ex.Message} | Inner: {ex.InnerException.GetType().Name}: {ex.InnerException.Message}"
+                : $"{ex.GetType().Name}: {ex.Message}";
+            return AuthLoginResult.Fail($"[DEBUG] {detail}");
         }
     }
 
     public async Task LogoutAsync(string? token)
     {
-        if (string.IsNullOrWhiteSpace(token) || token.StartsWith(DemoTokenPrefix, StringComparison.OrdinalIgnoreCase))
-            return;
+        if (string.IsNullOrWhiteSpace(token)) return;
 
-        var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Token == token);
-        if (session is null)
-            return;
-
-        _db.Sessions.Remove(session);
-        await _db.SaveChangesAsync();
+        try
+        {
+            var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Token == token);
+            if (session is null) return;
+            _db.Sessions.Remove(session);
+            await _db.SaveChangesAsync();
+        }
+        catch { /* session cleanup gagal — tidak perlu throw */ }
     }
 
     public async Task<AuthenticatedUser?> GetAuthenticatedUserAsync(string? token)
     {
-        if (string.IsNullOrWhiteSpace(token) || token.StartsWith(DemoTokenPrefix, StringComparison.OrdinalIgnoreCase))
-            return null;
+        if (string.IsNullOrWhiteSpace(token)) return null;
 
-        var session = await _db.Sessions
-            .Include(s => s.User)
-            .ThenInclude(u => u.Role)
-            .FirstOrDefaultAsync(s => s.Token == token && s.ExpiresAt > DateTime.UtcNow);
+        try
+        {
+            var session = await _db.Sessions
+                .Include(s => s.User).ThenInclude(u => u.Role)
+                .FirstOrDefaultAsync(s => s.Token == token && s.ExpiresAt > DateTime.UtcNow);
 
-        if (session is null)
-            return null;
+            if (session?.User is null) return null;
 
-        var roleKey = ResolveRoleKey(session.User);
-        return BuildAuthenticatedUser(session.User, roleKey, isDemo: false);
+            var roleKey = ResolveRoleKey(session.User);
+            return BuildAuthenticatedUser(session.User, roleKey);
+        }
+        catch { return null; }
     }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static bool VerifyPassword(User user, string password) =>
         string.Equals(user.Password, password, StringComparison.Ordinal);
 
-    private static AuthenticatedUser BuildAuthenticatedUser(User user, string roleKey, bool isDemo)
+    private static AuthenticatedUser BuildAuthenticatedUser(User user, string roleKey)
     {
-        var roleProfile = GetRoleProfile(roleKey);
-
+        var rp = GetRoleProfile(roleKey);
         return new AuthenticatedUser(
-            user.Id,
-            roleKey,
-            roleProfile.DisplayName,
-            roleProfile.UnitName,
-            roleProfile.AvatarText,
-            user.FullName,
-            user.Username,
-            user.Email,
-            user.PhoneNumber,
-            isDemo
-        );
+            user.Id, roleKey, rp.DisplayName, rp.UnitName, rp.AvatarText,
+            user.FullName, user.Username, user.Email, user.PhoneNumber);
     }
 
-    private static AuthenticatedUser BuildDemoUser(string campusId, string roleKey)
-    {
-        var roleProfile = GetRoleProfile(roleKey);
-        var defaultEmail = campusId.Contains('@', StringComparison.Ordinal)
-            ? campusId
-            : $"{campusId.ToLowerInvariant()}@astra.demo";
-
-        return new AuthenticatedUser(
-            null,
-            roleKey,
-            roleProfile.DisplayName,
-            roleProfile.UnitName,
-            roleProfile.AvatarText,
-            roleProfile.DefaultFullName,
-            campusId,
-            defaultEmail,
-            roleProfile.DefaultPhoneNumber,
-            true
-        );
-    }
-
-    private static string NormalizeRoleKey(string? roleKey)
-    {
-        if (string.IsNullOrWhiteSpace(roleKey))
-            return string.Empty;
-
-        return roleKey.Trim().ToLowerInvariant() switch
-        {
-            "mahasiswa" => "Mahasiswa",
-            "staffakademik" => "StaffAkademik",
-            "staf akademik" => "StaffAkademik",
-            "staff akademik" => "StaffAkademik",
-            "wadek3" => "Wadek3",
-            "wakil dekan 3" => "Wadek3",
-            "kabag" => "Kabag",
-            "kepala bagian" => "Kabag",
-            _ => roleKey.Trim()
-        };
-    }
-
+    /// <summary>
+    /// Tentukan roleKey dari role_name enum (primary) → RoleId (secondary) → Description (fallback).
+    /// role_name dari DB: mahasiswa, staf_akademik, kepala_bagian, wakil_dekan
+    /// </summary>
     private static string ResolveRoleKey(User user)
     {
-        var description = user.Role?.Description?.ToLowerInvariant() ?? string.Empty;
+        // Primary: pakai UserRole enum — langsung match dengan nilai PostgreSQL enum
+        if (user.Role is not null)
+        {
+            return user.Role.RoleName switch
+            {
+                UserRole.mahasiswa     => "Mahasiswa",
+                UserRole.staf_akademik => "StaffAkademik",
+                UserRole.kepala_bagian => "Kabag",
+                UserRole.wakil_dekan   => "Wadek3",
+                _                      => string.Empty
+            };
+        }
 
-        if (description.Contains("mahasiswa", StringComparison.Ordinal))
-            return "Mahasiswa";
-
-        if (description.Contains("staf", StringComparison.Ordinal) || description.Contains("staff", StringComparison.Ordinal))
-            return "StaffAkademik";
-
-        if (description.Contains("kepala bagian", StringComparison.Ordinal))
-            return "Kabag";
-
-        if (description.Contains("wakil dekan", StringComparison.Ordinal))
-            return "Wadek3";
-
+        // Fallback: pakai RoleId jika Role tidak ter-include
         return user.RoleId switch
         {
             1 => "Mahasiswa",
@@ -214,63 +146,29 @@ public class AuthService
 
     private static RoleProfile GetRoleProfile(string roleKey) => roleKey switch
     {
-        "Mahasiswa" => new RoleProfile(
-            DisplayName: "Mahasiswa",
-            UnitName: "FST UIN Sunan Ampel Surabaya",
-            AvatarText: "M",
-            DefaultFullName: "Mahasiswa",
-            DefaultPhoneNumber: "000000000000"
-        ),
-        "StaffAkademik" => new RoleProfile(
-            DisplayName: "Staf Akademik",
-            UnitName: "FST UIN Sunan Ampel Surabaya",
-            AvatarText: "SA",
-            DefaultFullName: "Staf Akademik",
-            DefaultPhoneNumber: "081200000002"
-        ),
-        "Wadek3" => new RoleProfile(
-            DisplayName: "Wakil Dekan 3",
-            UnitName: "FST UIN Sunan Ampel Surabaya",
-            AvatarText: "W3",
-            DefaultFullName: "Wakil Dekan 3",
-            DefaultPhoneNumber: "081200000003"
-        ),
-        "Kabag" => new RoleProfile(
-            DisplayName: "Kepala Bagian",
-            UnitName: "FST UIN Sunan Ampel Surabaya",
-            AvatarText: "K",
-            DefaultFullName: "Kepala Bagian",
-            DefaultPhoneNumber: "081200000004"
-        ),
-        _ => new RoleProfile(
-            DisplayName: "Pengguna",
-            UnitName: "FST UIN Sunan Ampel Surabaya",
-            AvatarText: "A",
-            DefaultFullName: "Pengguna ASTRA",
-            DefaultPhoneNumber: "-"
-        )
+        "Mahasiswa"     => new("Mahasiswa",     "FST UIN Sunan Ampel Surabaya", "M",  "Mahasiswa"),
+        "StaffAkademik" => new("Staf Akademik", "FST UIN Sunan Ampel Surabaya", "SA", "Staf Akademik"),
+        "Wadek3"        => new("Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", "Wakil Dekan 3"),
+        "Kabag"         => new("Kepala Bagian", "FST UIN Sunan Ampel Surabaya", "K",  "Kepala Bagian"),
+        _               => new("Pengguna",      "FST UIN Sunan Ampel Surabaya", "A",  "Pengguna")
     };
 
     private sealed record RoleProfile(
-        string DisplayName,
-        string UnitName,
-        string AvatarText,
-        string DefaultFullName,
-        string DefaultPhoneNumber
-    );
+        string DisplayName, string UnitName, string AvatarText, string DefaultFullName);
 }
 
+// ── Value objects ─────────────────────────────────────────────────────────────
+
 public sealed record AuthenticatedUser(
-    Guid? UserId,
-    string RoleKey,
-    string RoleDisplayName,
-    string UnitName,
-    string AvatarText,
-    string FullName,
-    string Username,
-    string Email,
-    string? PhoneNumber,
-    bool IsDemo
+    Guid?   UserId,
+    string  RoleKey,
+    string  RoleDisplayName,
+    string  UnitName,
+    string  AvatarText,
+    string  FullName,
+    string  Username,
+    string  Email,
+    string? PhoneNumber
 );
 
 public sealed record AuthLoginResult(bool IsSuccess, string Message, string Token, AuthenticatedUser? User)

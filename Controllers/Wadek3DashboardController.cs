@@ -1,8 +1,8 @@
 using Astra.Mvc.Controllers;
-using Astra.Mvc.Data;
-using Astra.Mvc.ViewModels.Wadek; 
 using Astra.Mvc.ViewModels.Common;
+using Astra.Mvc.ViewModels.Wadek;
 using ASTRA.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Astra.Mvc.Wadek3.Controllers;
@@ -13,10 +13,7 @@ public class Wadek3Controller : BaseDashboardController
     private readonly ApprovalService _approvalSvc;
     private readonly ReservationService _reservationSvc;
 
-    public Wadek3Controller(
-        ReportService reportSvc,
-        ApprovalService approvalSvc,
-        ReservationService reservationSvc)
+    public Wadek3Controller(ReportService reportSvc, ApprovalService approvalSvc, ReservationService reservationSvc)
     {
         _reportSvc = reportSvc;
         _approvalSvc = approvalSvc;
@@ -25,61 +22,138 @@ public class Wadek3Controller : BaseDashboardController
 
     public async Task<IActionResult> Index()
     {
-        ConfigureShell("Wadek3", "Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", nameof(Index));
-        
+        ConfigureShell("Wadek3", nameof(Index));
+
         var pending = await _approvalSvc.GetPendingVerificationAsync();
-        
-        var viewModel = new WadekDashboardViewModel
+        var data = await _reportSvc.GetGeneralReportAsync();
+        var ditolak = pending.Count(r => !string.IsNullOrWhiteSpace(r.RejectionReason));
+        var disetujui = pending.Count(r => r.Approvals.Any() && string.IsNullOrWhiteSpace(r.RejectionReason));
+
+        var vm = new WadekDashboardViewModel
         {
-            Stats = (await _reportSvc.GetGeneralReportAsync()).Stats, 
+            Stats =
+            [
+                new StatCardViewModel { Title = "Menunggu keputusan", Value = pending.Count.ToString("D2"),    Subtitle = $"{pending.Count(r => r.ParticipantCount > 50)} prioritas tinggi", Tone = "orange" },
+                new StatCardViewModel { Title = "Disetujui hari ini",  Value = disetujui.ToString("D2"),        Subtitle = "Sebagian besar kegiatan akademik",                                Tone = "green"  },
+                new StatCardViewModel { Title = "Ditolak hari ini",    Value = ditolak.ToString("D2"),          Subtitle = "Mayoritas bentrok jadwal",                                        Tone = "red"    },
+                new StatCardViewModel { Title = "Ruang tersibuk",      Value = data.BusiestRoomLabel,           Subtitle = data.BusiestRoomCount > 0 ? $"Dipakai {data.BusiestRoomCount} kali" : "Belum ada data", Tone = "blue" }
+            ],
             QueueItems = pending.Select(r => new ApprovalQueueItemViewModel
             {
                 Applicant = r.User?.FullName ?? "Mahasiswa",
                 Activity = r.ActivityName,
                 Room = r.Room?.RoomName ?? "Belum Ditentukan",
-                Status = "Menunggu Persetujuan",
-                Time = r.StartTime.ToString("HH:mm"),
-                Priority = r.ParticipantCount > 100 ? "High" : "Normal"
+                Status = string.IsNullOrWhiteSpace(r.RejectionReason) ? "Lengkap" : "Cek ulang",
+                Time = r.StartTime.ToString("HH\\:mm"),
+                Priority = r.ParticipantCount > 100 ? "Tinggi" : r.ParticipantCount > 50 ? "Sedang" : "Rendah"
             }).ToList()
         };
 
-        return View(viewModel);
+        return View(vm);
     }
 
     public async Task<IActionResult> Approval()
     {
-        ConfigureShell("Wadek3", "Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", nameof(Approval));
+        ConfigureShell("Wadek3", nameof(Approval));
 
-        var listPersetujuan = await _approvalSvc.GetPendingVerificationAsync();
+        // View mengharapkan ApprovalViewModel — ambil pending pertama sebagai contoh aktif
+        var pending = await _approvalSvc.GetPendingVerificationAsync();
+        var first = pending.FirstOrDefault();
 
-        return View(listPersetujuan); 
+        var vm = first is null
+            ? new ApprovalViewModel()
+            : new ApprovalViewModel
+            {
+                Activity = first.ActivityName,
+                Applicant = first.User?.FullName ?? "-",
+                Unit = first.Organization ?? first.Prodi ?? "-",
+                EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
+                TimeRange = $"{first.StartTime:HH\\:mm} - {first.EndTime:HH\\:mm}",
+                ProposedRoom = first.Room?.RoomName ?? "-",
+                MatchScore = (int)(first.SawScore ?? 0),
+                Conflicts = 0,
+                DocumentStatus = string.IsNullOrWhiteSpace(first.DocumentPath) ? "Belum ada" : "Lengkap",
+                Considerations =
+                [
+                    new ApprovalConsiderationItemViewModel { Label = "Kegiatan akademik resmi",    Value = "Ya" },
+                    new ApprovalConsiderationItemViewModel { Label = "Kapasitas sesuai kebutuhan", Value = first.Room is not null && first.Room.CapacityMax >= first.ParticipantCount ? "Ya" : "Tidak" },
+                    new ApprovalConsiderationItemViewModel { Label = "Dokumen terunggah",          Value = string.IsNullOrWhiteSpace(first.DocumentPath) ? "Tidak" : "Ya" }
+                ],
+                Steps =
+                [
+                    new TimelineStepViewModel { Order = 1, Title = "Diajukan",     Status = "Selesai"          },
+                    new TimelineStepViewModel { Order = 2, Title = "Diproses",     Status = "Selesai"          },
+                    new TimelineStepViewModel { Order = 3, Title = "Diverifikasi", Status = "Selesai"          },
+                    new TimelineStepViewModel { Order = 4, Title = "Disetujui",    Status = "Sedang berjalan"  }
+                ]
+            };
+
+        return View(vm);
     }
 
     public async Task<IActionResult> Reports()
     {
-        ConfigureShell("Wadek3", "Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", nameof(Reports));
+        ConfigureShell("Wadek3", nameof(Reports));
 
-        var reportData = await _reportSvc.GetGeneralReportAsync();
-        return View(reportData);
+        var data = await _reportSvc.GetGeneralReportAsync();
+
+        // Mapping ReportData → ReportViewModel di controller, bukan di service
+        var vm = new ReportViewModel
+        {
+            Stats =
+            [
+                new StatCardViewModel { Title = "Total pengajuan",  Value = data.TotalReservations.ToString("D2"), Subtitle = "Semester genap 2026",           Tone = "default" },
+                new StatCardViewModel { Title = "Approval rate",    Value = $"{data.ApprovalRate}%",               Subtitle = "Tingkat persetujuan",            Tone = data.ApprovalRate >= 70 ? "green" : "yellow" },
+                new StatCardViewModel { Title = "Bentrok jadwal",   Value = data.RejectionSummary.GetValueOrDefault("Bentrok").ToString("D2"), Subtitle = "Kasus penolakan", Tone = "yellow" },
+                new StatCardViewModel { Title = "Ruang tersibuk",   Value = data.BusiestRoomLabel,                 Subtitle = data.BusiestRoomCount > 0 ? $"Dipakai {data.BusiestRoomCount} kali" : "Belum ada data", Tone = "blue" }
+            ],
+            MonthlyUsage = data.MonthlyUsage
+                .Select(m => new ChartItemViewModel { Label = m.Label, Value = m.Count })
+                .ToList(),
+            Rejections = data.RejectionSummary
+                .Select(kvp => new ChartItemViewModel { Label = kvp.Key, Value = kvp.Value })
+                .ToList(),
+            HeatmapRows = data.HeatmapRows
+                .Select(h => new HeatmapRowViewModel { Label = h.Label, Cells = h.Cells.ToList() })
+                .ToList(),
+            TopRooms = data.TopRooms.ToList(),
+            Insights =
+            [
+                new InsightItemViewModel { Title = data.TotalReservations > 50 ? "Volume pengajuan tinggi bulan ini." : "Volume pengajuan terpantau stabil.", Tone = "info" },
+                new InsightItemViewModel { Title = data.ApprovalRate < 70 ? "Segera tinjau alasan penolakan dokumen." : "Proses verifikasi berjalan sangat baik.", Tone = data.ApprovalRate < 70 ? "action" : "info" }
+            ]
+        };
+
+        return View(vm);
     }
 
     public IActionResult Profile()
     {
-        ConfigureShell("Wadek3", "Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", nameof(Profile));
-
-        var currentProfile = BuildCurrentProfile(AstraDemoData.GetWadekProfile());
-        return View(currentProfile);
+        ConfigureShell("Wadek3", nameof(Profile));
+        return View(BuildCurrentProfile(new ProfileViewModel()));
     }
 
     [HttpPost]
     public async Task<IActionResult> Approve(Guid id, string notes)
     {
         var currentUserIdRaw = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
-        Guid currentUserId = Guid.TryParse(currentUserIdRaw, out var guid) ? guid : Guid.Empty;
-        
-        var success = await _approvalSvc.ApproveAsync(id, currentUserId, notes);
+        var currentUserId = Guid.TryParse(currentUserIdRaw, out var guid) ? guid : Guid.Empty;
 
-        if (success) return Json(new { success = true, message = "Permohonan berhasil disetujui." });
-        return Json(new { success = false, message = "Gagal memproses persetujuan." });
+        var success = await _approvalSvc.ApproveAsync(id, currentUserId, notes);
+        return Json(success
+            ? new { success = true, message = "Permohonan berhasil disetujui." }
+            : new { success = false, message = "Gagal memproses persetujuan." });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Reject(Guid id, string reason)
+    {
+        var currentUserIdRaw = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
+        var currentUserId = Guid.TryParse(currentUserIdRaw, out var guid) ? guid : Guid.Empty;
+
+        var success = await _approvalSvc.RejectAsync(id, currentUserId, reason);
+        return Json(success
+            ? new { success = true, message = "Permohonan berhasil ditolak." }
+            : new { success = false, message = "Gagal memproses penolakan." });
     }
 }

@@ -1,4 +1,4 @@
-namespace Astra.Mvc.ViewModels.Mahasiswa;
+namespace Astra.Mvc.ViewModels.Common;
 
 public class ProfileViewModel
 {
