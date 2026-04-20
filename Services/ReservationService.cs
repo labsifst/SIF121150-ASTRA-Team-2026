@@ -15,13 +15,23 @@ public class ReservationService
         var query = _db.Reservations
             .Where(r => r.RoomId == roomId
                      && r.ReservationDate == date
-                     && r.StartTime < end   //overlap: start_new < end_existing AND end_new > start_existing
+                     && r.StartTime < end
                      && r.EndTime > start);
 
         if (excludeId.HasValue)
             query = query.Where(r => r.Id != excludeId.Value);
 
         return await query.AnyAsync();
+    }
+
+    // Kembalikan daftar RoomId yang sudah terpakai pada slot waktu tertentu
+    public async Task<List<Guid>> GetBusyRoomIdsAsync(DateOnly date, TimeOnly start, TimeOnly end)
+    {
+        return await _db.Reservations
+            .Where(r => r.ReservationDate == date && r.StartTime < end && r.EndTime > start)
+            .Select(r => r.RoomId)
+            .Distinct()
+            .ToListAsync();
     }
 
     // return slot/ruang alternatif
@@ -83,7 +93,7 @@ public class ReservationService
         return scores;
     }
 
-   //crud
+    //crud
     public async Task<List<Reservation>> GetByUserAsync(Guid userId) =>
         await _db.Reservations
             .Include(r => r.Room)

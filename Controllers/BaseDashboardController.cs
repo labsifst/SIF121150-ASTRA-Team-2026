@@ -12,7 +12,6 @@ public abstract class BaseDashboardController : Controller
     {
         var roleKey = HttpContext.Session.GetString(AuthService.SessionRoleKey);
 
-        // Jika tidak ada session → redirect ke login
         if (string.IsNullOrWhiteSpace(roleKey))
         {
             context.Result = IsAjaxRequest()
@@ -21,11 +20,8 @@ public abstract class BaseDashboardController : Controller
             return;
         }
 
-        // Ambil nama controller dari route (ASP.NET sudah strip suffix "Controller")
         var currentController = context.RouteData.Values["controller"]?.ToString() ?? string.Empty;
 
-        // Jika controller tidak cocok dengan role → redirect ke dashboard role yang benar
-        // Gunakan RedirectToRoute bukan RedirectToAction untuk hindari infinite loop
         if (!string.IsNullOrWhiteSpace(currentController) &&
             !string.Equals(currentController, roleKey, StringComparison.OrdinalIgnoreCase))
         {

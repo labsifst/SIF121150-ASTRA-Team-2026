@@ -6,6 +6,8 @@
 
 <section class="stack-lg">
     <div class="content-grid">
+
+        <!-- FORM -->
         <section class="panel panel-span-2">
             <div class="panel-header">
                 <div>
@@ -21,44 +23,72 @@
             </div>
 
             <form class="form-grid">
+
                 <div class="form-group">
                     <label>Nama kegiatan</label>
-                    <input class="input" value="@Model.ActivityName" />
+                    <input id="activity" class="input" value="@Model.ActivityName" />
                 </div>
+
                 <div class="form-group">
                     <label>Organisasi / Unit</label>
-                    <input class="input" value="@Model.Organization" />
+                    <input id="organization" class="input" value="@Model.Organization" />
                 </div>
+
                 <div class="form-group">
                     <label>Tanggal kegiatan</label>
-                    <input class="input" value="@Model.EventDate" />
+                    <input type="date" id="eventDate" class="input"
+                           value="@(Model.EventDate.ToString("yyyy-MM-dd"))" />
                 </div>
+
                 <div class="form-group">
                     <label>Waktu mulai</label>
-                    <input class="input" value="@Model.StartTime" />
+                    <input type="time" id="startTime" class="input"
+                           value="@(Model.StartTime.ToString(@"hh\:mm"))" />
                 </div>
+
                 <div class="form-group">
                     <label>Waktu selesai</label>
-                    <input class="input" value="@Model.EndTime" />
+                    <input type="time" id="endTime" class="input"
+                           value="@(Model.EndTime.ToString(@"hh\:mm"))" />
                 </div>
+
+                <div class="form-group">
+                    <label>Ruangan</label>
+                    <select class="input" id="roomSelect">
+                        <option value="">-- Pilih Ruangan --</option>
+                        @foreach (var room in Model.RoomOptions)
+                        {
+                            <option value="@room.Value"
+                                    selected="@(room.Value == Model.SelectedRoomId?.ToString())">
+                                @room.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label>Jumlah peserta</label>
-                    <input class="input" value="@Model.Participants peserta" />
+                    <input type="number" id="participants" class="input" value="@Model.Participants" />
                 </div>
+
                 <div class="form-group form-span-2">
                     <label>Deskripsi singkat</label>
-                    <textarea class="input textarea">@Model.Description</textarea>
+                    <textarea id="description" class="input textarea">@Model.Description</textarea>
                 </div>
+
                 <div class="form-group">
                     <label>Jenis kegiatan</label>
-                    <input class="input" value="@Model.ActivityType" />
+                    <input id="activityType" class="input" value="@Model.ActivityType" />
                 </div>
+
                 <div class="form-group">
                     <label>Fasilitas wajib</label>
-                    <input class="input" value="@Model.RequiredFacilities" />
+                    <input id="facilities" class="input" value="@Model.RequiredFacilities" />
                 </div>
+
             </form>
 
+            <!-- ATTACHMENTS -->
             <div class="attachment-row">
                 @foreach (var item in Model.Attachments)
                 {
@@ -69,15 +99,25 @@
                 }
             </div>
 
+            <!-- ACTIONS -->
             <div class="actions-between">
-                <button class="btn btn-secondary" type="button" onclick="fnToast('Draft tersimpan sementara.', 'success')">Simpan draft</button>
+                <button class="btn btn-secondary" type="button"
+                        onclick="fnToast('Draft tersimpan sementara.', 'success')">
+                    Simpan draft
+                </button>
+
                 <div class="button-group">
-                    <button class="btn btn-secondary" type="button" onclick="fnCekRuangan()">Cek ruangan</button>
-                    <button class="btn btn-primary" type="button" onclick="fnAjukan()">Ajukan sekarang</button>
+                    <button class="btn btn-secondary" type="button" onclick="fnCekRuangan()">
+                        Cek ruangan
+                    </button>
+                    <button class="btn btn-primary" type="button" onclick="fnAjukan()">
+                        Ajukan sekarang
+                    </button>
                 </div>
             </div>
         </section>
 
+        <!-- SIDEBAR -->
         <aside class="panel">
             <div class="panel-header">
                 <div>
@@ -86,7 +126,7 @@
                 </div>
             </div>
 
-            <div class="callout success">
+            <div id="collisionCallout" class="callout success">
                 <strong>Collision detection</strong>
                 <p>Tidak ada bentrok pada tanggal dan waktu yang dipilih.</p>
             </div>
@@ -102,123 +142,120 @@
             <div class="panel-separator"></div>
             @await Html.PartialAsync("/Views/Shared/Partials/_StatusTimeline.cshtml", Model.SubmissionSteps)
         </aside>
+
     </div>
 </section>
+
 @section Scripts {
-<script>
-    //cek collision + saw rekom
-    function fnCekRuangan() {
-        var date  = $('input[class="input"]').eq(2).val();
-        var start = $('input[class="input"]').eq(3).val(); 
-        var end   = $('input[class="input"]').eq(4).val(); 
-        var pax   = parseInt($('input[class="input"]').eq(5).val()) || 0;
+    <script>
 
-        if (!date || !start || !end) {
-            fnToast('Isi tanggal dan waktu terlebih dahulu.', 'error');
-            return;
-        }
+        function fnCekRuangan() {
+            var date  = $('#eventDate').val();
+            var start = $('#startTime').val();
+            var end   = $('#endTime').val();
+            var pax   = parseInt($('#participants').val()) || 0;
 
-        fnOpenModal(
-            'Validasi Cerdas & Rekomendasi SAW',
-            '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>'
-        );
-        $('#astraModalBody').html('<p>Memeriksa ketersediaan ruangan...</p>');
-
-        //cek collision
-        $.ajax({
-            type: 'GET',
-            url: '@Url.Action("GetRecommendations", "Mahasiswa")',
-            data: { date: date, startTime: start, endTime: end, participantCount: pax },
-            beforeSend: function() {},
-            complete: function() {},
-            success: function(res) {
-                if (!res.success) {
-                    $('#astraModalBody').html('<p style="color:red">' + res.message + '</p>');
-                    return;
-                }
-                var html = '<div class="callout success" style="margin-bottom:1rem;">';
-                html += '<strong>Collision Detection</strong>';
-                html += '<p>Slot waktu diperiksa. Lihat rekomendasi terbaik di bawah.</p></div>';
-                html += '<h4>Top Rekomendasi (SAW)</h4><ul class="plain-list">';
-
-                if (res.recommendations && res.recommendations.length) {
-                    res.recommendations.forEach(function(r) {
-                        html += '<li style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid #e5e7eb;">' +
-                            '<span><strong>' + r.name + '</strong><br/>' +
-                            '<small>' + (r.location || '-') + ' • ' + r.capacity + ' orang</small></span>' +
-                            '<span style="display:flex;align-items:center;gap:.5rem;">' +
-                            '<span class="badge success">' + r.score + '%</span>' +
-                            '<button class="btn btn-secondary" style="padding:.2rem .6rem;font-size:.8rem;" ' +
-                            'onclick="fnPilihRuang('' + r.id + '','' + r.name + '')">Pilih</button>' +
-                            '</span></li>';
-                    });
-                } else {
-                    html += '<li>Tidak ada ruang tersedia pada slot ini.</li>';
-                }
-
-                html += '</ul>';
-                $('#astraModalBody').html(html);
-            },
-            error: function() {
-                $('#astraModalBody').html('<p style="color:red">Gagal memeriksa ketersediaan.</p>');
+            if (!date || !start || !end) {
+                fnToast('Isi tanggal dan waktu terlebih dahulu.', 'error');
+                return;
             }
-        });
-    }
 
-    var _selectedRoomId   = null;
-    var _selectedRoomName = '';
+            $('#collisionCallout')
+                .removeClass('success error')
+                .html('<strong>⏳ Memeriksa...</strong><p>Sedang memeriksa ketersediaan ruangan.</p>');
 
-    function fnPilihRuang(id, name) {
-        _selectedRoomId   = id;
-        _selectedRoomName = name;
-        fnToast('Ruang terpilih: ' + name, 'success');
-        fnCloseModal();
-    }
+            $.ajax({
+                type: 'GET',
+                url: '@Url.Action("CheckCollision", "Mahasiswa")',
+                data: { date: date, startTime: start, endTime: end, participantCount: pax },
 
-    function fnAjukan() {
-        var inputs   = $('input.input');
-        var activity = inputs.eq(0).val();
-        var org      = inputs.eq(1).val();
-        var date     = inputs.eq(2).val();
-        var start    = inputs.eq(3).val();
-        var end_     = inputs.eq(4).val();
-        var pax      = parseInt(inputs.eq(5).val()) || 0;
+                success: function(res) {
+                    if (!res.success) {
+                        $('#collisionCallout')
+                            .removeClass('success')
+                            .addClass('error')
+                            .html('<strong>⚠️ Gagal</strong><p>' + res.message + '</p>');
+                        return;
+                    }
 
-        if (!activity || !date || !start || !end_) {
-            fnToast('Lengkapi data kegiatan, tanggal, dan waktu.', 'error');
-            return;
+                    if (res.hasCollision) {
+                        $('#collisionCallout')
+                            .removeClass('success')
+                            .addClass('error')
+                            .html('<strong>⚠️ Bentrok terdeteksi</strong><p>' + res.message + '</p>');
+                    } else {
+                        $('#collisionCallout')
+                            .removeClass('error')
+                            .addClass('success')
+                            .html('<strong> Collision detection</strong><p>' + res.message + '</p>');
+                    }
+                },
+
+                error: function() {
+                    $('#collisionCallout')
+                        .removeClass('success')
+                        .addClass('error')
+                        .html('<strong>⚠️ Error</strong><p>Gagal memeriksa ketersediaan.</p>');
+                }
+            });
         }
 
-        if (!_selectedRoomId) {
-            fnToast('Pilih ruangan terlebih dahulu melalui Cek Ruangan.', 'error');
-            return;
+        var _selectedRoomId = null;
+
+        function fnPilihRuang(id, name) {
+            _selectedRoomId = id;
+            $('#roomSelect').val(id);
+
+            fnToast('Ruang terpilih: ' + name, 'success');
+            fnCloseModal();
         }
 
-        fnPost(
-            '@Url.Action("SubmitReservation", "Mahasiswa")',
-            {
-                roomId:           _selectedRoomId,
-                activityName:     activity,
-                organization:     org,
-                date:             date,
-                startTime:        start,
-                endTime:          end_,
-                participantCount: pax
-            },
-            function(res) {
-                fnOpenModal(
-                    'Pengajuan Berhasil Dikirim',
-                    '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
-                );
-                $('#astraModalBody').html(
-                    '<div class="callout success">' +
-                    '<strong>Pengajuan Terkirim!</strong>' +
-                    '<p>' + res.message + '</p>' +
-                    '<p>Pantau status di halaman <strong>Riwayat</strong>.</p>' +
-                    '</div>'
-                );
+        function fnAjukan() {
+            var activity = $('#activity').val();
+            var org      = $('#organization').val();
+            var date     = $('#eventDate').val();
+            var start    = $('#startTime').val();
+            var end      = $('#endTime').val();
+            var roomId   = _selectedRoomId || $('#roomSelect').val();
+            var pax      = parseInt($('#participants').val()) || 0;
+
+            if (!activity || !date || !start || !end) {
+                fnToast('Lengkapi data kegiatan, tanggal, dan waktu.', 'error');
+                return;
             }
-        );
-    }
-</script>
+
+            if (!roomId) {
+                fnToast('Pilih ruangan terlebih dahulu.', 'error');
+                return;
+            }
+
+            fnPost(
+                '@Url.Action("SubmitReservation", "Mahasiswa")',
+                {
+                    roomId: roomId,
+                    activityName: activity,
+                    organization: org,
+                    date: date,
+                    startTime: start,
+                    endTime: end,
+                    participantCount: pax
+                },
+                function(res) {
+                    fnOpenModal(
+                        'Pengajuan Berhasil Dikirim',
+                        '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
+                    );
+
+                    $('#astraModalBody').html(
+                        `<div class="callout success">
+                            <strong>Pengajuan Terkirim!</strong>
+                            <p>${res.message}</p>
+                            <p>Pantau status di halaman <strong>Riwayat</strong>.</p>
+                        </div>`
+                    );
+                }
+            );
+        }
+
+    </script>
 }

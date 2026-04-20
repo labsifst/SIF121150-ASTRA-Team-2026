@@ -18,8 +18,6 @@ builder.Services.AddSession(options =>
     options.IdleTimeout         = TimeSpan.FromHours(8);
 });
 
-// Gunakan NpgsqlDataSourceBuilder untuk daftarkan enum PostgreSQL
-// Ini cara yang benar di Npgsql v8 (GlobalTypeMapper sudah obsolete)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")!;
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.MapEnum<UserRole>("user_role");

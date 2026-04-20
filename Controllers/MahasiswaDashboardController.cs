@@ -2,8 +2,8 @@ using Astra.Mvc.Controllers;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Mahasiswa;
 using ASTRA.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Astra.Mvc.Mahasiswa.Controllers;
 
@@ -31,7 +31,6 @@ public class MahasiswaController : BaseDashboardController
         var draft = history.Where(r => r.Approvals.Count == 0).ToList();
         var rooms = await _roomSvc.GetAllAsync();
 
-        // Rekomendasi SAW — ambil 3 ruang aktif, scoring dari ReservationService
         var today = DateOnly.FromDateTime(DateTime.Today);
         var recommended = await _reservationSvc.RecommendRoomsAsync(today, new TimeOnly(8, 0), new TimeOnly(16, 0), 30);
 
@@ -108,27 +107,81 @@ public class MahasiswaController : BaseDashboardController
 
         var rooms = await _roomSvc.GetAllAsync();
 
-        // Kirim SubmissionViewModel sesuai @model di view
         var vm = new SubmissionViewModel
         {
+            RoomOptions = rooms
+                .Where(r => r.IsActive)
+                .Select(r => new SelectListItem
+                {
+                    Value = r.Id.ToString(),
+                    Text = $"{r.RoomName} - {r.CapacityDefault} orang"
+                })
+                .ToList(),
+
             SubmissionSteps =
             [
                 new TimelineStepViewModel { Order = 1, Title = "Diajukan",     Status = "Sedang berjalan" },
-                new TimelineStepViewModel { Order = 2, Title = "Diproses",     Status = "Menunggu"        },
-                new TimelineStepViewModel { Order = 3, Title = "Diverifikasi", Status = "Menunggu"        },
-                new TimelineStepViewModel { Order = 4, Title = "Disetujui",    Status = "Menunggu"        }
+            new TimelineStepViewModel { Order = 2, Title = "Diproses",     Status = "Menunggu"        },
+            new TimelineStepViewModel { Order = 3, Title = "Diverifikasi", Status = "Menunggu"        },
+            new TimelineStepViewModel { Order = 4, Title = "Disetujui",    Status = "Menunggu"        }
             ],
-            Recommendations = rooms.Where(r => r.IsActive).Take(3).Select(r => new RoomCardViewModel
-            {
-                Name = r.RoomName,
-                Location = r.Location ?? r.Building ?? "-",
-                Features = $"{r.CapacityDefault} kursi",
-                MatchScore = 0
-            }).ToList()
+
+            Recommendations = rooms
+                .Where(r => r.IsActive)
+                .Take(3)
+                .Select(r => new RoomCardViewModel
+                {
+                    Name = r.RoomName,
+                    Location = r.Location ?? r.Building ?? "-",
+                    Features = $"{r.CapacityDefault} kursi",
+                    MatchScore = 0
+                }).ToList()
         };
 
-        ViewData["Rooms"] = rooms;
         return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CheckCollision(
+        string date, string startTime, string endTime, int participantCount)
+    {
+        try
+        {
+            if (!DateOnly.TryParse(date, out var parsedDate))
+                return Json(new { success = false, message = "Format tanggal tidak valid." });
+
+            if (!TimeOnly.TryParse(startTime, out var parsedStart) ||
+                !TimeOnly.TryParse(endTime, out var parsedEnd))
+                return Json(new { success = false, message = "Format waktu tidak valid." });
+
+            if (parsedEnd <= parsedStart)
+                return Json(new { success = false, message = "Waktu selesai harus lebih dari waktu mulai." });
+
+            // Cek bentrok waktu saja — tanpa filter kapasitas
+            var allRooms = await _roomSvc.GetAllAsync();
+            var activeRooms = allRooms.Where(r => r.IsActive).ToList();
+
+            var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(parsedDate, parsedStart, parsedEnd);
+
+            var availableCount = activeRooms.Count(r => !busyRoomIds.Contains(r.Id));
+            var busyCount = activeRooms.Count(r => busyRoomIds.Contains(r.Id));
+            bool hasCollision = availableCount == 0;
+
+            return Json(new
+            {
+                success = true,
+                hasCollision,
+                availableCount,
+                busyCount,
+                message = hasCollision
+                    ? "Semua ruang sudah terpakai pada slot waktu ini."
+                    : $"{availableCount} dari {activeRooms.Count} ruang tersedia pada slot ini."
+            });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = ex.Message });
+        }
     }
 
     public async Task<IActionResult> History()
