@@ -34,6 +34,21 @@ public class ReservationService
             .ToListAsync();
     }
 
+    public async Task<List<Reservation>> GetReservationsForDateAsync(DateOnly date, Guid? roomId = null)
+    {
+        var query = _db.Reservations
+            .Include(r => r.Room)
+            .Where(r => r.ReservationDate == date);
+
+        if (roomId.HasValue)
+            query = query.Where(r => r.RoomId == roomId.Value);
+
+        return await query
+            .OrderBy(r => r.StartTime)
+            .ThenBy(r => r.EndTime)
+            .ToListAsync();
+    }
+
     // return slot/ruang alternatif
     public async Task<List<Room>> GetAlternativeRoomsAsync(DateOnly date, TimeOnly start, TimeOnly end, int participantCount)
     {

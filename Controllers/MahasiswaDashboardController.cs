@@ -2,6 +2,7 @@ using Astra.Mvc.Controllers;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Mahasiswa;
 using ASTRA.Services;
+using ASTRA.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -11,11 +12,16 @@ public class MahasiswaController : BaseDashboardController
 {
     private readonly ReservationService _reservationSvc;
     private readonly RoomService _roomSvc;
+    private readonly ModelPredictionService _modelPredictionSvc;
 
-    public MahasiswaController(ReservationService reservationSvc, RoomService roomSvc)
+    public MahasiswaController(
+        ReservationService reservationSvc,
+        RoomService roomSvc,
+        ModelPredictionService modelPredictionSvc)
     {
         _reservationSvc = reservationSvc;
         _roomSvc = roomSvc;
+        _modelPredictionSvc = modelPredictionSvc;
     }
 
     public async Task<IActionResult> Index()
@@ -143,7 +149,11 @@ public class MahasiswaController : BaseDashboardController
 
     [HttpGet]
     public async Task<IActionResult> CheckCollision(
-        string date, string startTime, string endTime, int participantCount)
+        string date,
+        string startTime,
+        string endTime,
+        int participantCount,
+        string? selectedRoomId)
     {
         try
         {
@@ -157,15 +167,141 @@ public class MahasiswaController : BaseDashboardController
             if (parsedEnd <= parsedStart)
                 return Json(new { success = false, message = "Waktu selesai harus lebih dari waktu mulai." });
 
-            // Cek bentrok waktu saja — tanpa filter kapasitas
             var allRooms = await _roomSvc.GetAllAsync();
             var activeRooms = allRooms.Where(r => r.IsActive).ToList();
 
-            var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(parsedDate, parsedStart, parsedEnd);
+            if (activeRooms.Count == 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Belum ada ruangan aktif yang bisa direkomendasikan."
+                });
+            }
 
+            var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(parsedDate, parsedStart, parsedEnd);
             var availableCount = activeRooms.Count(r => !busyRoomIds.Contains(r.Id));
-            var busyCount = activeRooms.Count(r => busyRoomIds.Contains(r.Id));
-            bool hasCollision = availableCount == 0;
+            var busyCount = activeRooms.Count - availableCount;
+
+            Room? selectedRoom = null;
+            Guid selectedGuid;
+            if (!string.IsNullOrWhiteSpace(selectedRoomId) &&
+                Guid.TryParse(selectedRoomId, out selectedGuid))
+            {
+                selectedRoom = activeRooms.FirstOrDefault(r => r.Id == selectedGuid)
+                    ?? await _roomSvc.GetByIdAsync(selectedGuid);
+            }
+
+            var selectedRoomReservations = selectedRoom is null
+                ? new List<Reservation>()
+                : await _reservationSvc.GetReservationsForDateAsync(parsedDate, selectedRoom.Id);
+
+            var predictionRequest = new RoomCheckPredictionRequest
+            {
+                EventDate = parsedDate.ToString("yyyy-MM-dd"),
+                StartTime = parsedStart.ToString("HH:mm"),
+                EndTime = parsedEnd.ToString("HH:mm"),
+                Participants = participantCount,
+                SelectedRoomName = selectedRoom?.RoomName,
+                ExistingSchedules = selectedRoomReservations
+                    .Select(r => new ModelScheduleItem
+                    {
+                        RoomName = r.Room?.RoomName ?? selectedRoom?.RoomName,
+                        StartTime = r.StartTime.ToString("HH:mm"),
+                        EndTime = r.EndTime.ToString("HH:mm")
+                    })
+                    .ToList(),
+                CandidateRooms = activeRooms
+                    .Select(r => new ModelCandidateRoom
+                    {
+                        RoomId = r.Id.ToString(),
+                        RoomName = r.RoomName,
+                        CapacityDefault = r.CapacityDefault,
+                        CapacityMax = r.CapacityMax,
+                        RequiresLabPermit = r.RequiresLabPermit,
+                        IsAvailable = !busyRoomIds.Contains(r.Id),
+                        IsActive = r.IsActive
+                    })
+                    .ToList()
+            };
+
+            var modelResult = await _modelPredictionSvc.PredictRoomCheckAsync(
+                predictionRequest,
+                HttpContext.RequestAborted);
+
+            var selectedRoomBusy = selectedRoom is not null && busyRoomIds.Contains(selectedRoom.Id);
+            var hasCollision = selectedRoom is not null
+                ? (selectedRoomBusy || modelResult.Collision.HasCollision)
+                : availableCount == 0;
+
+            string message;
+            if (selectedRoom is not null)
+            {
+                message = hasCollision
+                    ? $"Ruang {selectedRoom.RoomName} bentrok pada slot {parsedStart:HH:mm}-{parsedEnd:HH:mm}. Sistem menampilkan alternatif dari model SAW."
+                    : $"Ruang {selectedRoom.RoomName} masih tersedia pada slot {parsedStart:HH:mm}-{parsedEnd:HH:mm}.";
+            }
+            else
+            {
+                message = hasCollision
+                    ? "Semua ruang sudah terpakai pada slot waktu ini."
+                    : $"{availableCount} dari {activeRooms.Count} ruang tersedia pada slot ini.";
+            }
+
+            List<object> sawRecommendations;
+
+            if (modelResult.Success && modelResult.Saw.Recommendations.Count > 0)
+            {
+                sawRecommendations = modelResult.Saw.Recommendations
+                    .Select(x => (object)new
+                    {
+                        roomName = x.RoomName,
+                        canonicalRoomName = x.CanonicalRoomName,
+                        finalScore = x.FinalScore,
+                        availabilityScore = x.AvailabilityScore,
+                        capacityScore = x.CapacityScore,
+                        feasibilityScore = x.FeasibilityScore,
+                        acceptanceRate = x.AcceptanceRate,
+                        isAvailable = x.IsAvailable,
+                        operatingHoursValid = x.OperatingHoursValid,
+                        requiresLabPermit = x.RequiresLabPermit
+                    })
+                    .ToList();
+            }
+            else
+            {
+                sawRecommendations = (await _reservationSvc.RecommendRoomsAsync(
+                        parsedDate,
+                        parsedStart,
+                        parsedEnd,
+                        participantCount))
+                    .Where(x => selectedRoom is null || x.Room.Id != selectedRoom.Id)
+                    .Take(3)
+                    .Select(x => (object)new
+                    {
+                        roomName = x.Room.RoomName,
+                        canonicalRoomName = x.Room.RoomName,
+                        finalScore = x.Score,
+                        availabilityScore = busyRoomIds.Contains(x.Room.Id) ? 0 : 1,
+                        capacityScore = x.Room.CapacityMax == 0 || participantCount <= 0
+                            ? 1
+                            : Math.Min(1d, participantCount / (double)x.Room.CapacityMax),
+                        feasibilityScore = x.Room.RequiresLabPermit ? 0.6 : 1.0,
+                        acceptanceRate = 0,
+                        isAvailable = !busyRoomIds.Contains(x.Room.Id),
+                        operatingHoursValid = true,
+                        requiresLabPermit = x.Room.RequiresLabPermit
+                    })
+                    .ToList();
+            }
+
+            var sawMessage = sawRecommendations.Count == 0
+                ? "Belum ada rekomendasi SAW yang bisa ditampilkan."
+                : "Top rekomendasi SAW sudah diperbarui berdasarkan tanggal, jam, dan jumlah peserta.";
+
+            var modelMessage = selectedRoom is null
+                ? "Pilih ruangan agar model collision mengecek bentrok spesifik. Ketersediaan umum dan rekomendasi SAW sudah dihitung."
+                : modelResult.Collision.Message;
 
             return Json(new
             {
@@ -173,9 +309,21 @@ public class MahasiswaController : BaseDashboardController
                 hasCollision,
                 availableCount,
                 busyCount,
-                message = hasCollision
-                    ? "Semua ruang sudah terpakai pada slot waktu ini."
-                    : $"{availableCount} dari {activeRooms.Count} ruang tersedia pada slot ini."
+                selectedRoomName = selectedRoom?.RoomName,
+                message,
+                collisionModel = new
+                {
+                    success = modelResult.Success,
+                    probability = modelResult.Collision.MaxProbability,
+                    checkedScheduleCount = modelResult.Collision.CheckedScheduleCount,
+                    conflictRoomName = modelResult.Collision.ConflictRoomName,
+                    conflictStartTime = modelResult.Collision.ConflictStartTime,
+                    conflictEndTime = modelResult.Collision.ConflictEndTime,
+                    message = modelResult.Collision.Message
+                },
+                sawRecommendations,
+                sawMessage,
+                modelMessage
             });
         }
         catch (Exception ex)

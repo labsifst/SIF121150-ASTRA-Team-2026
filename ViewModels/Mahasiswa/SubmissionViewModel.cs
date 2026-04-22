@@ -12,7 +12,7 @@ public class SubmissionViewModel
     public string Description { get; set; } = string.Empty;
     public string ActivityType { get; set; } = string.Empty;
     public string RequiredFacilities { get; set; } = string.Empty;
-    public int? SelectedRoomId { get; set; }
+    public string? SelectedRoomId { get; set; }
     public List<SelectListItem> RoomOptions { get; set; } = new();
 
     public List<RoomCardViewModel> Recommendations { get; set; } = [];

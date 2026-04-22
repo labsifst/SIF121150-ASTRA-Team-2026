@@ -127,12 +127,13 @@
             </div>
 
             <div id="collisionCallout" class="callout success">
-                <strong>Collision detection</strong>
-                <p>Tidak ada bentrok pada tanggal dan waktu yang dipilih.</p>
+                <strong>Collision + SAW</strong>
+                <p>Klik <strong>Cek ruangan</strong> untuk melihat status bentrok dan rekomendasi terbaru.</p>
             </div>
 
             <h4>Top rekomendasi Simple Additive Weighting</h4>
-            <ul class="plain-list">
+            <p id="sawSummary">Klik cek ruangan untuk memperbarui hasil model SAW.</p>
+            <ul id="sawRecommendationList" class="plain-list">
                 @foreach (var room in Model.Recommendations)
                 {
                     <li>@room.Name <strong>@room.MatchScore%</strong></li>
@@ -149,11 +150,46 @@
 @section Scripts {
     <script>
 
+        function fnEscapeHtml(value) {
+            return $('<div/>').text(value || '').html();
+        }
+
+        function fnRenderSawRecommendations(items) {
+            if (!items || !items.length) {
+                $('#sawRecommendationList').html('<li>Belum ada rekomendasi SAW yang bisa ditampilkan.</li>');
+                return;
+            }
+
+            var html = items.map(function(item, index) {
+                var notes = [];
+                notes.push(item.isAvailable ? 'tersedia' : 'bentrok');
+                if (item.requiresLabPermit) notes.push('izin lab');
+                if (!item.operatingHoursValid) notes.push('jam tidak valid');
+
+                return `
+                    <li>
+                        <strong>${index + 1}. ${fnEscapeHtml(item.roomName)}</strong>
+                        <strong>${Number(item.finalScore || 0).toFixed(2)}%</strong>
+                        <br />
+                        <small>
+                            availability ${Number(item.availabilityScore || 0).toFixed(2)}
+                            • kapasitas ${Number(item.capacityScore || 0).toFixed(2)}
+                            • kelayakan ${Number(item.feasibilityScore || 0).toFixed(2)}
+                            ${Number(item.acceptanceRate || 0) > 0 ? '• acceptance ' + Number(item.acceptanceRate).toFixed(2) : ''}
+                            ${notes.length ? '• ' + fnEscapeHtml(notes.join(', ')) : ''}
+                        </small>
+                    </li>`;
+            }).join('');
+
+            $('#sawRecommendationList').html(html);
+        }
+
         function fnCekRuangan() {
             var date  = $('#eventDate').val();
             var start = $('#startTime').val();
             var end   = $('#endTime').val();
             var pax   = parseInt($('#participants').val()) || 0;
+            var selectedRoomId = $('#roomSelect').val() || '';
 
             if (!date || !start || !end) {
                 fnToast('Isi tanggal dan waktu terlebih dahulu.', 'error');
@@ -162,40 +198,69 @@
 
             $('#collisionCallout')
                 .removeClass('success error')
-                .html('<strong>⏳ Memeriksa...</strong><p>Sedang memeriksa ketersediaan ruangan.</p>');
+                .html('<strong>⏳ Memeriksa...</strong><p>Sedang memeriksa collision dan rekomendasi SAW.</p>');
+
+            $('#sawSummary').text('Model SAW sedang menghitung rekomendasi terbaru...');
 
             $.ajax({
                 type: 'GET',
                 url: '@Url.Action("CheckCollision", "Mahasiswa")',
-                data: { date: date, startTime: start, endTime: end, participantCount: pax },
+                data: {
+                    date: date,
+                    startTime: start,
+                    endTime: end,
+                    participantCount: pax,
+                    selectedRoomId: selectedRoomId
+                },
 
                 success: function(res) {
                     if (!res.success) {
                         $('#collisionCallout')
                             .removeClass('success')
                             .addClass('error')
-                            .html('<strong>⚠️ Gagal</strong><p>' + res.message + '</p>');
+                            .html('<strong>⚠️ Gagal</strong><p>' + fnEscapeHtml(res.message) + '</p>');
+                        $('#sawSummary').text('Rekomendasi SAW belum dapat dimuat.');
+                        fnRenderSawRecommendations([]);
                         return;
+                    }
+
+                    var detailModel = '';
+                    if (res.collisionModel && res.collisionModel.checkedScheduleCount > 0) {
+                        detailModel =
+                            '<p><small>Model collision mengecek ' + res.collisionModel.checkedScheduleCount +
+                            ' jadwal existing' +
+                            (res.collisionModel.probability
+                                ? ' • probabilitas bentrok ' + (Number(res.collisionModel.probability) * 100).toFixed(2) + '%'
+                                : '') +
+                            '</small></p>';
+                    } else if (res.modelMessage) {
+                        detailModel = '<p><small>' + fnEscapeHtml(res.modelMessage) + '</small></p>';
                     }
 
                     if (res.hasCollision) {
                         $('#collisionCallout')
                             .removeClass('success')
                             .addClass('error')
-                            .html('<strong>⚠️ Bentrok terdeteksi</strong><p>' + res.message + '</p>');
+                            .html('<strong>⚠️ Bentrok terdeteksi</strong><p>' + fnEscapeHtml(res.message) + '</p>' + detailModel);
                     } else {
                         $('#collisionCallout')
                             .removeClass('error')
                             .addClass('success')
-                            .html('<strong> Collision detection</strong><p>' + res.message + '</p>');
+                            .html('<strong>✅ Cek ruangan selesai</strong><p>' + fnEscapeHtml(res.message) + '</p>' + detailModel);
                     }
+
+                    $('#sawSummary').text(res.sawMessage || 'Top rekomendasi SAW sudah diperbarui.');
+                    fnRenderSawRecommendations(res.sawRecommendations || []);
                 },
 
                 error: function() {
                     $('#collisionCallout')
                         .removeClass('success')
                         .addClass('error')
-                        .html('<strong>⚠️ Error</strong><p>Gagal memeriksa ketersediaan.</p>');
+                        .html('<strong>⚠️ Error</strong><p>Gagal memeriksa collision dan rekomendasi SAW.</p>');
+
+                    $('#sawSummary').text('Rekomendasi SAW belum dapat dimuat.');
+                    fnRenderSawRecommendations([]);
                 }
             });
         }

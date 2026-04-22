@@ -10,12 +10,12 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
-    options.Cookie.Name         = ".ASTRA.Session";
-    options.Cookie.HttpOnly     = true;
-    options.Cookie.IsEssential  = true;
-    options.Cookie.SameSite     = SameSiteMode.Lax;
+    options.Cookie.Name = ".ASTRA.Session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    options.IdleTimeout         = TimeSpan.FromHours(8);
+    options.IdleTimeout = TimeSpan.FromHours(8);
 });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")!;
@@ -31,6 +31,12 @@ builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<ReservationService>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<ReportService>();
+builder.Services.AddHttpClient<ModelPredictionService>(client =>
+{
+    var baseUrl = builder.Configuration["ModelApi:BaseUrl"] ?? "http://127.0.0.1:8000/";
+    client.BaseAddress = new Uri(baseUrl.EndsWith("/") ? baseUrl : $"{baseUrl}/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 var app = builder.Build();
 
