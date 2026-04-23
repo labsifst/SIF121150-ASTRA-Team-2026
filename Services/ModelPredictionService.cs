@@ -13,40 +13,52 @@ public class ModelPredictionService
         _logger = logger;
     }
 
+
     public async Task<RoomCheckPredictionResponse> PredictRoomCheckAsync(
-        RoomCheckPredictionRequest request,
-        CancellationToken cancellationToken = default)
+    RoomCheckPredictionRequest request,
+    CancellationToken cancellationToken = default)
     {
         try
         {
+            _logger.LogInformation("Calling model API: {BaseAddress}predict-room-check", _httpClient.BaseAddress);
+
             using var response = await _httpClient.PostAsJsonAsync(
                 "predict-room-check",
                 request,
                 cancellationToken);
 
+            var raw = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            _logger.LogInformation("Model API status: {StatusCode}", (int)response.StatusCode);
+            _logger.LogInformation("Model API raw response: {Raw}", raw);
+
             if (!response.IsSuccessStatusCode)
             {
-                var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
                 _logger.LogWarning(
                     "Model API returned {StatusCode}. Body: {Body}",
                     (int)response.StatusCode,
-                    errorBody);
+                    raw);
 
                 return RoomCheckPredictionResponse.Failed(
-                    "Model collision/SAW belum dapat dihubungi.");
+                    $"Model API gagal: HTTP {(int)response.StatusCode}");
             }
 
             var payload = await response.Content.ReadFromJsonAsync<RoomCheckPredictionResponse>(
                 cancellationToken: cancellationToken);
 
-            return payload ?? RoomCheckPredictionResponse.Failed(
-                "Respons model collision/SAW kosong.");
+            if (payload is null)
+            {
+                return RoomCheckPredictionResponse.Failed(
+                    "Respons model collision/SAW kosong.");
+            }
+
+            return payload;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to call model prediction API.");
             return RoomCheckPredictionResponse.Failed(
-                "Model collision/SAW belum berjalan. Sistem memakai fallback rekomendasi lokal.");
+                ex.Message);
         }
     }
 }

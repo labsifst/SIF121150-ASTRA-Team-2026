@@ -214,6 +214,10 @@
                 },
 
                 success: function(res) {
+                    console.log("CHECK COLLISION RESPONSE:", res);
+                    console.log("SAW RECOMMENDATIONS:", res.sawRecommendations);
+                    console.log("DEBUG:", res.debug);
+
                     if (!res.success) {
                         $('#collisionCallout')
                             .removeClass('success')
@@ -277,12 +281,12 @@
 
         function fnAjukan() {
             var activity = $('#activity').val();
-            var org      = $('#organization').val();
-            var date     = $('#eventDate').val();
-            var start    = $('#startTime').val();
-            var end      = $('#endTime').val();
-            var roomId   = _selectedRoomId || $('#roomSelect').val();
-            var pax      = parseInt($('#participants').val()) || 0;
+            var org = $('#organization').val();
+            var date = $('#eventDate').val();
+            var start = $('#startTime').val();
+            var end = $('#endTime').val();
+            var roomId = _selectedRoomId || $('#roomSelect').val();
+            var pax = parseInt($('#participants').val()) || 0;
 
             if (!activity || !date || !start || !end) {
                 fnToast('Lengkapi data kegiatan, tanggal, dan waktu.', 'error');
@@ -306,6 +310,11 @@
                     participantCount: pax
                 },
                 function(res) {
+                    if (!res || !res.success) {
+                        fnToast((res && res.message) ? res.message : 'Terjadi kesalahan. Coba lagi.', 'error');
+                        return;
+                    }
+
                     fnOpenModal(
                         'Pengajuan Berhasil Dikirim',
                         '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
@@ -314,7 +323,7 @@
                     $('#astraModalBody').html(
                         `<div class="callout success">
                             <strong>Pengajuan Terkirim!</strong>
-                            <p>${res.message}</p>
+                            <p>${fnEscapeHtml(res.message)}</p>
                             <p>Pantau status di halaman <strong>Riwayat</strong>.</p>
                         </div>`
                     );

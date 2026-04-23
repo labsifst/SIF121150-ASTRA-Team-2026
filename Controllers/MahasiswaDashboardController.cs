@@ -229,6 +229,10 @@ public class MahasiswaController : BaseDashboardController
                 predictionRequest,
                 HttpContext.RequestAborted);
 
+            Console.WriteLine($"Model success: {modelResult.Success}");
+            Console.WriteLine($"SAW count: {modelResult.Saw?.Recommendations?.Count ?? 0}");
+            Console.WriteLine($"SAW message: {modelResult.Saw?.Message}");
+
             var selectedRoomBusy = selectedRoom is not null && busyRoomIds.Contains(selectedRoom.Id);
             var hasCollision = selectedRoom is not null
                 ? (selectedRoomBusy || modelResult.Collision.HasCollision)
@@ -311,6 +315,13 @@ public class MahasiswaController : BaseDashboardController
                 busyCount,
                 selectedRoomName = selectedRoom?.RoomName,
                 message,
+                debug = new
+                {
+                    modelSuccess = modelResult.Success,
+                    sawApiCount = modelResult.Saw?.Recommendations?.Count ?? 0,
+                    sawApiMessage = modelResult.Saw?.Message,
+                    fallbackCount = sawRecommendations.Count
+                },
                 collisionModel = new
                 {
                     success = modelResult.Success,
@@ -373,6 +384,90 @@ public class MahasiswaController : BaseDashboardController
         };
 
         return View(vm);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SubmitReservation(
+    Guid roomId,
+    string activityName,
+    string? organization,
+    string date,
+    string startTime,
+    string endTime,
+    int participantCount)
+    {
+        try
+        {
+            var userIdString = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
+            if (!Guid.TryParse(userIdString, out var userId))
+            {
+                return Json(new { success = false, message = "Sesi pengguna tidak valid. Silakan login ulang." });
+            }
+
+            if (roomId == Guid.Empty)
+                return Json(new { success = false, message = "Ruangan wajib dipilih." });
+
+            if (string.IsNullOrWhiteSpace(activityName))
+                return Json(new { success = false, message = "Nama kegiatan wajib diisi." });
+
+            if (!DateOnly.TryParse(date, out var parsedDate))
+                return Json(new { success = false, message = "Tanggal kegiatan tidak valid." });
+
+            if (!TimeOnly.TryParse(startTime, out var parsedStart))
+                return Json(new { success = false, message = "Waktu mulai tidak valid." });
+
+            if (!TimeOnly.TryParse(endTime, out var parsedEnd))
+                return Json(new { success = false, message = "Waktu selesai tidak valid." });
+
+            if (parsedEnd <= parsedStart)
+                return Json(new { success = false, message = "Waktu selesai harus lebih besar dari waktu mulai." });
+
+            var room = await _roomSvc.GetByIdAsync(roomId);
+            if (room is null)
+                return Json(new { success = false, message = "Ruangan tidak ditemukan." });
+
+            var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(parsedDate, parsedStart, parsedEnd);
+            if (busyRoomIds.Contains(roomId))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = $"Ruang {room.RoomName} sedang bentrok pada slot tersebut."
+                });
+            }
+
+            var reservation = new Reservation
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                RoomId = roomId,
+                Organization = organization,
+                ActivityName = activityName,
+                ParticipantCount = participantCount,
+                ReservationDate = parsedDate,
+                StartTime = parsedStart,
+                EndTime = parsedEnd,
+                Notes = null,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await _reservationSvc.SubmitAsync(reservation);
+
+            return Json(new
+            {
+                success = true,
+                message = $"Pengajuan untuk ruang {room.RoomName} berhasil dikirim."
+            });
+        }
+        catch (Exception ex)
+        {
+            return Json(new
+            {
+                success = false,
+                message = ex.InnerException?.Message ?? ex.Message
+            });
+        }
     }
 
     public IActionResult Profile()

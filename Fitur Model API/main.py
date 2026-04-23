@@ -45,9 +45,10 @@ def _normalize_key(value: Optional[str]) -> str:
 
 
 def _to_minutes(value: str) -> int:
-    parts = value.strip().split(":")
-    hour = int(parts[0])
-    minute = int(parts[1]) if len(parts) > 1 else 0
+    raw = (value or "").strip().replace(".", ":")
+    parts = raw.split(":")
+    hour = int(float(parts[0]))
+    minute = int(float(parts[1])) if len(parts) > 1 else 0
     return (hour * 60) + minute
 
 
@@ -372,6 +373,9 @@ def predict_room_check(payload: RoomCheckRequest):
             },
         }
 
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 
 ScheduleItem.model_rebuild()
 CandidateRoom.model_rebuild()
