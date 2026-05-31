@@ -1,18 +1,15 @@
 @model ASTRA.Models.Reservation
-@* Dimuat via AJAX ke modal di Approval.cshtml *@
+@* Dimuat via AJAX ke modal bila dibutuhkan dari halaman Wadek 3. *@
 
-<div class="detail-grid">
+<div class="wadek-detail-list">
     <input type="hidden" id="modalApprovalId" value="@Model.Id" />
-    <div class="detail-item"><span>Pemohon</span><strong>@Model.User?.FullName</strong></div>
-    <div class="detail-item"><span>Kegiatan</span><strong>@Model.ActivityName</strong></div>
-    <div class="detail-item"><span>Ruang</span><strong>@Model.Room?.RoomName</strong></div>
-    <div class="detail-item"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
-    <div class="detail-item"><span>Jam</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
-    <div class="detail-item"><span>Peserta</span><strong>@Model.ParticipantCount orang</strong></div>
-    <div class="detail-item"><span>Skor SAW</span><strong>@(Model.SawScore.HasValue ? $"{Model.SawScore:0.##}%" : "-")</strong></div>
+    <div class="wadek-detail-row"><span>Pemohon</span><strong>@(Model.User?.FullName ?? "-")</strong></div>
+    <div class="wadek-detail-row"><span>Unit</span><strong>@(!string.IsNullOrWhiteSpace(Model.Organization) ? Model.Organization : Model.Prodi ?? "-")</strong></div>
+    <div class="wadek-detail-row"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
+    <div class="wadek-detail-row"><span>Jam</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
 </div>
 
-<div class="form-group" style="margin-top:1rem;">
-    <label>Catatan keputusan</label>
-    <textarea class="input textarea" id="modalApprovalNotes" placeholder="Alasan persetujuan atau penolakan."></textarea>
+<div class="form-group wadek-note-area">
+    <label>Catatan persetujuan</label>
+    <textarea class="input textarea" id="modalApprovalNotes" placeholder="Tuliskan catatan persetujuan jika diperlukan."></textarea>
 </div>

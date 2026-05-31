@@ -2,133 +2,96 @@
 @{
     Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Verifikasi Dokumen";
-    ViewData["PageSubtitle"] = "Periksa kelengkapan berkas sebelum permohonan diteruskan ke Wakil Dekan 3.";
+    ViewData["PageSubtitle"] = "Periksa data permohonan dan catatan sebelum permohonan diteruskan ke Wakil Dekan 3.";
 }
 
 <section class="stack-lg">
-    <div class="content-grid">
-        <section class="panel panel-span-2">
-            <div class="panel-header">
-                <div>
-                    <h3>Permohonan terpilih</h3>
-                    <p>@Model.Activity - @Model.Applicant</p>
-                </div>
-                <span class="badge success">Dokumen lengkap</span>
+    <section class="panel staff-verification-panel">
+        <div class="panel-header">
+            <div>
+                <h3>Permohonan terpilih</h3>
+                <p>@(string.IsNullOrWhiteSpace(Model.Activity) ? "Belum ada permohonan yang perlu diverifikasi." : $"{Model.Activity} - {Model.Applicant}")</p>
+            </div>
+        </div>
+
+        @if (Model.ReservationId is null)
+        {
+            <div class="callout success">
+                Tidak ada antrean verifikasi dokumen saat ini.
+            </div>
+        }
+        else
+        {
+            <input type="hidden" id="activeReservationId" value="@Model.ReservationId" />
+
+            <div class="staff-detail-list">
+                <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
+                <div class="staff-detail-row"><span>NIM/NIP</span><strong>@Model.Nim</strong></div>
+                <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.Activity</strong></div>
+                <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Model.Organization</strong></div>
+                <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room</strong></div>
+                <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
+                <div class="staff-detail-row"><span>Waktu</span><strong>@Model.TimeRange</strong></div>
+                <div class="staff-detail-row"><span>Jumlah peserta</span><strong>@Model.Participants orang</strong></div>
             </div>
 
-            <div class="detail-grid">
-                <div class="detail-item"><span>Ruang usulan</span><strong>@Model.Room</strong></div>
-                <div class="detail-item"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
-                <div class="detail-item"><span>Waktu</span><strong>@Model.TimeRange</strong></div>
-                <div class="detail-item"><span>Peserta</span><strong>@Model.Participants orang</strong></div>
-            </div>
+            <div class="panel-separator"></div>
 
-            <div class="content-grid">
-                <section class="panel nested">
-                    <h4>Checklist verifikasi</h4>
-                    <ul class="check-list">
-                        @foreach (var check in Model.Checks)
+            <div class="staff-document-block">
+                <h4>Dokumen pendukung</h4>
+                @if (Model.Documents.Any())
+                {
+                    <ul class="plain-list">
+                        @foreach (var item in Model.Documents)
                         {
-                            <li>
-                                <span>@check.Title</span>
-                                <span class="badge @(check.Status == "OK" ? "success" : "warning")">@check.Status</span>
-                            </li>
+                            <li>@item</li>
                         }
                     </ul>
-                </section>
+                }
+                else
+                {
+                    <p class="muted">Belum ada dokumen yang tercatat pada sistem.</p>
+                }
+            </div>
 
-                <section class="panel nested">
-                    <h4>Catatan verifikator</h4>
-                    <textarea class="input textarea">Tuliskan catatan bila ada revisi atau syarat tambahan.</textarea>
-                </section>
+            <div class="form-group staff-notes-field">
+                <label>Catatan verifikator</label>
+                <textarea class="input textarea" id="verificationNotes" placeholder="Tuliskan catatan bila terdapat revisi atau informasi tambahan untuk pemohon."></textarea>
             </div>
 
             <div class="actions-between">
-                <button class="btn btn-secondary" onclick="fnRevisi()">Kembalikan revisi</button>
-                <button class="btn btn-primary" onclick="fnVerifikasi()">Lolos verifikasi</button>
+                <button class="btn btn-secondary" type="button" onclick="fnRevisi()">Kembalikan revisi</button>
+                <button class="btn btn-primary" type="button" onclick="fnVerifikasi()">Lolos verifikasi</button>
             </div>
-        </section>
-
-        <aside class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Audit trail</h3>
-                    <p>Jejak aktivitas untuk akuntabilitas.</p>
-                </div>
-            </div>
-
-            <ul class="plain-list">
-                @foreach (var item in Model.AuditTrail)
-                {
-                    <li>@item.Activity <strong>@item.Time</strong></li>
-                }
-            </ul>
-
-            <div class="panel-separator"></div>
-            <h4>Dokumen</h4>
-            <ul class="plain-list">
-                @foreach (var item in Model.Documents)
-                {
-                    <li>@item</li>
-                }
-            </ul>
-        </aside>
-    </div>
+        }
+    </section>
 </section>
+
 @section Scripts {
-<script>
-    var _activeReservationId = null;
+    <script>
+        function fnVerifikasi() {
+            var id = $('#activeReservationId').val();
+            var notes = $('#verificationNotes').val();
+            if (!id) { fnToast('Tidak ada pengajuan yang dipilih.', 'error'); return; }
 
-    function fnBukaDetail(reservationId) {
-        _activeReservationId = reservationId;
-        fnLoadPartial(
-            '@Url.Action("GetVerificationDetail", "StaffAkademik")' + '?reservationId=' + reservationId,
-            'Detail Pengajuan',
-            '<button class="btn btn-secondary" onclick="fnRevisiModal()">Kembalikan revisi</button>' +
-            '<button class="btn btn-primary" onclick="fnVerifikasiModal()">Lolos verifikasi</button>'
-        );
-    }
+            fnPost(
+                '@Url.Action("VerifyDocument", "StaffAkademik")',
+                { reservationId: id, notes: notes },
+                function() { location.reload(); }
+            );
+        }
 
-    function fnVerifikasi() {
-        var notes = $('textarea.input.textarea').first().val();
-        if (!_activeReservationId) { fnToast('Pilih pengajuan terlebih dahulu.', 'error'); return; }
-        fnPost(
-            '@Url.Action("VerifyDocument", "StaffAkademik")',
-            { reservationId: _activeReservationId, notes: notes },
-            function() { location.reload(); }
-        );
-    }
+        function fnRevisi() {
+            var id = $('#activeReservationId').val();
+            var notes = $('#verificationNotes').val();
+            if (!id) { fnToast('Tidak ada pengajuan yang dipilih.', 'error'); return; }
+            if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
 
-    function fnRevisi() {
-        var notes = $('textarea.input.textarea').first().val();
-        if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
-        if (!_activeReservationId) { fnToast('Pilih pengajuan terlebih dahulu.', 'error'); return; }
-        fnPost(
-            '@Url.Action("RequestRevision", "StaffAkademik")',
-            { reservationId: _activeReservationId, notes: notes },
-            function() { location.reload(); }
-        );
-    }
-
-    function fnVerifikasiModal() {
-        var notes = $('#modalVerifNotes').val();
-        var id    = $('#modalVerifId').val();
-        fnPost(
-            '@Url.Action("VerifyDocument", "StaffAkademik")',
-            { reservationId: id, notes: notes },
-            function() { location.reload(); }
-        );
-    }
-
-    function fnRevisiModal() {
-        var notes = $('#modalVerifNotes').val();
-        if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
-        var id = $('#modalVerifId').val();
-        fnPost(
-            '@Url.Action("RequestRevision", "StaffAkademik")',
-            { reservationId: id, notes: notes },
-            function() { location.reload(); }
-        );
-    }
-</script>
+            fnPost(
+                '@Url.Action("RequestRevision", "StaffAkademik")',
+                { reservationId: id, notes: notes },
+                function() { location.reload(); }
+            );
+        }
+    </script>
 }

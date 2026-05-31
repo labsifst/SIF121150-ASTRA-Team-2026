@@ -1,137 +1,25 @@
-@using System.Linq
 @model ReportViewModel
 @{
     ViewData["Title"] = "Monitoring Laporan Statistik";
-    ViewData["PageSubtitle"] = "Ringkasan penggunaan ruang dan tingkat persetujuan untuk kepala bagian.";
-    var usageMax = Model.MonthlyUsage.Max(x => x.Value);
-    var rejectMax = Model.Rejections.Max(x => x.Value);
+    ViewData["PageSubtitle"] = "Dashboard visual untuk melihat frekuensi penggunaan ruang dan tingkat persetujuan.";
 }
 
-<section class="stack-lg">
-    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+@await Html.PartialAsync("/Views/Shared/Partials/_ReportDashboard.cshtml", Model)
 
-    <div class="content-grid">
-        <section class="panel">
-            <div class="panel-header">
-                <div>   
-                    <h3>Penggunaan ruang per bulan</h3>
-                    <p>Trend pemakaian semester ini.</p>
-                </div>
-            </div>
-
-            <div class="chart-bars">
-                @foreach (var item in Model.MonthlyUsage)
-                {
-                    var height = (int)Math.Round(item.Value / (double)usageMax * 180);
-                    <div class="bar-wrapper">
-                        <div class="chart-bar" style="height:@($"{Math.Max(height, 40)}px")"></div>
-                        <span>@item.Label</span>
-                    </div>
-                }
-            </div>
-        </section>
-
-        <section class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Tingkat penolakan per kategori</h3>
-                    <p>Rangkuman penolakan per kategori.</p>
-                </div>
-            </div>
-
-            <div class="chart-bars small">
-                @foreach (var item in Model.Rejections)
-                {
-                    var height = (int)Math.Round(item.Value / (double)rejectMax * 180);
-                    <div class="bar-wrapper">
-                        <div class="chart-bar alt" style="height:@($"{Math.Max(height, 40)}px")"></div>
-                        <span>@item.Label</span>
-                    </div>
-                }
-            </div>
-        </section>
-    </div>
-
-    <div class="content-grid">
-        <section class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Heatmap jam sibuk</h3>
-                    <p>Pemetaan jam sibuk ruang.</p>
-                </div>
-            </div>
-
-            <div class="heatmap">
-                <div class="heatmap-head">
-                    <span></span>
-                    <span>Sen</span>
-                    <span>Sel</span>
-                    <span>Rab</span>
-                    <span>Kam</span>
-                    <span>Jum</span>
-                </div>
-                @foreach (var row in Model.HeatmapRows)
-                {
-                    <div class="heatmap-row">
-                        <span>@row.Label</span>
-                        @foreach (var cell in row.Cells)
-                        {
-                            <div class="heat-cell level-@cell"></div>
-                        }
-                    </div>
-                }
-            </div>
-        </section>
-
-        <section class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Top ruang paling sering dipakai</h3>
-                    <p>Top ranking penggunaan.</p>
-                </div>
-            </div>
-
-            <ul class="plain-list">
-                @foreach (var item in Model.TopRooms)
-                {
-                    <li>@item</li>
-                }
-            </ul>
-        </section>
-
-        <section class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Insight pimpinan</h3>
-                    <p>Catatan strategis mingguan.</p>
-                </div>
-            </div>
-
-            <ul class="plain-list">
-                @foreach (var item in Model.Insights)
-                {
-                    <li>@item.Title</li>
-                }
-            </ul>
-        </section>
-    </div>
-</section>
 @section Scripts {
-<script>
-    //export laporan
-    function fnExport(format) {
-        fnOpenModal(
-            'Export Laporan',
-            '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>'
-        );
-        $('#astraModalBody').html(
-            '<p>Mempersiapkan file laporan format <strong>' + format.toUpperCase() + '</strong>...</p>' +
-            '<p style="color:#6b7280;font-size:.875rem;">File akan diunduh secara otomatis.</p>'
-        );
-        setTimeout(function() {
-            fnToast('File laporan ' + format.toUpperCase() + ' siap diunduh.', 'success');
-            fnCloseModal();
-        }, 1500);
-    }
-</script>
+    <script>
+        function fnExport(format) {
+            fnOpenModal(
+                'Export Laporan',
+                '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>'
+            );
+            $('#astraModalBody').html(
+                '<p>Mempersiapkan file laporan format <strong>' + format.toUpperCase() + '</strong>...</p>'
+            );
+            setTimeout(function() {
+                fnToast('File laporan ' + format.toUpperCase() + ' siap diunduh.', 'success');
+                fnCloseModal();
+            }, 1500);
+        }
+    </script>
 }

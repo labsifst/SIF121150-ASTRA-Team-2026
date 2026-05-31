@@ -1,335 +1,248 @@
 @model SubmissionViewModel
 @{
     ViewData["Title"] = "Pengajuan Peminjaman";
-    ViewData["PageSubtitle"] = "Form dibuat bertahap agar input tidak membebani pengguna dan tetap mudah dipahami.";
+    ViewData["PageSubtitle"] = "Lengkapi data peminjam, dokumen, dan hasil pembacaan OCR sebelum mengirim pengajuan.";
 }
 
 <section class="stack-lg">
-    <div class="content-grid">
+    <section class="panel panel-readable">
+        <div class="panel-header">
+            <div>
+                <h3>Form pengajuan ruang</h3>
+                <p>Form disusun menurun agar mudah diisi dan diperiksa kembali.</p>
+            </div>
+        </div>
 
-        <!-- FORM -->
-        <section class="panel panel-span-2">
-            <div class="panel-header">
+        @if (!string.IsNullOrWhiteSpace(Model.SelectedRoomName))
+        {
+            <div class="callout success">
+                <strong>Ruangan terpilih</strong>
+                <p>@Model.SelectedRoomName pada tanggal @Model.EventDate.ToString("dd MMM yyyy") pukul @Model.StartTime.ToString(@"hh\:mm")-@Model.EndTime.ToString(@"hh\:mm").</p>
+            </div>
+        }
+
+        <form id="reservationForm" class="form-stack" enctype="multipart/form-data">
+            <div class="form-section-title">
+                <span>1</span>
                 <div>
-                    <h3>Form kegiatan</h3>
-                    <p>Lengkapi data kegiatan, kebutuhan ruang, dan dokumen pendukung.</p>
-                </div>
-                <div class="steps-inline">
-                    <span class="step-chip active">1 Detail kegiatan</span>
-                    <span class="step-chip">2 Waktu & ruang</span>
-                    <span class="step-chip">3 Dokumen</span>
-                    <span class="step-chip">4 Review</span>
+                    <h4>Data peminjam</h4>
+                    <p>Data ini diisi langsung oleh peminjam.</p>
                 </div>
             </div>
 
-            <form class="form-grid">
+            <div class="form-group">
+                <label>Nama peminjam</label>
+                <input id="borrowerName" name="borrowerName" class="input" value="@Model.BorrowerName" />
+            </div>
 
-                <div class="form-group">
-                    <label>Nama kegiatan</label>
-                    <input id="activity" class="input" value="@Model.ActivityName" />
-                </div>
+            <div class="form-group">
+                <label>NIM / NIP</label>
+                <input id="borrowerIdentifier" name="borrowerIdentifier" class="input" value="@Model.BorrowerIdentifier" />
+            </div>
 
-                <div class="form-group">
-                    <label>Organisasi / Unit</label>
-                    <input id="organization" class="input" value="@Model.Organization" />
-                </div>
+            <div class="form-group">
+                <label>Jenis kegiatan</label>
+                <input id="activityType" name="activityType" class="input" value="@Model.ActivityType" placeholder="Contoh: Seminar, rapat, pelatihan" />
+            </div>
 
-                <div class="form-group">
-                    <label>Tanggal kegiatan</label>
-                    <input type="date" id="eventDate" class="input"
-                           value="@(Model.EventDate.ToString("yyyy-MM-dd"))" />
-                </div>
-
-                <div class="form-group">
-                    <label>Waktu mulai</label>
-                    <input type="time" id="startTime" class="input"
-                           value="@(Model.StartTime.ToString(@"hh\:mm"))" />
-                </div>
-
-                <div class="form-group">
-                    <label>Waktu selesai</label>
-                    <input type="time" id="endTime" class="input"
-                           value="@(Model.EndTime.ToString(@"hh\:mm"))" />
-                </div>
-
-                <div class="form-group">
-                    <label>Ruangan</label>
-                    <select class="input" id="roomSelect">
-                        <option value="">-- Pilih Ruangan --</option>
-                        @foreach (var room in Model.RoomOptions)
+            <div class="form-group">
+                <label>Ruangan</label>
+                <select class="input" id="roomSelect" name="roomId">
+                    <option value="">-- Pilih Ruangan --</option>
+                    @foreach (var room in Model.RoomOptions)
+                    {
+                        if (room.Selected)
                         {
-                            <option value="@room.Value"
-                                    selected="@(room.Value == Model.SelectedRoomId?.ToString())">
-                                @room.Text
-                            </option>
+                            <option value="@room.Value" selected>@room.Text</option>
                         }
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Jumlah peserta</label>
-                    <input type="number" id="participants" class="input" value="@Model.Participants" />
-                </div>
-
-                <div class="form-group form-span-2">
-                    <label>Deskripsi singkat</label>
-                    <textarea id="description" class="input textarea">@Model.Description</textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>Jenis kegiatan</label>
-                    <input id="activityType" class="input" value="@Model.ActivityType" />
-                </div>
-
-                <div class="form-group">
-                    <label>Fasilitas wajib</label>
-                    <input id="facilities" class="input" value="@Model.RequiredFacilities" />
-                </div>
-
-            </form>
-
-            <!-- ATTACHMENTS -->
-            <div class="attachment-row">
-                @foreach (var item in Model.Attachments)
-                {
-                    <div class="upload-card">
-                        <strong>Preview</strong>
-                        <span>@item</span>
-                    </div>
-                }
+                        else
+                        {
+                            <option value="@room.Value">@room.Text</option>
+                        }
+                    }
+                </select>
             </div>
 
-            <!-- ACTIONS -->
-            <div class="actions-between">
-                <button class="btn btn-secondary" type="button"
-                        onclick="fnToast('Draft tersimpan sementara.', 'success')">
-                    Simpan draft
-                </button>
-
-                <div class="button-group">
-                    <button class="btn btn-secondary" type="button" onclick="fnCekRuangan()">
-                        Cek ruangan
-                    </button>
-                    <button class="btn btn-primary" type="button" onclick="fnAjukan()">
-                        Ajukan sekarang
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- SIDEBAR -->
-        <aside class="panel">
-            <div class="panel-header">
+            <div class="form-section-title">
+                <span>2</span>
                 <div>
-                    <h3>Validasi cerdas</h3>
-                    <p>Sistem memeriksa bentrok dan memberi rekomendasi ruang.</p>
+                    <h4>Upload dokumen</h4>
+                    <p>Surat peminjaman akan menjadi sumber pembacaan OCR.</p>
                 </div>
             </div>
 
-            <div id="collisionCallout" class="callout success">
-                <strong>Collision + SAW</strong>
-                <p>Klik <strong>Cek ruangan</strong> untuk melihat status bentrok dan rekomendasi terbaru.</p>
+            <div class="form-group">
+                <label>Dokumen surat peminjaman ruang</label>
+                <input type="file" id="letterDocument" name="letterDocument" class="input" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
             </div>
 
-            <h4>Top rekomendasi Simple Additive Weighting</h4>
-            <p id="sawSummary">Klik cek ruangan untuk memperbarui hasil model SAW.</p>
-            <ul id="sawRecommendationList" class="plain-list">
-                @foreach (var room in Model.Recommendations)
-                {
-                    <li>@room.Name <strong>@room.MatchScore%</strong></li>
-                }
-            </ul>
+            <div class="form-group">
+                <label>Proposal kegiatan</label>
+                <input type="file" id="proposalDocument" name="proposalDocument" class="input" accept=".pdf,.doc,.docx" />
+            </div>
 
-            <div class="panel-separator"></div>
-            @await Html.PartialAsync("/Views/Shared/Partials/_StatusTimeline.cshtml", Model.SubmissionSteps)
-        </aside>
+            <div class="form-group">
+                <label>TTD peminjam</label>
+                <input type="file" id="signatureDocument" name="signatureDocument" class="input" accept=".jpg,.jpeg,.png,.pdf" />
+            </div>
 
-    </div>
+            <div class="actions-between compact-actions">
+                <p class="muted">Klik tombol OCR setelah surat peminjaman ruang diunggah.</p>
+                <button type="button" class="btn btn-secondary" onclick="fnExtractOcr()">Baca OCR surat</button>
+            </div>
+
+            <div class="form-section-title">
+                <span>3</span>
+                <div>
+                    <h4>Hasil pembacaan OCR</h4>
+                    <p>Field berikut akan terisi otomatis dari surat peminjaman setelah model OCR diintegrasikan.</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Nama peminjam</label>
+                <input id="ocrBorrowerName" class="input" value="@Model.BorrowerName" readonly />
+            </div>
+
+            <div class="form-group">
+                <label>NIM / NIP</label>
+                <input id="ocrBorrowerIdentifier" class="input" value="@Model.BorrowerIdentifier" readonly />
+            </div>
+
+            <div class="form-group">
+                <label>Nama kegiatan</label>
+                <input id="activity" name="activityName" class="input" value="@Model.ActivityName" />
+            </div>
+
+            <div class="form-group">
+                <label>Nama organisasi</label>
+                <input id="organization" name="organization" class="input" value="@Model.Organization" />
+            </div>
+
+            <div class="form-group">
+                <label>Nomor surat peminjaman ruangan</label>
+                <input id="letterNumber" name="letterNumber" class="input" value="@Model.LetterNumber" />
+            </div>
+
+            <div class="form-group">
+                <label>Tanggal</label>
+                <input type="date" id="eventDate" name="date" class="input" value="@(Model.EventDate.ToString("yyyy-MM-dd"))" />
+            </div>
+
+            <div class="form-group">
+                <label>Jam mulai</label>
+                <input type="time" id="startTime" name="startTime" class="input" value="@(Model.StartTime.ToString(@"hh\:mm"))" />
+            </div>
+
+            <div class="form-group">
+                <label>Jam selesai</label>
+                <input type="time" id="endTime" name="endTime" class="input" value="@(Model.EndTime.ToString(@"hh\:mm"))" />
+            </div>
+
+            <div class="form-group">
+                <label>Jumlah peserta</label>
+                <input type="number" id="participants" name="participantCount" class="input" min="1" value="@Model.Participants" />
+            </div>
+
+            <div class="actions-between">
+                <a asp-action="Calendar" class="btn btn-secondary">Kembali ke kalender</a>
+                <button class="btn btn-primary" type="button" onclick="fnAjukan()">Ajukan sekarang</button>
+            </div>
+        </form>
+    </section>
 </section>
 
 @section Scripts {
     <script>
-
         function fnEscapeHtml(value) {
             return $('<div/>').text(value || '').html();
         }
 
-        function fnRenderSawRecommendations(items) {
-            if (!items || !items.length) {
-                $('#sawRecommendationList').html('<li>Belum ada rekomendasi SAW yang bisa ditampilkan.</li>');
-                return;
-            }
+        function fnApplyOcrData(data) {
+            if (!data) return;
 
-            var html = items.map(function(item, index) {
-                var notes = [];
-                notes.push(item.isAvailable ? 'tersedia' : 'bentrok');
-                if (item.requiresLabPermit) notes.push('izin lab');
-                if (!item.operatingHoursValid) notes.push('jam tidak valid');
-
-                return `
-                    <li>
-                        <strong>${index + 1}. ${fnEscapeHtml(item.roomName)}</strong>
-                        <strong>${Number(item.finalScore || 0).toFixed(2)}%</strong>
-                        <br />
-                        <small>
-                            availability ${Number(item.availabilityScore || 0).toFixed(2)}
-                            • kapasitas ${Number(item.capacityScore || 0).toFixed(2)}
-                            • kelayakan ${Number(item.feasibilityScore || 0).toFixed(2)}
-                            ${Number(item.acceptanceRate || 0) > 0 ? '• acceptance ' + Number(item.acceptanceRate).toFixed(2) : ''}
-                            ${notes.length ? '• ' + fnEscapeHtml(notes.join(', ')) : ''}
-                        </small>
-                    </li>`;
-            }).join('');
-
-            $('#sawRecommendationList').html(html);
+            $('#borrowerName').val(data.borrowerName || $('#borrowerName').val());
+            $('#borrowerIdentifier').val(data.borrowerIdentifier || $('#borrowerIdentifier').val());
+            $('#ocrBorrowerName').val(data.borrowerName || $('#borrowerName').val());
+            $('#ocrBorrowerIdentifier').val(data.borrowerIdentifier || $('#borrowerIdentifier').val());
+            $('#activity').val(data.activityName || $('#activity').val());
+            $('#organization').val(data.organization || $('#organization').val());
+            $('#letterNumber').val(data.letterNumber || $('#letterNumber').val());
+            $('#eventDate').val(data.date || $('#eventDate').val());
+            $('#startTime').val(data.startTime || $('#startTime').val());
+            $('#endTime').val(data.endTime || $('#endTime').val());
+            $('#participants').val(data.participantCount || $('#participants').val());
         }
 
-        function fnCekRuangan() {
-            var date  = $('#eventDate').val();
-            var start = $('#startTime').val();
-            var end   = $('#endTime').val();
-            var pax   = parseInt($('#participants').val()) || 0;
-            var selectedRoomId = $('#roomSelect').val() || '';
-
-            if (!date || !start || !end) {
-                fnToast('Isi tanggal dan waktu terlebih dahulu.', 'error');
+        function fnExtractOcr() {
+            var file = $('#letterDocument')[0].files[0];
+            if (!file) {
+                fnToast('Unggah surat peminjaman ruang terlebih dahulu.', 'error');
                 return;
             }
 
-            $('#collisionCallout')
-                .removeClass('success error')
-                .html('<strong>⏳ Memeriksa...</strong><p>Sedang memeriksa collision dan rekomendasi SAW.</p>');
-
-            $('#sawSummary').text('Model SAW sedang menghitung rekomendasi terbaru...');
+            var fd = new FormData();
+            fd.append('letterDocument', file);
 
             $.ajax({
-                type: 'GET',
-                url: '@Url.Action("CheckCollision", "Mahasiswa")',
-                data: {
-                    date: date,
-                    startTime: start,
-                    endTime: end,
-                    participantCount: pax,
-                    selectedRoomId: selectedRoomId
-                },
-
-                success: function(res) {
-                    console.log("CHECK COLLISION RESPONSE:", res);
-                    console.log("SAW RECOMMENDATIONS:", res.sawRecommendations);
-                    console.log("DEBUG:", res.debug);
-
+                type: 'POST',
+                url: '@Url.Action("ExtractOcrDraft", "Mahasiswa")',
+                data: fd,
+                processData: false,
+                contentType: false,
+                success: function (res) {
                     if (!res.success) {
-                        $('#collisionCallout')
-                            .removeClass('success')
-                            .addClass('error')
-                            .html('<strong>⚠️ Gagal</strong><p>' + fnEscapeHtml(res.message) + '</p>');
-                        $('#sawSummary').text('Rekomendasi SAW belum dapat dimuat.');
-                        fnRenderSawRecommendations([]);
+                        fnToast(res.message || 'OCR gagal membaca dokumen.', 'error');
                         return;
                     }
 
-                    var detailModel = '';
-                    if (res.collisionModel && res.collisionModel.checkedScheduleCount > 0) {
-                        detailModel =
-                            '<p><small>Model collision mengecek ' + res.collisionModel.checkedScheduleCount +
-                            ' jadwal existing' +
-                            (res.collisionModel.probability
-                                ? ' • probabilitas bentrok ' + (Number(res.collisionModel.probability) * 100).toFixed(2) + '%'
-                                : '') +
-                            '</small></p>';
-                    } else if (res.modelMessage) {
-                        detailModel = '<p><small>' + fnEscapeHtml(res.modelMessage) + '</small></p>';
-                    }
-
-                    if (res.hasCollision) {
-                        $('#collisionCallout')
-                            .removeClass('success')
-                            .addClass('error')
-                            .html('<strong>⚠️ Bentrok terdeteksi</strong><p>' + fnEscapeHtml(res.message) + '</p>' + detailModel);
-                    } else {
-                        $('#collisionCallout')
-                            .removeClass('error')
-                            .addClass('success')
-                            .html('<strong>✅ Cek ruangan selesai</strong><p>' + fnEscapeHtml(res.message) + '</p>' + detailModel);
-                    }
-
-                    $('#sawSummary').text(res.sawMessage || 'Top rekomendasi SAW sudah diperbarui.');
-                    fnRenderSawRecommendations(res.sawRecommendations || []);
+                    fnApplyOcrData(res.data);
+                    fnToast(res.message || 'OCR berhasil membaca dokumen.', 'success');
                 },
-
-                error: function() {
-                    $('#collisionCallout')
-                        .removeClass('success')
-                        .addClass('error')
-                        .html('<strong>⚠️ Error</strong><p>Gagal memeriksa collision dan rekomendasi SAW.</p>');
-
-                    $('#sawSummary').text('Rekomendasi SAW belum dapat dimuat.');
-                    fnRenderSawRecommendations([]);
+                error: function () {
+                    fnToast('Gagal menghubungi endpoint OCR.', 'error');
                 }
             });
         }
 
-        var _selectedRoomId = null;
-
-        function fnPilihRuang(id, name) {
-            _selectedRoomId = id;
-            $('#roomSelect').val(id);
-
-            fnToast('Ruang terpilih: ' + name, 'success');
-            fnCloseModal();
-        }
-
         function fnAjukan() {
-            var activity = $('#activity').val();
-            var org = $('#organization').val();
-            var date = $('#eventDate').val();
-            var start = $('#startTime').val();
-            var end = $('#endTime').val();
-            var roomId = _selectedRoomId || $('#roomSelect').val();
-            var pax = parseInt($('#participants').val()) || 0;
-
-            if (!activity || !date || !start || !end) {
-                fnToast('Lengkapi data kegiatan, tanggal, dan waktu.', 'error');
+            if (!$('#borrowerName').val() || !$('#borrowerIdentifier').val()) {
+                fnToast('Nama peminjam dan NIM/NIP wajib diisi.', 'error');
                 return;
             }
 
-            if (!roomId) {
+            if (!$('#roomSelect').val()) {
                 fnToast('Pilih ruangan terlebih dahulu.', 'error');
                 return;
             }
 
-            fnPost(
-                '@Url.Action("SubmitReservation", "Mahasiswa")',
-                {
-                    roomId: roomId,
-                    activityName: activity,
-                    organization: org,
-                    date: date,
-                    startTime: start,
-                    endTime: end,
-                    participantCount: pax
-                },
-                function(res) {
-                    if (!res || !res.success) {
-                        fnToast((res && res.message) ? res.message : 'Terjadi kesalahan. Coba lagi.', 'error');
-                        return;
+            if (!$('#activity').val() || !$('#eventDate').val() || !$('#startTime').val() || !$('#endTime').val()) {
+                fnToast('Lengkapi nama kegiatan, tanggal, jam mulai, dan jam selesai.', 'error');
+                return;
+            }
+
+            var fd = new FormData($('#reservationForm')[0]);
+
+            $.ajax({
+                type: 'POST',
+                url: '@Url.Action("SubmitReservation", "Mahasiswa")',
+                data: fd,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res.success) {
+                        fnToast(res.message, 'success');
+                        setTimeout(function () {
+                            window.location.href = '@Url.Action("History", "Mahasiswa")';
+                        }, 900);
+                    } else {
+                        fnToast(res.message || 'Pengajuan gagal dikirim.', 'error');
                     }
-
-                    fnOpenModal(
-                        'Pengajuan Berhasil Dikirim',
-                        '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
-                    );
-
-                    $('#astraModalBody').html(
-                        `<div class="callout success">
-                            <strong>Pengajuan Terkirim!</strong>
-                            <p>${fnEscapeHtml(res.message)}</p>
-                            <p>Pantau status di halaman <strong>Riwayat</strong>.</p>
-                        </div>`
-                    );
+                },
+                error: function () {
+                    fnToast('Terjadi kesalahan saat mengirim pengajuan.', 'error');
                 }
-            );
+            });
         }
-
     </script>
 }

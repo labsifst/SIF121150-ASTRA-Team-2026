@@ -26,9 +26,7 @@ public class KabagController : BaseDashboardController
     [HttpGet]
     public IActionResult Profile()
     {
-        ConfigureShell("Kabag", nameof(Profile));
-        // ProfileViewModel sekarang dari Common
-        return View(BuildCurrentProfile(new ProfileViewModel()));
+        return RedirectToAction(nameof(Index));
     }
 
     private async Task<ReportViewModel> BuildReportViewModelAsync()
@@ -57,13 +55,6 @@ public class KabagController : BaseDashboardController
                     },
                     new StatCardViewModel
                     {
-                        Title = "Bentrok / revisi",
-                        Value = data.RejectionSummary.GetValueOrDefault("Bentrok").ToString("D2"),
-                        Subtitle = "Kategori penolakan dominan",
-                        Tone = data.RejectionSummary.GetValueOrDefault("Bentrok") > 0 ? "yellow" : "green"
-                    },
-                    new StatCardViewModel
-                    {
                         Title = "Ruang tersibuk",
                         Value = data.BusiestRoomLabel,
                         Subtitle = data.BusiestRoomCount > 0 ? $"Dipakai {data.BusiestRoomCount} kali" : "Belum ada histori",
@@ -74,6 +65,7 @@ public class KabagController : BaseDashboardController
                     .Select(m => new ChartItemViewModel { Label = m.Label, Value = m.Count })
                     .ToList(),
                 Rejections = data.RejectionSummary
+                    .Where(kvp => !kvp.Key.Contains("Bentrok", StringComparison.OrdinalIgnoreCase))
                     .Select(kvp => new ChartItemViewModel { Label = kvp.Key, Value = kvp.Value })
                     .ToList(),
                 HeatmapRows = data.HeatmapRows
@@ -106,13 +98,6 @@ public class KabagController : BaseDashboardController
                     ? "Approval rate masih tergolong baik dan stabil."
                     : "Approval rate perlu dipantau, masih di bawah target 70%.",
                 Tone = data.ApprovalRate >= 70 ? "info" : "action"
-            },
-            new InsightItemViewModel
-            {
-                Title = data.RejectionSummary.GetValueOrDefault("Bentrok") > 0
-                    ? "Penolakan terbesar didominasi bentrok jadwal."
-                    : "Belum ada penolakan bertema bentrok.",
-                Tone = "info"
             },
             new InsightItemViewModel
             {

@@ -4,6 +4,7 @@ namespace Astra.Mvc.ViewModels.Wadek;
 
 public class ApprovalViewModel
 {
+    public string ReservationId { get; set; } = string.Empty;
     public string Activity { get; set; } = string.Empty;
     public string Applicant { get; set; } = string.Empty;
     public string Unit { get; set; } = string.Empty;

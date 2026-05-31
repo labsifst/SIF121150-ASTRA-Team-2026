@@ -2,8 +2,11 @@ namespace Astra.Mvc.ViewModels.Staff;
 
 public class VerificationViewModel
 {
+    public Guid? ReservationId { get; set; }
     public string Applicant { get; set; } = string.Empty;
     public string Activity { get; set; } = string.Empty;
+    public string Organization { get; set; } = string.Empty;
+    public string Nim { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
     public string EventDate { get; set; } = string.Empty;
     public string TimeRange { get; set; } = string.Empty;

@@ -1,145 +1,216 @@
 @model CalendarViewModel
 @{
-    ViewData["Title"] = "Kalender Ketersediaan Ruangan";
-    ViewData["PageSubtitle"] = "Kalender interaktif agar mahasiswa tidak lagi mengecek spreadsheet secara manual.";
+    ViewData["Title"] = "Ruangan Tersedia";
+    ViewData["PageSubtitle"] = "Pilih ruang terlebih dahulu, lalu lihat tanggal dan jam yang tersedia.";
 }
 
 <section class="stack-lg">
     <div class="panel">
         <div class="filter-row">
-            <div class="form-group compact">
-                <label>Bulan</label>
-                <input class="input" value="@Model.MonthLabel" />
-            </div>
-            <div class="form-group compact">
-                <label>Jenis ruang</label>
-                <input class="input" value="@Model.RoomType" />
-            </div>
-            <div class="form-group compact">
-                <label>Gedung</label>
-                <input class="input" value="@Model.Building" />
-            </div>
             <div class="form-group compact grow">
                 <label>Cari ruang</label>
-                <input class="input" value="@Model.SearchKeyword" />
+                <input class="input" id="roomSearch" placeholder="Ketik nama ruang..." onkeyup="fnFilterRooms()" />
             </div>
-            <button class="btn btn-primary filter-btn">Terapkan filter</button>
+            <a asp-action="Recommendation" class="btn btn-primary filter-btn">Rekomendasi ruang</a>
         </div>
     </div>
 
-    <div class="content-grid">
-        <section class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Daftar ruang</h3>
-                    <p>Status cepat ketersediaan ruang.</p>
-                </div>
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Ruangan tersedia</h3>
+                <p>Pilih salah satu ruang untuk membuka detail ketersediaan dalam tampilan kalender bulanan.</p>
             </div>
+        </div>
 
-            <ul class="plain-list room-list">
-                @foreach (var room in Model.Rooms)
-                {
-                    <li>
-                        <span>@room.Name</span>
-                        <span class="badge @(room.IsAvailable ? "success" : "danger")">@(room.IsAvailable ? "Tersedia" : "Tidak Tersedia")</span>
-                    </li>
-                }
-            </ul>
-        </section>
-
-        <section class="panel panel-span-2">
-            <div class="panel-header">
-                <div>
-                    <h3>Kalender ketersediaan</h3>
-                    <p>Klik slot untuk melihat detail ruang.</p>
-                </div>
-            </div>
-
-            <div class="calendar-weekdays">
-                <span>Sen</span>
-                <span>Sel</span>
-                <span>Rab</span>
-                <span>Kam</span>
-                <span>Jum</span>
-                <span>Sab</span>
-                <span>Min</span>
-            </div>
-            <div class="calendar-grid">
-                @foreach (var day in Model.Days)
-                {
-                    <div class="calendar-cell @(day.IsAvailable ? "available" : "blocked")"
-                        style="cursor:pointer;"
-                        onclick="fnKlikSlot('@day.DayLabel', @(day.IsAvailable ? "true" : "false"), '@day.StatusLabel')">
-                        <strong>@day.DayLabel</strong>
-                        <small>@day.StatusLabel</small>
+        <div class="room-item-grid" id="roomItemGrid">
+            @foreach (var room in Model.Rooms)
+            {
+                <button type="button" class="room-item-card" data-room-name="@room.Name.ToLower()" onclick="fnOpenRoomDetail('@room.Id')">
+                    <div>
+                        <h4>@room.Name</h4>
+                        <p>@room.Location</p>
                     </div>
-                }
-            </div>
-        </section>
-
-        <aside class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Slot terpilih</h3>
-                    <p>@Model.SelectedRoom</p>
-                </div>
-            </div>
-
-            <div class="details-card">
-                <div class="badge success">Tersedia</div>
-                <p>Kapasitas @Model.SelectedCapacity orang</p>
-                <p>Fasilitas: @Model.SelectedFacilities</p>
-                <p>Lokasi: @Model.SelectedLocation</p>
-            </div>
-
-            <div class="legend">
-                <span><i class="legend-dot available"></i>Tersedia</span>
-                <span><i class="legend-dot blocked"></i>Tidak tersedia</span>
-            </div>
-
-            <p class="muted">Jika slot utama tidak tersedia, tampilkan alternatif yang paling dekat waktunya.</p>
-            <a asp-action="Submission" class="btn btn-primary">Ajukan ruang ini</a>
-        </aside>
-    </div>
+                    <span class="badge success">@room.Capacity orang</span>
+                    <small>@room.Facilities</small>
+                </button>
+            }
+        </div>
+    </section>
 </section>
+
 @section Scripts {
-<script>
-    function fnKlikSlot(day, isAvailable, statusLabel) {
-        var room      = '@Model.SelectedRoom';
-        var capacity  = '@Model.SelectedCapacity';
-        var facilities= '@Model.SelectedFacilities';
-        var location  = '@Model.SelectedLocation';
-        var month     = '@Model.MonthLabel';
+    <script>
+        var selectedRoomDetail = null;
+        var selectedAvailableSlot = null;
+        var currentRoomCalendar = null;
 
-        var badgeClass  = isAvailable ? 'success' : 'danger';
-        var footerHtml  = isAvailable
-            ? '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>' +
-              '<button class="btn btn-primary" onclick="fnAjukanDariKalender('' + day + '')">Ajukan ruang ini</button>'
-            : '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>';
-
-        var html =
-            '<div class="details-card">' +
-            '<div class="badge ' + badgeClass + '" style="margin-bottom:.5rem;">' + statusLabel + '</div>' +
-            '<p><strong>Ruang:</strong> ' + room + '</p>' +
-            '<p><strong>Tanggal:</strong> ' + day + ' ' + month + '</p>' +
-            '<p>Kapasitas ' + capacity + ' orang</p>' +
-            '<p>Fasilitas: ' + facilities + '</p>' +
-            '<p>Lokasi: ' + location + '</p>' +
-            '</div>';
-
-        if (!isAvailable) {
-            html += '<div class="callout" style="margin-top:.75rem;background:#fef2f2;padding:.75rem;border-radius:6px;">' +
-                '<p style="margin:0;color:#b91c1c;">Slot ini tidak tersedia. Pilih tanggal lain.</p></div>';
+        function fnEscapeHtml(value) {
+            return $('<div/>').text(value || '').html();
         }
 
-        fnOpenModal('Detail Slot Kalender', footerHtml);
-        $('#astraModalBody').html(html);
-    }
+        function fnFilterRooms() {
+            var keyword = ($('#roomSearch').val() || '').toLowerCase();
+            $('#roomItemGrid .room-item-card').each(function () {
+                var name = ($(this).data('room-name') || '').toString();
+                $(this).toggle(name.indexOf(keyword) !== -1);
+            });
+        }
 
-    //direct submission
-    function fnAjukanDariKalender(day) {
-        try { sessionStorage.setItem('prefill_date', day + ' @Model.MonthLabel'); } catch(e){}
-        window.location.href = '@Url.Action("Submission", "Mahasiswa")';
-    }
-</script>
+        function fnOpenRoomDetail(roomId) {
+            selectedRoomDetail = null;
+            selectedAvailableSlot = null;
+            currentRoomCalendar = null;
+
+            fnOpenModal('Detail Ruangan', '');
+            $('#astraModalBody').html('<p>Memuat detail ruangan...</p>');
+            fnLoadRoomAvailability(roomId, null, null);
+        }
+
+        function fnLoadRoomAvailability(roomId, year, month) {
+            var params = { roomId: roomId };
+            if (year && month) {
+                params.year = year;
+                params.month = month;
+            }
+
+            $.get('@Url.Action("RoomAvailability", "Mahasiswa")', params)
+                .done(function (res) {
+                    if (!res.success) {
+                        $('#astraModalBody').html('<p class="field-error">' + fnEscapeHtml(res.message) + '</p>');
+                        $('#astraModalFooter').html('');
+                        return;
+                    }
+
+                    selectedRoomDetail = res.room;
+                    currentRoomCalendar = res.calendar;
+                    fnRenderRoomDetail(res.room, res.calendar, res.days || []);
+                })
+                .fail(function () {
+                    $('#astraModalBody').html('<p class="field-error">Gagal memuat detail ruangan.</p>');
+                    $('#astraModalFooter').html('');
+                });
+        }
+
+        function fnRenderRoomDetail(room, calendar, days) {
+            selectedAvailableSlot = null;
+
+            var weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+                .map(function (day) { return '<span>' + day + '</span>'; })
+                .join('');
+
+            var blankCells = '';
+            for (var i = 0; i < (calendar.firstDayOffset || 0); i++) {
+                blankCells += '<span class="calendar-cell calendar-empty"></span>';
+            }
+
+            var dayHtml = days.map(function (day) {
+                var booked = (day.bookedSlots || []).map(function (slot) {
+                    return '<small class="booked-time">' + fnEscapeHtml(slot.startTime) + '-' + fnEscapeHtml(slot.endTime) + '</small>';
+                }).join('');
+
+                var classes = 'calendar-cell room-slot-cell month-cell ' + (day.isAvailable ? 'available' : 'blocked');
+                if (day.isPast) classes += ' past';
+
+                var onclick = day.isAvailable
+                    ? 'onclick="fnSelectAvailableSlot(\'' + room.id + '\', \'' + day.dateValue + '\', \'' + day.startTime + '\', \'' + day.endTime + '\', this)"'
+                    : '';
+
+                return '<button type="button" class="' + classes + '" ' + onclick + ' ' + (day.isAvailable ? '' : 'disabled') + '>' +
+                    '<strong>' + fnEscapeHtml(day.dayNumber) + '</strong>' +
+                    '<small>' + fnEscapeHtml(day.statusLabel) + '</small>' + booked +
+                    '</button>';
+            }).join('');
+
+            $('#astraModalBody').html(
+                '<div class="details-card">' +
+                    '<p><strong>Nama ruangan:</strong> ' + fnEscapeHtml(room.name) + '</p>' +
+                    '<p><strong>Kapasitas:</strong> ' + fnEscapeHtml(room.capacity) + ' orang</p>' +
+                    '<p><strong>Fasilitas:</strong> ' + fnEscapeHtml(room.facilities) + '</p>' +
+                    '<p><strong>Lokasi:</strong> ' + fnEscapeHtml(room.location) + '</p>' +
+                    '<p><strong>Catatan:</strong> ' + fnEscapeHtml(room.notes) + '</p>' +
+                '</div>' +
+                '<div class="panel-separator"></div>' +
+                '<div class="room-calendar-toolbar">' +
+                    '<button type="button" class="btn btn-secondary btn-sm" onclick="fnMoveRoomCalendar(-1)">‹</button>' +
+                    '<div>' +
+                        '<h4>Kalender ketersediaan</h4>' +
+                        '<p>' + fnEscapeHtml(calendar.monthLabel) + '</p>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" onclick="fnMoveRoomCalendar(1)">›</button>' +
+                '</div>' +
+                '<p class="muted">Tanggal merah berarti ruangan sudah dipinjam atau tanggal sudah lewat, sehingga tidak bisa dipilih.</p>' +
+                '<div class="calendar-weekdays room-calendar-weekdays">' + weekdays + '</div>' +
+                '<div class="calendar-grid monthly-room-calendar">' + blankCells + dayHtml + '</div>'
+            );
+
+            fnUpdateRoomFooter(room.id);
+        }
+
+        function fnMoveRoomCalendar(offset) {
+            if (!selectedRoomDetail || !currentRoomCalendar) return;
+
+            var year = currentRoomCalendar.year;
+            var month = currentRoomCalendar.month + offset;
+
+            if (month < 1) {
+                month = 12;
+                year -= 1;
+            }
+            if (month > 12) {
+                month = 1;
+                year += 1;
+            }
+
+            selectedAvailableSlot = null;
+            $('#astraModalBody').html('<p>Memuat kalender...</p>');
+            fnLoadRoomAvailability(selectedRoomDetail.id, year, month);
+        }
+
+        function fnSelectAvailableSlot(roomId, date, startTime, endTime, element) {
+            selectedAvailableSlot = { roomId: roomId, date: date, startTime: startTime, endTime: endTime };
+            $('.room-slot-cell').removeClass('selected');
+            $(element).addClass('selected');
+            fnUpdateRoomFooter(roomId);
+        }
+
+        function fnUpdateRoomFooter(roomId) {
+            var disabledAttr = selectedAvailableSlot ? '' : ' disabled';
+            var buttonLabel = selectedAvailableSlot ? 'Ajukan ruangan' : 'Pilih tanggal dulu';
+
+            $('#astraModalFooter').html(
+                '<button class="btn btn-secondary" onclick="fnGoRecommendation()">Rekomendasi ruang</button>' +
+                '<button class="btn btn-primary" onclick="fnGoSubmission(\'' + roomId + '\')"' + disabledAttr + '>' + buttonLabel + '</button>'
+            );
+        }
+
+        function fnGoRecommendation() {
+            var url = '@Url.Action("Recommendation", "Mahasiswa")';
+            var query = [];
+
+            if (selectedRoomDetail && selectedRoomDetail.id) {
+                query.push('selectedRoomId=' + encodeURIComponent(selectedRoomDetail.id));
+                query.push('capacity=' + encodeURIComponent(selectedRoomDetail.capacity || 0));
+            }
+
+            if (selectedAvailableSlot) {
+                query.push('date=' + encodeURIComponent(selectedAvailableSlot.date));
+                query.push('startTime=' + encodeURIComponent(selectedAvailableSlot.startTime));
+                query.push('endTime=' + encodeURIComponent(selectedAvailableSlot.endTime));
+            }
+
+            if (query.length) url += '?' + query.join('&');
+            window.location.href = url;
+        }
+
+        function fnGoSubmission(roomId) {
+            if (!selectedAvailableSlot) return;
+
+            var url = '@Url.Action("Submission", "Mahasiswa")' + '?roomId=' + encodeURIComponent(roomId);
+            url += '&date=' + encodeURIComponent(selectedAvailableSlot.date)
+                + '&startTime=' + encodeURIComponent(selectedAvailableSlot.startTime)
+                + '&endTime=' + encodeURIComponent(selectedAvailableSlot.endTime);
+            window.location.href = url;
+        }
+    </script>
 }

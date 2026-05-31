@@ -1,0 +1,132 @@
+@using System
+@using System.Linq
+@model ReportViewModel
+@{
+    var monthlyUsage = Model.MonthlyUsage ?? new List<ChartItemViewModel>();
+    var rejections = (Model.Rejections ?? new List<ChartItemViewModel>())
+        .Where(x => !x.Label.Contains("Bentrok", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+    var heatmapRows = Model.HeatmapRows ?? new List<HeatmapRowViewModel>();
+    var topRooms = Model.TopRooms ?? new List<string>();
+    var usageMax = monthlyUsage.Any() ? Math.Max(1, monthlyUsage.Max(x => x.Value)) : 1;
+    var rejectMax = rejections.Any() ? Math.Max(1, rejections.Max(x => x.Value)) : 1;
+}
+
+<section class="stack-lg report-page">
+    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+    <div class="content-grid report-chart-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Penggunaan ruang per bulan</h3>
+                    <p>Total pemakaian per bulan.</p>
+                </div>
+            </div>
+
+            @if (monthlyUsage.Any())
+            {
+                <div class="chart-bars">
+                    @foreach (var item in monthlyUsage)
+                    {
+                        var height = (int)Math.Round(item.Value / (double)usageMax * 180);
+                        <div class="bar-wrapper">
+                            <div class="chart-bar" style="height:@($"{Math.Max(height, 40)}px")"></div>
+                            <span>@item.Label</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="empty-state">Belum ada data penggunaan ruang.</p>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Tingkat penolakan per kategori</h3>
+                    <p>Alasan penolakan yang paling sering, tanpa kategori bentrok.</p>
+                </div>
+            </div>
+
+            @if (rejections.Any())
+            {
+                <div class="chart-bars small">
+                    @foreach (var item in rejections)
+                    {
+                        var height = (int)Math.Round(item.Value / (double)rejectMax * 180);
+                        <div class="bar-wrapper">
+                            <div class="chart-bar alt" style="height:@($"{Math.Max(height, 40)}px")"></div>
+                            <span>@item.Label</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="empty-state">Belum ada data penolakan selain kategori bentrok.</p>
+            }
+        </section>
+    </div>
+
+    <div class="content-grid report-detail-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Heatmap jam sibuk</h3>
+                    <p>Pemetaan aktivitas ruang per jam.</p>
+                </div>
+            </div>
+
+            @if (heatmapRows.Any())
+            {
+                <div class="heatmap">
+                    <div class="heatmap-head">
+                        <span></span>
+                        <span>Sen</span>
+                        <span>Sel</span>
+                        <span>Rab</span>
+                        <span>Kam</span>
+                        <span>Jum</span>
+                    </div>
+                    @foreach (var row in heatmapRows)
+                    {
+                        <div class="heatmap-row">
+                            <span>@row.Label</span>
+                            @foreach (var cell in row.Cells)
+                            {
+                                <div class="heat-cell level-@cell"></div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="empty-state">Belum ada data jam sibuk.</p>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Top ruang paling sering dipakai</h3>
+                    <p>Ruang dengan intensitas tertinggi.</p>
+                </div>
+            </div>
+
+            <ul class="plain-list">
+                @if (!topRooms.Any())
+                {
+                    <li>Belum ada data ruang terpakai.</li>
+                }
+                @foreach (var item in topRooms)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </section>
+    </div>
+</section>

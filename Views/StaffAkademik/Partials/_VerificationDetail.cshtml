@@ -1,18 +1,18 @@
 @model ASTRA.Models.Reservation
-@* Dimuat via AJAX ke modal di Verification.cshtml *@
+@* Dimuat via AJAX ke modal jika detail verifikasi dibuka dari tabel/aksi lain. *@
 
-<div class="detail-grid">
-    <input type="hidden" id="modalVerifId" value="@Model.Id" />
-    <div class="detail-item"><span>Pemohon</span><strong>@Model.User?.FullName</strong></div>
-    <div class="detail-item"><span>Kegiatan</span><strong>@Model.ActivityName</strong></div>
-    <div class="detail-item"><span>Ruang usulan</span><strong>@Model.Room?.RoomName</strong></div>
-    <div class="detail-item"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
-    <div class="detail-item"><span>Waktu</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
-    <div class="detail-item"><span>Peserta</span><strong>@Model.ParticipantCount orang</strong></div>
-    <div class="detail-item"><span>Organisasi</span><strong>@Model.Organization</strong></div>
+<input type="hidden" id="modalVerifId" value="@Model.Id" />
+<div class="staff-detail-list">
+    <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.User?.FullName</strong></div>
+    <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.ActivityName</strong></div>
+    <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@(Model.Organization ?? "-")</strong></div>
+    <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room?.RoomName</strong></div>
+    <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
+    <div class="staff-detail-row"><span>Waktu</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
+    <div class="staff-detail-row"><span>Peserta</span><strong>@Model.ParticipantCount orang</strong></div>
 </div>
 
-<div class="form-group" style="margin-top:1rem;">
+<div class="form-group staff-notes-field">
     <label>Catatan verifikasi</label>
     <textarea class="input textarea" id="modalVerifNotes" placeholder="Tuliskan catatan bila ada revisi."></textarea>
 </div>

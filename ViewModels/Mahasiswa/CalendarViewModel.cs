@@ -16,13 +16,19 @@ public class CalendarViewModel
 
 public class RoomAvailabilityItemViewModel
 {
+    public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string Location { get; set; } = string.Empty;
+    public string Facilities { get; set; } = string.Empty;
+    public string Notes { get; set; } = string.Empty;
+    public int Capacity { get; set; }
     public bool IsAvailable { get; set; }
 }
 
 public class CalendarDayViewModel
 {
     public string DayLabel { get; set; } = string.Empty;
+    public string DateValue { get; set; } = string.Empty;
     public string StatusLabel { get; set; } = string.Empty;
     public bool IsAvailable { get; set; }
 }

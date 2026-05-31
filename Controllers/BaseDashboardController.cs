@@ -34,36 +34,37 @@ public abstract class BaseDashboardController : Controller
                 context.Result = new RedirectToRouteResult(new RouteValueDictionary
                 {
                     ["controller"] = roleKey,
-                    ["action"]     = "Index"
+                    ["action"] = "Index"
                 });
             }
             return;
         }
 
-        ViewData["Layout"]        = "/Views/Shared/_DashboardLayout.cshtml";
-        ViewData["RoleName"]      = HttpContext.Session.GetString(AuthService.SessionRoleDisplayKey) ?? "Pengguna";
-        ViewData["UnitName"]      = HttpContext.Session.GetString(AuthService.SessionUnitNameKey)    ?? "FST UIN Sunan Ampel Surabaya";
-        ViewData["AvatarText"]    = HttpContext.Session.GetString(AuthService.SessionAvatarTextKey)  ?? "A";
-        ViewData["CurrentUserName"] = HttpContext.Session.GetString(AuthService.SessionFullNameKey)  ?? "Pengguna";
+        ViewData["Layout"] = "/Views/Shared/_DashboardLayout.cshtml";
+        ViewData["RoleName"] = HttpContext.Session.GetString(AuthService.SessionRoleDisplayKey) ?? "Pengguna";
+        ViewData["UnitName"] = HttpContext.Session.GetString(AuthService.SessionUnitNameKey) ?? "FST UIN Sunan Ampel Surabaya";
+        ViewData["AvatarText"] = HttpContext.Session.GetString(AuthService.SessionAvatarTextKey) ?? "A";
+        ViewData["CurrentUserName"] = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? "Pengguna";
 
         base.OnActionExecuting(context);
     }
 
     protected void ConfigureShell(string areaKey, string currentAction)
     {
-        ViewData["Layout"]       = "/Views/Shared/_DashboardLayout.cshtml";
-        ViewData["RoleName"]     = HttpContext.Session.GetString(AuthService.SessionRoleDisplayKey) ?? "Pengguna";
-        ViewData["UnitName"]     = HttpContext.Session.GetString(AuthService.SessionUnitNameKey)    ?? "FST UIN Sunan Ampel Surabaya";
-        ViewData["AvatarText"]   = HttpContext.Session.GetString(AuthService.SessionAvatarTextKey)  ?? "A";
+        ViewData["Layout"] = "/Views/Shared/_DashboardLayout.cshtml";
+        ViewData["RoleName"] = HttpContext.Session.GetString(AuthService.SessionRoleDisplayKey) ?? "Pengguna";
+        ViewData["UnitName"] = HttpContext.Session.GetString(AuthService.SessionUnitNameKey) ?? "FST UIN Sunan Ampel Surabaya";
+        ViewData["AvatarText"] = HttpContext.Session.GetString(AuthService.SessionAvatarTextKey) ?? "A";
+        ViewData["CurrentUserName"] = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? "Pengguna";
         ViewData["SidebarItems"] = BuildSidebar(areaKey, currentAction);
     }
 
     protected ProfileViewModel BuildCurrentProfile(ProfileViewModel fallback) => new()
     {
-        FullName    = HttpContext.Session.GetString(AuthService.SessionFullNameKey)  ?? fallback.FullName,
-        Username    = HttpContext.Session.GetString(AuthService.SessionUsernameKey)  ?? fallback.Username,
-        Email       = HttpContext.Session.GetString(AuthService.SessionEmailKey)     ?? fallback.Email,
-        PhoneNumber = HttpContext.Session.GetString(AuthService.SessionPhoneKey)     ?? fallback.PhoneNumber
+        FullName = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? fallback.FullName,
+        Username = HttpContext.Session.GetString(AuthService.SessionUsernameKey) ?? fallback.Username,
+        Email = HttpContext.Session.GetString(AuthService.SessionEmailKey) ?? fallback.Email,
+        PhoneNumber = HttpContext.Session.GetString(AuthService.SessionPhoneKey) ?? fallback.PhoneNumber
     };
 
     private bool IsAjaxRequest() =>
@@ -72,10 +73,11 @@ public abstract class BaseDashboardController : Controller
     private static List<SidebarItemViewModel> BuildSidebar(string areaKey, string currentAction) =>
         areaKey switch
         {
-            "Mahasiswa"     => Build(currentAction, "Mahasiswa", new[]
+            "Mahasiswa" => Build(currentAction, "Mahasiswa", new[]
             {
                 Item("D", "Dashboard",     "Index"),
-                Item("K", "Kalender",      "Calendar"),
+                Item("R", "Ruangan Tersedia", "Calendar"),
+                Item("S", "Rekomendasi",   "Recommendation"),
                 Item("A", "Ajukan Pinjam", "Submission"),
                 Item("R", "Riwayat",       "History"),
                 Item("P", "Profil",        "Profile")
@@ -86,17 +88,15 @@ public abstract class BaseDashboardController : Controller
                 Item("V", "Verifikasi Dokumen", "Verification"),
                 Item("R", "Data Ruangan",       "Rooms")
             }),
-            "Wadek3"        => Build(currentAction, "Wadek3", new[]
+            "Wadek3" => Build(currentAction, "Wadek3", new[]
             {
                 Item("D", "Dashboard",   "Index"),
                 Item("P", "Persetujuan", "Approval"),
-                Item("L", "Laporan",     "Reports"),
-                Item("F", "Profil",      "Profile")
+                Item("L", "Laporan",     "Reports")
             }),
-            "Kabag"         => Build(currentAction, "Kabag", new[]
+            "Kabag" => Build(currentAction, "Kabag", new[]
             {
-                Item("D", "Dashboard", "Index"),
-                Item("P", "Profil",    "Profile")
+                Item("D", "Dashboard", "Index")
             }),
             _ => new List<SidebarItemViewModel>()
         };
@@ -109,9 +109,9 @@ public abstract class BaseDashboardController : Controller
         items.Select(item => new SidebarItemViewModel
         {
             Controller = controller,
-            Action     = item.Action,
-            Icon       = item.Icon,
-            Label      = item.Label,
-            IsActive   = string.Equals(item.Action, currentAction, StringComparison.OrdinalIgnoreCase)
+            Action = item.Action,
+            Icon = item.Icon,
+            Label = item.Label,
+            IsActive = string.Equals(item.Action, currentAction, StringComparison.OrdinalIgnoreCase)
         }).ToList();
 }

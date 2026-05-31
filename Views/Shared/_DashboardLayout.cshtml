@@ -1,6 +1,7 @@
 @using Astra.Mvc.ViewModels.Common
 @{
     var roleName = ViewData["RoleName"]?.ToString() ?? "Pengguna";
+    var currentUserName = ViewData["CurrentUserName"]?.ToString() ?? roleName;
     var unitName = ViewData["UnitName"]?.ToString() ?? "FST UIN Sunan Ampel Surabaya";
     var avatarText = ViewData["AvatarText"]?.ToString() ?? "A";
     var sidebarItems = ViewData["SidebarItems"] as List<SidebarItemViewModel> ?? new();
@@ -11,32 +12,109 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ASTRA</title>
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.0.8/css/dataTables.dataTables.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <style>
-        /* overlay modal */
-        .astra-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center;}
-        .astra-modal-overlay.open{display:flex;}
-        .astra-modal{background:#fff;border-radius:10px;width:min(640px,95vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.18);}
-        .astra-modal-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid #e5e7eb;}
-        .astra-modal-header h3{margin:0;font-size:1rem;}
-        .astra-modal-close{background:none;border:none;font-size:1.25rem;cursor:pointer;color:#6b7280;line-height:1;}
-        .astra-modal-body{padding:1.25rem;overflow-y:auto;flex:1;}
-        .astra-modal-footer{padding:1rem 1.25rem;border-top:1px solid #e5e7eb;display:flex;gap:.5rem;justify-content:flex-end;}
-        /* Toast */
-        .astra-toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;background:#1f2937;color:#fff;padding:.75rem 1.25rem;border-radius:8px;font-size:.875rem;opacity:0;transition:opacity .3s;pointer-events:none;}
-        .astra-toast.show{opacity:1;}
-        .astra-toast.success{background:#059669;}
-        .astra-toast.error{background:#dc2626;}
+            /* overlay modal */
+            .astra-modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,.45);
+                z-index: 9000;
+                align-items: center;
+                justify-content: center;
+            }
+
+                .astra-modal-overlay.open {
+                    display: flex;
+                }
+
+            .astra-modal {
+                background: #fff;
+                border-radius: 10px;
+                width: min(640px,95vw);
+                max-height: 88vh;
+                display: flex;
+                flex-direction: column;
+                box-shadow: 0 8px 32px rgba(0,0,0,.18);
+            }
+
+            .astra-modal-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 1rem 1.25rem;
+                border-bottom: 1px solid #e5e7eb;
+            }
+
+                .astra-modal-header h3 {
+                    margin: 0;
+                    font-size: 1rem;
+                }
+
+            .astra-modal-close {
+                background: none;
+                border: none;
+                font-size: 1.25rem;
+                cursor: pointer;
+                color: #6b7280;
+                line-height: 1;
+            }
+
+            .astra-modal-body {
+                padding: 1.25rem;
+                overflow-y: auto;
+                flex: 1;
+            }
+
+            .astra-modal-footer {
+                padding: 1rem 1.25rem;
+                border-top: 1px solid #e5e7eb;
+                display: flex;
+                gap: .5rem;
+                justify-content: flex-end;
+            }
+            /* Toast */
+            .astra-toast {
+                position: fixed;
+                bottom: 1.5rem;
+                right: 1.5rem;
+                z-index: 9999;
+                background: #1f2937;
+                color: #fff;
+                padding: .75rem 1.25rem;
+                border-radius: 8px;
+                font-size: .875rem;
+                opacity: 0;
+                transition: opacity .3s;
+                pointer-events: none;
+            }
+
+                .astra-toast.show {
+                    opacity: 1;
+                }
+
+                .astra-toast.success {
+                    background: #059669;
+                }
+
+                .astra-toast.error {
+                    background: #dc2626;
+                }
     </style>
 </head>
 <body>
     <div class="dashboard-shell">
         <aside class="sidebar">
             @await Html.PartialAsync("/Views/Shared/Partials/_Sidebar.cshtml", sidebarItems)
-            <div class="help-card">
+            <div class="help-card contact-card">
                 <h4>Butuh bantuan?</h4>
-                <p>Dokumen, panduan, dan status notifikasi ada di dashboard.</p>
-                <a href="#" class="btn btn-white">Buka pusat bantuan</a>
+                <p>Hubungi contact person ASTRA untuk bantuan penggunaan sistem.</p>
+                <div class="help-contact-list">
+                    <span>WhatsApp: 08xx-xxxx-xxxx</span>
+                    <span>Email: admin.astra@kampus.ac.id</span>
+                </div>
             </div>
         </aside>
 
@@ -51,8 +129,8 @@
                     <div class="profile-pill">
                         <div class="avatar">@avatarText</div>
                         <div>
-                            <strong>@roleName</strong>
-                            <span>@unitName</span>
+                            <strong>@currentUserName</strong>
+                            <span>@roleName • @unitName</span>
                         </div>
                     </div>
                     <form asp-controller="Home" asp-action="Logout" method="post" style="margin:0">
@@ -89,67 +167,104 @@
     <div class="astra-toast" id="astraToast"></div>
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/2.0.8/js/dataTables.min.js"></script>
     <script>
         // modal helper
         function fnOpenModal(title, footerHtml) {
-            $('#astraModalTitle').text(title);
-            $('#astraModalFooter').html(footerHtml || '');
-            $('#astraModal').addClass('open');
+        $('#astraModalTitle').text(title);
+        $('#astraModalFooter').html(footerHtml || '');
+        $('#astraModal').addClass('open');
         }
         function fnCloseModal() {
-            $('#astraModal').removeClass('open');
-            $('#astraModalBody').html('<p>Loading...</p>');
-            $('#astraModalFooter').html('');
+        $('#astraModal').removeClass('open');
+        $('#astraModalBody').html('<p>Loading...</p>');
+        $('#astraModalFooter').html('');
         }
         // close overlay
         $('#astraModal').on('click', function(e) {
-            if ($(e.target).is('#astraModal')) fnCloseModal();
+        if ($(e.target).is('#astraModal')) fnCloseModal();
         });
 
         //toast helper
         function fnToast(msg, type) {
-            var $t = $('#astraToast');
-            $t.removeClass('success error').addClass(type || '').text(msg).addClass('show');
-            setTimeout(function() { $t.removeClass('show'); }, 3500);
+        var $t = $('#astraToast');
+        $t.removeClass('success error').addClass(type || '').text(msg).addClass('show');
+        setTimeout(function() { $t.removeClass('show'); }, 3500);
         }
 
         //load
         function fnLoadPartial(url, title, footerHtml) {
-            fnOpenModal(title, footerHtml);
-            $.ajax({
-                type: 'GET',
-                url: url,
-                success: function(html) {
-                    $('#astraModalBody').html(html);
-                },
-                error: function() {
-                    $('#astraModalBody').html('<p style="color:red">Gagal memuat data.</p>');
-                }
-            });
+        fnOpenModal(title, footerHtml);
+        $.ajax({
+        type: 'GET',
+        url: url,
+        success: function(html) {
+        $('#astraModalBody').html(html);
+        },
+        error: function() {
+        $('#astraModalBody').html('<p style="color:red">Gagal memuat data.</p>');
+        }
+        });
         }
 
         //post
         function fnPost(url, data, onSuccess) {
-            $.ajax({
-                type: 'POST',
-                url: url,
-                data: data,
-                beforeSend: function() { fnToast('Menyimpan...'); },
-                complete: function() {},
-                success: function(res) {
-                    if (res.success) {
-                        fnToast(res.message, 'success');
-                        fnCloseModal();
-                        if (typeof onSuccess === 'function') onSuccess(res);
-                    } else {
-                        fnToast(res.message, 'error');
-                    }
-                },
-                error: function() {
-                    fnToast('Terjadi kesalahan. Coba lagi.', 'error');
-                }
-            });
+        $.ajax({
+        type: 'POST',
+        url: url,
+        data: data,
+        beforeSend: function() { fnToast('Menyimpan...'); },
+        complete: function() {},
+        success: function(res) {
+        if (res.success) {
+        fnToast(res.message, 'success');
+        fnCloseModal();
+        if (typeof onSuccess === 'function') onSuccess(res);
+        } else {
+        fnToast(res.message, 'error');
         }
+        },
+        error: function() {
+        fnToast('Terjadi kesalahan. Coba lagi.', 'error');
+        }
+        });
+        }
+
+        // DataTables global untuk seluruh tabel aplikasi.
+        // Tabel khusus bisa diberi data-datatable-custom="true" agar diinisialisasi sendiri di halaman terkait.
+        function fnInitAstraDataTables() {
+        if (!window.DataTable) return;
+
+        document.querySelectorAll('table.app-table').forEach(function(table) {
+        if (table.dataset.datatableCustom === 'true' || table.dataset.datatableInitialized === 'true') return;
+
+        table.dataset.datatableInitialized = 'true';
+        new DataTable(table, {
+        pageLength: 10,
+        ordering: true,
+        autoWidth: false,
+        language: {
+        emptyTable: 'Belum ada data.',
+        zeroRecords: 'Data tidak ditemukan.',
+        search: 'Cari:',
+        lengthMenu: 'Tampilkan _MENU_ data',
+        info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+        infoEmpty: 'Menampilkan 0 data',
+        infoFiltered: '(difilter dari _MAX_ data)',
+        paginate: {
+        first: 'Pertama',
+        last: 'Terakhir',
+        next: 'Berikutnya',
+        previous: 'Sebelumnya'
+        }
+        }
+        });
+        });
+        }
+
+        $(function() {
+        fnInitAstraDataTables();
+        });
     </script>
     @RenderSection("Scripts", required: false)
 </body>

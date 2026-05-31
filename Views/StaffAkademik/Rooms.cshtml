@@ -2,208 +2,177 @@
 @{
     Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Manajemen Data Ruangan";
-    ViewData["PageSubtitle"] = "Kelola inventaris ruang, kapasitas, fasilitas, dan status kelayakan.";
+    ViewData["PageSubtitle"] = "Kelola inventaris ruang, kapasitas, fasilitas, status kelayakan, dan catatan ruang.";
 }
 
-<section class="stack-lg">
+<section class="stack-lg staff-room-page">
     @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
 
-    <div class="panel">
-        <div class="filter-row">
-            <div class="form-group compact grow">
-                <label>Cari ruang</label>
-                <input class="input" value="Ketik nama ruang" />
+    <section class="panel">
+        <div class="panel-header align-center">
+            <div>
+                <h3>Inventaris ruang</h3>
+                <p>Data ruang beserta kapasitas dan status terkini.</p>
             </div>
-            <div class="form-group compact">
-                <label>Gedung</label>
-                <input class="input" value="FST" />
-            </div>
-            <div class="form-group compact">
-                <label>Status</label>
-                <input class="input" value="Aktif" />
-            </div>
-            <div class="form-group compact">
-                <label>Jenis</label>
-                <input class="input" value="Kelas / Lab / Seminar" />
-            </div>
-            <button class="btn btn-primary filter-btn">Terapkan filter</button>
+            <button class="btn btn-primary" type="button" onclick="fnAdd()">Tambah ruangan</button>
         </div>
-    </div>
 
-    <div class="content-grid">
-        <section class="panel panel-span-2">
-            <div class="panel-header">
-                <div>
-                    <h3>Inventaris ruang</h3>
-                    <p>Data ruang beserta kapasitas dan status terkini.</p>
-                </div>
+        <div class="staff-table-toolbar">
+            <div class="form-group compact grow">
+                <label>Cari nama ruangan</label>
+                <input class="input" id="roomNameSearch" placeholder="Ketik nama ruangan" autocomplete="off" />
             </div>
+        </div>
 
-            <div class="table-responsive">
-                <table class="app-table">
-                    <thead>
+        <div class="table-responsive">
+            <table class="app-table" id="staffRoomTable" data-datatable-custom="true">
+                <thead>
+                    <tr>
+                        <th>Ruang</th>
+                        <th>Lokasi</th>
+                        <th>Kapasitas</th>
+                        <th>Fasilitas</th>
+                        <th>Status</th>
+                        <th>Catatan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var room in Model.Rooms)
+                    {
                         <tr>
-                            <th>Ruang</th>
-                            <th>Lokasi</th>
-                            <th>Kapasitas</th>
-                            <th>Fasilitas</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
+                            <td>@room.Name</td>
+                            <td>@room.Location</td>
+                            <td>@room.Capacity</td>
+                            <td>@room.Features</td>
+                            <td><span class="badge @(RoomStatusClass(room.Status))">@room.Status</span></td>
+                            <td>@(string.IsNullOrWhiteSpace(room.Notes) ? "-" : room.Notes)</td>
+                            <td>
+                                <div class="table-actions">
+                                    <button class="btn btn-secondary btn-table" type="button" onclick="fnEdit('@room.Id')">Edit</button>
+                                    @if (room.Status == "Layak")
+                                    {
+                                        <button class="btn btn-danger btn-table" type="button" onclick="fnSetStatus('@room.Id', false)">Nonaktif</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-primary btn-table" type="button" onclick="fnSetStatus('@room.Id', true)">Aktifkan</button>
+                                    }
+                                </div>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var room in Model.Rooms)
-                        {
-                            <tr>
-                                <td>@room.Name</td>
-                                <td>@room.Location</td>
-                                <td>@room.Capacity</td>
-                                <td>@room.Features</td>
-                                <td><span class="badge @(RoomStatusClass(room.Status))">@room.Status</span></td>
-                                <td>
-                                    <button class="btn btn-secondary" style="padding:.25rem .6rem;font-size:.8rem;"
-                                        onclick="fnEdit('@Guid.NewGuid()')">Edit</button>
-                                    <button class="btn btn-danger" style="padding:.25rem .6rem;font-size:.8rem;"
-                                        onclick="fnSetStatus('@Guid.NewGuid()', false)">Nonaktif</button>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="panel-separator"></div>
-
-            <h3>Form penambahan ruangan</h3>
-            <form class="form-grid">
-                <div class="form-group">
-                    <label>Nama ruangan</label>
-                    <input class="input" value="Ruang Sidang 2" />
-                </div>
-                <div class="form-group">
-                    <label>Lokasi</label>
-                    <input class="input" value="FST Lt. 3" />
-                </div>
-                <div class="form-group">
-                    <label>Fasilitas</label>
-                    <input class="input" value="Proyektor, sound system, AC" />
-                </div>
-                <div class="form-group">
-                    <label>Kapasitas</label>
-                    <input class="input" value="40 peserta" />
-                </div>
-                <div class="form-group">
-                    <label>Status</label>
-                    <input class="input" value="Aktif / Maintenance" />
-                </div>
-                <div class="form-group form-span-2">
-                    <label>Deskripsi singkat</label>
-                    <textarea class="input textarea">Penjelasan singkat terkait ruangan.</textarea>
-                </div>
-            </form>
-
-            <button class="btn btn-primary" onclick="fnAdd()">Tambah ruang</button>
-        </section>
-
-        <aside class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Detail ruang</h3>
-                    <p>@Model.SelectedRoom.Name</p>
-                </div>
-            </div>
-
-            <div class="detail-block">
-                <strong>@Model.SelectedRoom.Capacity orang</strong>
-                <p>@Model.SelectedRoom.Location</p>
-                <p>@Model.SelectedRoom.Status</p>
-                <p>@Model.SelectedRoom.Features</p>
-                <p class="muted">@Model.SelectedRoom.Notes</p>
-            </div>
-        </aside>
-    </div>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
 </section>
 
 @functions {
     private string RoomStatusClass(string status) => status switch
     {
         "Layak" => "success",
-        "Dalam Perbaikan" => "warning",
         "Tidak Layak" => "danger",
         _ => "default"
     };
 }
+
 @section Scripts {
-<script>
-    function fnAdd() {
+    <script>
+        var staffRoomTable;
+
+        $(function () {
+        if (window.DataTable) {
+        staffRoomTable = new DataTable('#staffRoomTable', {
+        layout: {
+        topStart: null,
+        topEnd: null,
+        bottomStart: 'info',
+        bottomEnd: 'paging'
+        },
+        pageLength: 10,
+        ordering: true,
+        language: {
+        emptyTable: 'Belum ada data ruangan.',
+        zeroRecords: 'Nama ruangan tidak ditemukan.',
+        info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ ruangan',
+        infoEmpty: 'Menampilkan 0 ruangan',
+        lengthMenu: 'Tampilkan _MENU_ data',
+        paginate: {
+        first: 'Pertama',
+        last: 'Terakhir',
+        next: 'Berikutnya',
+        previous: 'Sebelumnya'
+        }
+        },
+        columnDefs: [
+        { targets: [1, 2, 3, 4, 5, 6], searchable: false }
+        ]
+        });
+
+        $('#roomNameSearch').on('input', function () {
+        staffRoomTable.column(0).search(this.value).draw();
+        });
+        }
+        });
+
+        function fnAdd() {
         fnLoadPartial(
-            '@Url.Action("GetRoomFormAdd", "StaffAkademik")',
-            'Tambah Ruangan Baru',
-            '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
-            '<button class="btn btn-primary" onclick="fnSaveAdd()">Simpan</button>'
+        '@Url.Action("GetRoomFormAdd", "StaffAkademik")',
+        'Tambah Ruangan Baru',
+        '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+        '<button class="btn btn-primary" onclick="fnSaveAdd()">Simpan</button>'
         );
-    }
+        }
 
-    function fnSaveAdd() {
+        function fnSaveAdd() {
         fnPost(
-            '@Url.Action("SaveRoomAdd", "StaffAkademik")',
-            {
-                roomName:        $('#modalRoomName').val(),
-                roomCode:        $('#modalRoomCode').val(),
-                building:        $('#modalBuilding').val(),
-                floor:           $('#modalFloor').val(),
-                location:        $('#modalLocation').val(),
-                capacityMin:     $('#modalCapacityMin').val(),
-                capacityDefault: $('#modalCapacityDefault').val(),
-                capacityMax:     $('#modalCapacityMax').val(),
-                description:     $('#modalDescription').val(),
-                notes:           $('#modalNotes').val(),
-                requiresLabPermit: $('#modalRequiresLabPermit').is(':checked'),
-                isActive:        $('#modalIsActive').is(':checked')
-            },
-            function() { location.reload(); }
+        '@Url.Action("SaveRoomAdd", "StaffAkademik")',
+        fnGetRoomFormData(),
+        function() { location.reload(); }
         );
-    }
+        }
 
-    function fnEdit(id) {
+        function fnEdit(id) {
         fnLoadPartial(
-            '@Url.Action("GetRoomFormEdit", "StaffAkademik")' + '?id=' + id,
-            'Edit Ruangan',
-            '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
-            '<button class="btn btn-primary" onclick="fnSaveEdit()">Simpan</button>'
+        '@Url.Action("GetRoomFormEdit", "StaffAkademik")' + '?id=' + id,
+        'Edit Ruangan',
+        '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+        '<button class="btn btn-primary" onclick="fnSaveEdit()">Simpan</button>'
         );
-    }
+        }
 
-    function fnSaveEdit() {
+        function fnSaveEdit() {
+        var data = fnGetRoomFormData();
+        data.id = $('#modalRoomId').val();
+
         fnPost(
-            '@Url.Action("SaveRoomEdit", "StaffAkademik")',
-            {
-                id:              $('#modalRoomId').val(),
-                roomName:        $('#modalRoomName').val(),
-                roomCode:        $('#modalRoomCode').val(),
-                building:        $('#modalBuilding').val(),
-                floor:           $('#modalFloor').val(),
-                location:        $('#modalLocation').val(),
-                capacityMin:     $('#modalCapacityMin').val(),
-                capacityDefault: $('#modalCapacityDefault').val(),
-                capacityMax:     $('#modalCapacityMax').val(),
-                description:     $('#modalDescription').val(),
-                notes:           $('#modalNotes').val(),
-                requiresLabPermit: $('#modalRequiresLabPermit').is(':checked'),
-                isActive:        $('#modalIsActive').is(':checked')
-            },
-            function() { location.reload(); }
+        '@Url.Action("SaveRoomEdit", "StaffAkademik")',
+        data,
+        function() { location.reload(); }
         );
-    }
+        }
 
-    function fnSetStatus(id, isActive) {
+        function fnGetRoomFormData() {
+        return {
+        roomName: $('#modalRoomName').val(),
+        location: $('#modalLocation').val(),
+        facilities: $('#modalFacilities').val(),
+        capacity: $('#modalCapacity').val(),
+        status: $('#modalStatus').val(),
+        description: $('#modalDescription').val(),
+        notes: $('#modalNotes').val()
+        };
+        }
+
+        function fnSetStatus(id, isActive) {
         var label = isActive ? 'mengaktifkan' : 'menonaktifkan';
         if (!confirm('Yakin ingin ' + label + ' ruangan ini?')) return;
         fnPost(
-            '@Url.Action("SetRoomStatus", "StaffAkademik")',
-            { id: id, isActive: isActive },
-            function() { location.reload(); }
+        '@Url.Action("SetRoomStatus", "StaffAkademik")',
+        { id: id, isActive: isActive },
+        function() { location.reload(); }
         );
-    }
-</script>
+        }
+    </script>
 }

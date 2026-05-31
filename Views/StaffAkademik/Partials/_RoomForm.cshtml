@@ -1,59 +1,52 @@
-@model ASTRA.Models.Room
-@* Partial ini dimuat via AJAX ke dalam modal di Rooms.cshtml *@
+@model RoomFormViewModel
+@* Partial ini dimuat via AJAX ke dalam modal pada halaman Data Ruangan. *@
 
-<div class="form-grid">
+<div class="form-stack staff-room-form">
     <input type="hidden" id="modalRoomId" value="@Model.Id" />
 
     <div class="form-group">
         <label>Nama ruangan</label>
-        <input class="input" id="modalRoomName" value="@Model.RoomName" placeholder="Nama ruangan" />
+        <input class="input" id="modalRoomName" value="@Model.RoomName" placeholder="Contoh: Ruang Sidang 2" />
     </div>
-    <div class="form-group">
-        <label>Kode ruang</label>
-        <input class="input" id="modalRoomCode" value="@Model.RoomCode" placeholder="mis. FST-301" />
-    </div>
-    <div class="form-group">
-        <label>Gedung</label>
-        <input class="input" id="modalBuilding" value="@Model.Building" placeholder="FST" />
-    </div>
-    <div class="form-group">
-        <label>Lantai</label>
-        <input class="input" id="modalFloor" value="@Model.Floor" type="number" />
-    </div>
+
     <div class="form-group">
         <label>Lokasi</label>
-        <input class="input" id="modalLocation" value="@Model.Location" placeholder="Gedung FST Lt. 3" />
+        <input class="input" id="modalLocation" value="@Model.Location" placeholder="Contoh: Gedung FST Lt. 3" />
     </div>
+
     <div class="form-group">
-        <label>Kapasitas default</label>
-        <input class="input" id="modalCapacityDefault" value="@Model.CapacityDefault" type="number" />
+        <label>Fasilitas</label>
+        <input class="input" id="modalFacilities" value="@Model.Facilities" placeholder="Contoh: Proyektor, AC, sound system" />
     </div>
+
     <div class="form-group">
-        <label>Kapasitas min</label>
-        <input class="input" id="modalCapacityMin" value="@Model.CapacityMin" type="number" />
+        <label>Kapasitas</label>
+        <input class="input" id="modalCapacity" value="@Model.Capacity" type="number" min="0" placeholder="Contoh: 40" />
     </div>
+
     <div class="form-group">
-        <label>Kapasitas max</label>
-        <input class="input" id="modalCapacityMax" value="@Model.CapacityMax" type="number" />
+        <label>Status ruangan</label>
+        <select class="input" id="modalStatus">
+            @if (Model.Status == "Layak")
+            {
+                <option value="Layak" selected>Layak</option>
+                <option value="Tidak Layak">Tidak Layak</option>
+            }
+            else
+            {
+                <option value="Layak">Layak</option>
+                <option value="Tidak Layak" selected>Tidak Layak</option>
+            }
+        </select>
     </div>
-    <div class="form-group form-span-2">
-        <label>Deskripsi</label>
-        <textarea class="input textarea" id="modalDescription">@Model.Description</textarea>
-    </div>
-    <div class="form-group form-span-2">
-        <label>Catatan kelayakan</label>
-        <textarea class="input textarea" id="modalNotes">@Model.Notes</textarea>
-    </div>
+
     <div class="form-group">
-        <label>
-            <input type="checkbox" id="modalRequiresLabPermit" @(Model.RequiresLabPermit ? "checked" : "") />
-            Butuh izin lab
-        </label>
+        <label>Deskripsi singkat</label>
+        <textarea class="input textarea" id="modalDescription" placeholder="Tuliskan deskripsi singkat terkait ruangan.">@Model.Description</textarea>
     </div>
+
     <div class="form-group">
-        <label>
-            <input type="checkbox" id="modalIsActive" @(Model.IsActive ? "checked" : "") />
-            Ruang aktif
-        </label>
+        <label>Catatan</label>
+        <textarea class="input textarea" id="modalNotes" placeholder="Tambahkan catatan kondisi atau informasi lain.">@Model.Notes</textarea>
     </div>
 </div>

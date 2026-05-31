@@ -64,6 +64,7 @@ public class Wadek3Controller : BaseDashboardController
             ? new ApprovalViewModel()
             : new ApprovalViewModel
             {
+                ReservationId = first.Id.ToString(),
                 Activity = first.ActivityName,
                 Applicant = first.User?.FullName ?? "-",
                 Unit = first.Organization ?? first.Prodi ?? "-",
@@ -104,13 +105,13 @@ public class Wadek3Controller : BaseDashboardController
             [
                 new StatCardViewModel { Title = "Total pengajuan",  Value = data.TotalReservations.ToString("D2"), Subtitle = "Semester genap 2026",           Tone = "default" },
                 new StatCardViewModel { Title = "Approval rate",    Value = $"{data.ApprovalRate}%",               Subtitle = "Tingkat persetujuan",            Tone = data.ApprovalRate >= 70 ? "green" : "yellow" },
-                new StatCardViewModel { Title = "Bentrok jadwal",   Value = data.RejectionSummary.GetValueOrDefault("Bentrok").ToString("D2"), Subtitle = "Kasus penolakan", Tone = "yellow" },
                 new StatCardViewModel { Title = "Ruang tersibuk",   Value = data.BusiestRoomLabel,                 Subtitle = data.BusiestRoomCount > 0 ? $"Dipakai {data.BusiestRoomCount} kali" : "Belum ada data", Tone = "blue" }
             ],
             MonthlyUsage = data.MonthlyUsage
                 .Select(m => new ChartItemViewModel { Label = m.Label, Value = m.Count })
                 .ToList(),
             Rejections = data.RejectionSummary
+                .Where(kvp => !kvp.Key.Contains("Bentrok", StringComparison.OrdinalIgnoreCase))
                 .Select(kvp => new ChartItemViewModel { Label = kvp.Key, Value = kvp.Value })
                 .ToList(),
             HeatmapRows = data.HeatmapRows
@@ -129,8 +130,7 @@ public class Wadek3Controller : BaseDashboardController
 
     public IActionResult Profile()
     {
-        ConfigureShell("Wadek3", nameof(Profile));
-        return View(BuildCurrentProfile(new ProfileViewModel()));
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]

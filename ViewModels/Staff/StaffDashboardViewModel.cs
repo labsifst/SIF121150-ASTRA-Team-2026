@@ -16,6 +16,7 @@ public class VerificationQueueItemViewModel
     public string Activity { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string Priority { get; set; } = string.Empty;
     public string TimeRange { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
 }

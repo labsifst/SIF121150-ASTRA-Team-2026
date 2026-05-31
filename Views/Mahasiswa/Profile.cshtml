@@ -1,97 +1,93 @@
 @model ProfileViewModel
 @{
     ViewData["Title"] = "Profil";
-    ViewData["PageSubtitle"] = "Edit profile dan kata sandi pengguna.";
+    ViewData["PageSubtitle"] = "Edit informasi pengguna dan kata sandi dalam satu form.";
 }
 
 <section class="stack-lg">
-    <div class="content-grid">
-        <section class="panel panel-span-2">
-            <div class="panel-header">
+    <section class="panel panel-readable">
+        <div class="panel-header">
+            <div>
+                <h3>Informasi pengguna</h3>
+                <p>Ubah data dasar akun dan kata sandi melalui tombol simpan yang sama.</p>
+            </div>
+        </div>
+
+        <form class="form-stack">
+            <div class="form-group">
+                <label>Nama</label>
+                <input class="input" id="profileFullName" value="@Model.FullName" />
+            </div>
+            <div class="form-group">
+                <label>Username</label>
+                <input class="input" value="@Model.Username" />
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input class="input" id="profileEmail" value="@Model.Email" />
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input class="input" id="profilePhone" value="@Model.PhoneNumber" />
+            </div>
+
+            <div class="panel-separator"></div>
+
+            <div class="form-section-title">
+                <span>K</span>
                 <div>
-                    <h3>Informasi pengguna</h3>
-                    <p>Update data dasar akun mahasiswa.</p>
+                    <h4>Ubah kata sandi</h4>
+                    <p>Kosongkan jika tidak ingin mengganti kata sandi.</p>
                 </div>
             </div>
 
-            <div class="profile-layout">
-                <div class="profile-photo">
-                    <div class="photo-circle">M</div>
-                    <span>Foto Profil</span>
-                </div>
-
-                <form class="form-grid">
-                    <div class="form-group">
-                        <label>Nama</label>
-                        <input class="input" id="profileFullName" value="@Model.FullName" />
-                    </div>
-                    <div class="form-group">
-                        <label>Username</label>
-                        <input class="input" value="@Model.Username" />
-                    </div>
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input class="input" id="profileEmail" value="@Model.Email" />
-                    </div>
-                    <div class="form-group">
-                        <label>Phone Number</label>
-                        <input class="input" id="profilePhone" value="@Model.PhoneNumber" />
-                    </div>
-                </form>
+            <div class="form-group">
+                <label>Kata sandi lama</label>
+                <input class="input" id="oldPassword" type="password" />
             </div>
-        </section>
-
-        <aside class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Ubah kata sandi</h3>
-                    <p>Gunakan kombinasi huruf dan angka.</p>
-                </div>
+            <div class="form-group">
+                <label>Kata sandi baru</label>
+                <input class="input" id="newPassword" type="password" />
             </div>
 
-            <div class="form-stack">
-                <div class="form-group">
-                    <label>Kata sandi lama</label>
-                    <input class="input" type="password" value="******" />
-                </div>
-                <div class="form-group">
-                    <label>Kata sandi baru</label>
-                    <input class="input" type="password" value="******" />
-                </div>
-                <button class="btn btn-primary" onclick="fnSimpanProfil()">Simpan</button>
+            <div class="actions-between">
+                <span></span>
+                <button class="btn btn-primary" type="button" onclick="fnSimpanProfil()">Simpan</button>
             </div>
-        </aside>
-    </div>
+        </form>
+    </section>
 </section>
 @section Scripts {
-<script>
-    function fnSimpanProfil() {
-        var fullName = $('#profileFullName').val();
-        var email    = $('#profileEmail').val();
-        var phone    = $('#profilePhone').val();
+    <script>
+        function fnSimpanProfil() {
+            var fullName = $('#profileFullName').val();
+            var email = $('#profileEmail').val();
+            var phone = $('#profilePhone').val();
+            var changePassword = !!$('#oldPassword').val() || !!$('#newPassword').val();
 
-        if (!fullName || !email) {
-            fnToast('Nama dan email wajib diisi.', 'error');
-            return;
+            if (!fullName || !email) {
+                fnToast('Nama dan email wajib diisi.', 'error');
+                return;
+            }
+
+            fnOpenModal('Konfirmasi Simpan Profil',
+                '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+                '<button class="btn btn-primary" onclick="fnKonfirmasiSimpan()">Ya, Simpan</button>'
+            );
+            $('#astraModalBody').html(
+                '<p>Simpan perubahan profil berikut?</p>' +
+                '<ul class="plain-list">' +
+                '<li>Nama: <strong>' + fullName + '</strong></li>' +
+                '<li>Email: <strong>' + email + '</strong></li>' +
+                '<li>No. HP: <strong>' + (phone || '-') + '</strong></li>' +
+                '<li>Kata sandi: <strong>' + (changePassword ? 'diubah' : 'tidak diubah') + '</strong></li>' +
+                '</ul>'
+            );
         }
 
-        fnOpenModal('Konfirmasi Simpan Profil',
-            '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
-            '<button class="btn btn-primary" onclick="fnKonfirmasiSimpan()">Ya, Simpan</button>'
-        );
-        $('#astraModalBody').html(
-            '<p>Simpan perubahan profil berikut?</p>' +
-            '<ul class="plain-list">' +
-            '<li>Nama: <strong>' + fullName + '</strong></li>' +
-            '<li>Email: <strong>' + email + '</strong></li>' +
-            '<li>No. HP: <strong>' + (phone || '-') + '</strong></li>' +
-            '</ul>'
-        );
-    }
-
-    function fnKonfirmasiSimpan() {
-        fnToast('Profil berhasil diperbarui.', 'success');
-        fnCloseModal();
-    }
-</script>
+        function fnKonfirmasiSimpan() {
+            fnToast('Profil berhasil diperbarui.', 'success');
+            fnCloseModal();
+        }
+    </script>
 }

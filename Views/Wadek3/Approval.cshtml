@@ -1,123 +1,64 @@
 @model ApprovalViewModel
 @{
     ViewData["Title"] = "Persetujuan Peminjaman";
-    ViewData["PageSubtitle"] = "Pimpinan memberi keputusan akhir berdasarkan urgensi, kelengkapan, dan ketersediaan fasilitas.";
+    ViewData["PageSubtitle"] = "Pimpinan memberi keputusan akhir terhadap pengajuan peminjaman ruangan.";
 }
 
 <section class="stack-lg">
-    <div class="content-grid">
-        <section class="panel panel-span-2">
-            <div class="panel-header">
-                <div>
-                    <h3>Detail pengajuan</h3>
-                    <p>@Model.Activity</p>
-                </div>
-                <span class="badge success">@Model.DocumentStatus</span>
+    <section class="panel wadek-approval-panel">
+        <div class="panel-header">
+            <div>
+                <h3>Detail pengajuan</h3>
+                <p>@(!string.IsNullOrWhiteSpace(Model.Activity) ? Model.Activity : "Belum ada pengajuan yang dipilih.")</p>
             </div>
+        </div>
 
-            <div class="detail-grid">
-                <div class="detail-item"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
-                <div class="detail-item"><span>Unit</span><strong>@Model.Unit</strong></div>
-                <div class="detail-item"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
-                <div class="detail-item"><span>Jam</span><strong>@Model.TimeRange</strong></div>
-                <div class="detail-item"><span>Ruang usulan</span><strong>@Model.ProposedRoom</strong></div>
-                <div class="detail-item"><span>Skor ruang</span><strong>@Model.MatchScore%</strong></div>
-                <div class="detail-item"><span>Bentrok</span><strong>@Model.Conflicts</strong></div>
+        <div class="wadek-detail-list">
+            <div class="wadek-detail-row">
+                <span>Pemohon</span>
+                <strong>@(!string.IsNullOrWhiteSpace(Model.Applicant) ? Model.Applicant : "-")</strong>
             </div>
-
-            <div class="content-grid">
-                <section class="panel nested">
-                    <h4>Pertimbangan keputusan</h4>
-                    <ul class="plain-list">
-                        @foreach (var item in Model.Considerations)
-                        {
-                            <li>@item.Label <strong>@item.Value</strong></li>
-                        }
-                    </ul>
-                </section>
-
-                <section class="panel nested">
-                    <h4>Catatan</h4>
-                    <text
-                        
-                        
-                        
-                        class="input textarea">Tuliskan alasan persetujuan, penolakan, atau perubahan ruang / waktu.</textarea>
-                </section>
+            <div class="wadek-detail-row">
+                <span>Unit</span>
+                <strong>@(!string.IsNullOrWhiteSpace(Model.Unit) ? Model.Unit : "-")</strong>
             </div>
-
-            <div class="actions-between">
-                <button class="btn btn-danger" onclick="fnTolak()">Tolak pengajuan</button>
-                <button class="btn btn-primary" onclick="fnSetujui()">Setujui pengajuan</button>
+            <div class="wadek-detail-row">
+                <span>Tanggal</span>
+                <strong>@(!string.IsNullOrWhiteSpace(Model.EventDate) ? Model.EventDate : "-")</strong>
             </div>
-        </section>
-
-        <aside class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Status pengajuan</h3>
-                    <p>Alur approval saat ini.</p>
-                </div>
+            <div class="wadek-detail-row">
+                <span>Jam</span>
+                <strong>@(!string.IsNullOrWhiteSpace(Model.TimeRange) ? Model.TimeRange : "-")</strong>
             </div>
+        </div>
 
-            @await Html.PartialAsync("/Views/Shared/Partials/_StatusTimeline.cshtml", Model.Steps)
-        </aside>
-    </div>
+        <div class="form-group wadek-note-area">
+            <label>Catatan persetujuan</label>
+            <textarea class="input textarea" id="approvalNotes" placeholder="Tuliskan catatan persetujuan jika diperlukan."></textarea>
+        </div>
+
+        <div class="form-actions-left">
+            <button class="btn btn-primary" onclick="fnSetujui()" @(string.IsNullOrWhiteSpace(Model.ReservationId) ? "disabled" : "")>Setuju</button>
+        </div>
+    </section>
 </section>
+
 @section Scripts {
-<script>
-    var _activeApprovalId = null;
+    <script>
+        function fnSetujui() {
+            var reservationId = '@Model.ReservationId';
+            var notes = $('#approvalNotes').val();
 
-    function fnBukaApproval(reservationId) {
-        _activeApprovalId = reservationId;
-        fnLoadPartial(
-            '@Url.Action("GetApprovalDetail", "Wadek3")' + '?reservationId=' + reservationId,
-            'Detail Pengajuan',
-            '<button class="btn btn-danger"  onclick="fnTolakModal()">Tolak</button>' +
-            '<button class="btn btn-primary" onclick="fnSetujuiModal()">Setujui</button>'
-        );
-    }
+            if (!reservationId) {
+                fnToast('Belum ada pengajuan yang bisa disetujui.', 'error');
+                return;
+            }
 
-    function fnSetujui() {
-        var notes = $('textarea.input.textarea').first().val();
-        if (!_activeApprovalId) { fnToast('Pilih pengajuan dari dashboard.', 'error'); return; }
-        fnPost(
-            '@Url.Action("ApproveReservation", "Wadek3")',
-            { reservationId: _activeApprovalId, notes: notes },
-            function() { location.reload(); }
-        );
-    }
-
-    function fnTolak() {
-        var notes = $('textarea.input.textarea').first().val();
-        if (!notes) { fnToast('Isi alasan penolakan terlebih dahulu.', 'error'); return; }
-        if (!_activeApprovalId) { fnToast('Pilih pengajuan dari dashboard.', 'error'); return; }
-        fnPost(
-            '@Url.Action("RejectReservation", "Wadek3")',
-            { reservationId: _activeApprovalId, reason: notes },
-            function() { location.reload(); }
-        );
-    }
-
-    function fnSetujuiModal() {
-        var notes = $('#modalApprovalNotes').val();
-        var id    = $('#modalApprovalId').val();
-        fnPost(
-            '@Url.Action("ApproveReservation", "Wadek3")',
-            { reservationId: id, notes: notes },
-            function() { location.reload(); }
-        );
-    }
-
-    function fnTolakModal() {
-        var notes = $('#modalApprovalNotes').val();
-        if (!notes) { fnToast('Isi alasan penolakan terlebih dahulu.', 'error'); return; }
-        var id = $('#modalApprovalId').val();
-        fnPost(
-            '@Url.Action("RejectReservation", "Wadek3")',
-            { reservationId: id, reason: notes },
-            function() { location.reload(); }
-        );
-    }
-</script>
+            fnPost(
+                '@Url.Action("Approve", "Wadek3")',
+                { id: reservationId, notes: notes },
+                function() { location.reload(); }
+            );
+        }
+    </script>
 }

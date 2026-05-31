@@ -1,75 +1,46 @@
 @model HistoryViewModel
 @{
     ViewData["Title"] = "Riwayat Pengajuan";
-    ViewData["PageSubtitle"] = "Lihat semua pengajuan sebelumnya, detail status, dan catatan revisi.";
+    ViewData["PageSubtitle"] = "Lihat daftar pengajuan ruang yang pernah dikirim.";
 }
 
 <section class="stack-lg">
     @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
 
-    <div class="content-grid">
-        <section class="panel panel-span-2">
-            <div class="panel-header">
-                <div>
-                    <h3>Daftar pengajuan</h3>
-                    <p>Semua aktivitas peminjaman milik pengguna.</p>
-                </div>
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Daftar pengajuan</h3>
+                <p>Semua aktivitas peminjaman milik pengguna.</p>
             </div>
+        </div>
 
-            <div class="table-responsive">
-                <table class="app-table">
-                    <thead>
-                        <tr>
-                            <th>Kegiatan</th>
-                            <th>Tanggal</th>
-                            <th>Ruang</th>
-                            <th>Status</th>
-                            <th>Aktor</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.Items)
-                        {
-                            <tr style="cursor:pointer;"
-                                onclick="fnBukaDetail('@item.Activity','@item.Date','@item.Room','@item.Status','@item.Note','@string.Join("|", item.Attachments)')">
-                                <td>@item.Activity</td>
-                                <td>@item.Date</td>
-                                <td>@item.Room</td>
-                                <td><span class="badge @HistoryBadge(item.Status)">@item.Status</span></td>
-                                <td>@item.Actor</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <aside class="panel">
-            <div class="panel-header">
-                <div>
-                    <h3>Detail terpilih</h3>
-                    <p>@Model.SelectedItem.Activity</p>
-                </div>
-            </div>
-
-            <div class="detail-block">
-                <strong>Catatan verifikasi</strong>
-                <p>@Model.SelectedItem.Note</p>
-            </div>
-
-            <div class="detail-block">
-                <strong>Lampiran</strong>
-                <ul class="plain-list">
-                    @foreach (var file in Model.SelectedItem.Attachments)
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Kegiatan</th>
+                        <th>Tanggal</th>
+                        <th>Ruang</th>
+                        <th>Status</th>
+                        <th>Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
                     {
-                        <li>@file</li>
+                        <tr>
+                            <td>@item.Activity</td>
+                            <td>@item.Date</td>
+                            <td>@item.Room</td>
+                            <td><span class="badge @HistoryBadge(item.Status)">@item.Status</span></td>
+                            <td>@(string.IsNullOrWhiteSpace(item.Note) ? "-" : item.Note)</td>
+                        </tr>
                     }
-                </ul>
-            </div>
-
-            <a asp-action="Submission" class="btn btn-primary">Ajukan ulang</a>
-        </aside>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </section>
 
 @functions {
@@ -81,38 +52,4 @@
         "Ditolak" => "danger",
         _ => "default"
     };
-}
-@section Scripts {
-<script>
-    function fnBukaDetail(activity, date, room, status, note, attachments) {
-        var files = attachments ? attachments.split('|') : [];
-        var fileHtml = files.length
-            ? files.map(function(f) { return '<li>' + f + '</li>'; }).join('')
-            : '<li>Tidak ada lampiran.</li>';
-
-        var badgeClass = { 'Disetujui':'success','Diproses':'info','Butuh revisi':'warning','Ditolak':'danger' }[status] || 'default';
-
-        var html =
-            '<div class="detail-block">' +
-            '<p><strong>Kegiatan:</strong> ' + activity + '</p>' +
-            '<p><strong>Tanggal:</strong> ' + date + '</p>' +
-            '<p><strong>Ruang:</strong> ' + room + '</p>' +
-            '<p><strong>Status:</strong> <span class="badge ' + badgeClass + '">' + status + '</span></p>' +
-            '<p><strong>Catatan:</strong> ' + (note || '-') + '</p>' +
-            '</div>' +
-            '<div class="detail-block"><strong>Lampiran</strong><ul class="plain-list">' + fileHtml + '</ul></div>';
-
-        fnOpenModal(
-            'Detail Riwayat Pengajuan',
-            '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>' +
-            '<button class="btn btn-primary" onclick="fnAjukanUlang('' + activity + '')">Ajukan Ulang</button>'
-        );
-        $('#astraModalBody').html(html);
-    }
-
-    function fnAjukanUlang(activity) {
-        try { sessionStorage.setItem('prefill_activity', activity); } catch(e){}
-        window.location.href = '@Url.Action("Submission", "Mahasiswa")';
-    }
-</script>
 }
