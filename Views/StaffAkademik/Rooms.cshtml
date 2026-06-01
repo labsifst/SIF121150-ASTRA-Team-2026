@@ -49,14 +49,14 @@
                             <td>@(string.IsNullOrWhiteSpace(room.Notes) ? "-" : room.Notes)</td>
                             <td>
                                 <div class="table-actions">
-                                    <button class="btn btn-secondary btn-table" type="button" onclick="fnEdit('@room.Id')">Edit</button>
+                                    <button class="btn btn-secondary btn-table btn-icon-only" type="button" title="Edit ruangan" aria-label="Edit ruangan" onclick="fnEdit('@room.Id')">✎</button>
                                     @if (room.Status == "Layak")
                                     {
-                                        <button class="btn btn-danger btn-table" type="button" onclick="fnSetStatus('@room.Id', false)">Nonaktif</button>
+                                        <button class="btn btn-danger btn-table btn-icon-only" type="button" title="Nonaktifkan ruangan" aria-label="Nonaktifkan ruangan" onclick="fnSetStatus('@room.Id', false)">⛔</button>
                                     }
                                     else
                                     {
-                                        <button class="btn btn-primary btn-table" type="button" onclick="fnSetStatus('@room.Id', true)">Aktifkan</button>
+                                        <button class="btn btn-primary btn-table btn-icon-only" type="button" title="Aktifkan ruangan" aria-label="Aktifkan ruangan" onclick="fnSetStatus('@room.Id', true)">✓</button>
                                     }
                                 </div>
                             </td>
@@ -165,12 +165,26 @@
         };
         }
 
+        var pendingRoomStatus = null;
+
         function fnSetStatus(id, isActive) {
+        pendingRoomStatus = { id: id, isActive: isActive };
         var label = isActive ? 'mengaktifkan' : 'menonaktifkan';
-        if (!confirm('Yakin ingin ' + label + ' ruangan ini?')) return;
+        var title = isActive ? 'Konfirmasi Aktifkan Ruangan' : 'Konfirmasi Nonaktif Ruangan';
+
+        fnOpenModal(
+        title,
+        '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+        '<button class="btn ' + (isActive ? 'btn-primary' : 'btn-danger') + '" onclick="fnConfirmSetStatus()">Ya, lanjutkan</button>'
+        );
+        $('#astraModalBody').html('<p>Apakah Anda yakin ingin ' + label + ' ruangan ini?</p>');
+        }
+
+        function fnConfirmSetStatus() {
+        if (!pendingRoomStatus) return;
         fnPost(
         '@Url.Action("SetRoomStatus", "StaffAkademik")',
-        { id: id, isActive: isActive },
+        { id: pendingRoomStatus.id, isActive: pendingRoomStatus.isActive },
         function() { location.reload(); }
         );
         }

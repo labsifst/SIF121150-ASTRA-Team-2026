@@ -14,74 +14,76 @@
         </div>
     }
 
-    <section class="panel panel-readable">
-        <div class="panel-header">
-            <div>
-                <h3>Form rekomendasi ruang</h3>
-                <p>Form hanya berisi data utama: tanggal, jam mulai, jam selesai, dan kapasitas.</p>
+    <div class="recommendation-layout">
+        <section class="panel recommendation-form-panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Form rekomendasi ruang</h3>
+                    <p>Form hanya berisi data utama: tanggal, jam mulai, jam selesai, dan kapasitas.</p>
+                </div>
             </div>
-        </div>
 
-        <form method="get" asp-action="Recommendation" class="form-stack recommendation-form">
-            <input type="hidden" name="selectedRoomId" value="@Model.SelectedRoomId" />
+            <form method="get" asp-action="Recommendation" class="form-stack recommendation-form">
+                <input type="hidden" name="selectedRoomId" value="@Model.SelectedRoomId" />
 
-            <div class="form-group">
-                <label>Tanggal</label>
-                <input type="date" name="date" class="input" value="@Model.Date" />
-            </div>
-            <div class="form-group">
-                <label>Jam mulai</label>
-                <input type="time" name="startTime" class="input" value="@Model.StartTime" />
-            </div>
-            <div class="form-group">
-                <label>Jam selesai</label>
-                <input type="time" name="endTime" class="input" value="@Model.EndTime" />
-            </div>
-            <div class="form-group">
-                <label>Kapasitas</label>
-                <input type="number" name="capacity" class="input" min="1" value="@Model.Capacity" />
-            </div>
-            <div class="form-actions-left">
-                <button type="submit" class="btn btn-primary">Cari rekomendasi</button>
-            </div>
-        </form>
-    </section>
+                <div class="form-group">
+                    <label>Tanggal</label>
+                    <input type="date" name="date" class="input" value="@Model.Date" />
+                </div>
+                <div class="form-group">
+                    <label>Jam mulai</label>
+                    <input type="time" name="startTime" class="input" value="@Model.StartTime" />
+                </div>
+                <div class="form-group">
+                    <label>Jam selesai</label>
+                    <input type="time" name="endTime" class="input" value="@Model.EndTime" />
+                </div>
+                <div class="form-group">
+                    <label>Kapasitas</label>
+                    <input type="number" name="capacity" class="input" min="1" value="@Model.Capacity" />
+                </div>
+                <div class="form-actions-left">
+                    <button type="submit" class="btn btn-primary">Cari rekomendasi</button>
+                </div>
+            </form>
+        </section>
 
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h3>Hasil rekomendasi</h3>
-                <p>Ruang yang sudah dipinjam pada tanggal dan jam tersebut tidak ditampilkan sebagai pilihan.</p>
+        <section class="panel recommendation-result-panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Hasil rekomendasi</h3>
+                    <p>Ruang yang sudah dipinjam pada tanggal dan jam tersebut tidak ditampilkan sebagai pilihan.</p>
+                </div>
             </div>
-        </div>
 
-        @if (!Model.HasSearch)
-        {
-            <p class="muted">Isi form terlebih dahulu untuk menampilkan rekomendasi ruang.</p>
-        }
-        else if (!Model.Results.Any())
-        {
-            <div class="callout warning">
-                <strong>Belum ada rekomendasi</strong>
-                <p>Tidak ditemukan ruang yang sesuai dengan tanggal, jam, dan kapasitas yang dimasukkan.</p>
-            </div>
-        }
-        else
-        {
-            <div class="room-item-grid">
-                @foreach (var room in Model.Results)
-                {
-                    <div class="room-item-card static-card">
-                        <div>
-                            <h4>@room.Name</h4>
-                            <p>@room.Location</p>
+            @if (!Model.HasSearch)
+            {
+                <p class="muted">Isi form terlebih dahulu untuk menampilkan rekomendasi ruang.</p>
+            }
+            else if (!Model.Results.Any())
+            {
+                <div class="callout warning">
+                    <strong>Belum ada rekomendasi</strong>
+                    <p>Tidak ditemukan ruang yang sesuai dengan tanggal, jam, dan kapasitas yang dimasukkan.</p>
+                </div>
+            }
+            else
+            {
+                <div class="room-item-grid recommendation-result-list">
+                    @foreach (var room in Model.Results)
+                    {
+                        <div class="room-item-card static-card">
+                            <div>
+                                <h4>@room.Name</h4>
+                                <p>@room.Location</p>
+                            </div>
+                            <span class="badge success">Skor @room.Score%</span>
+                            <small>Kapasitas @room.Capacity orang • @room.Facilities</small>
+                            <a class="btn btn-primary" asp-action="Submission" asp-route-roomId="@room.RoomId" asp-route-date="@Model.Date" asp-route-startTime="@Model.StartTime" asp-route-endTime="@Model.EndTime">Ajukan ruangan</a>
                         </div>
-                        <span class="badge success">Skor @room.Score%</span>
-                        <small>Kapasitas @room.Capacity orang • @room.Facilities</small>
-                        <a class="btn btn-primary" asp-action="Submission" asp-route-roomId="@room.RoomId" asp-route-date="@Model.Date" asp-route-startTime="@Model.StartTime" asp-route-endTime="@Model.EndTime">Ajukan ruangan</a>
-                    </div>
-                }
-            </div>
-        }
-    </section>
+                    }
+                </div>
+            }
+        </section>
+    </div>
 </section>

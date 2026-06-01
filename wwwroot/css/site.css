@@ -1581,3 +1581,486 @@ button:disabled,
         width: 100%;
     }
 }
+
+/* Patch revisi lanjutan: Mahasiswa, Staff, Wadek, dan responsif global */
+.btn-hero-contrast {
+    background: #fff;
+    color: var(--orange-dark);
+    border: 1px solid rgba(255,255,255,0.65);
+    box-shadow: 0 10px 24px rgba(116, 54, 20, 0.18);
+}
+
+    .btn-hero-contrast:hover {
+        background: var(--orange-soft);
+        color: var(--orange-dark);
+    }
+
+.recommendation-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.35fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.recommendation-form-panel,
+.recommendation-result-panel {
+    min-width: 0;
+}
+
+.recommendation-result-list {
+    max-height: 560px;
+    overflow-y: auto;
+    padding-right: 8px;
+    scrollbar-gutter: stable;
+}
+
+.callout.warning {
+    background: var(--yellow);
+    color: var(--yellow-text);
+}
+
+.btn-icon-only {
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    display: inline-grid;
+    place-items: center;
+    line-height: 1;
+    font-size: 1rem;
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Sidebar: font putih dan posisi fixed pada desktop */
+.dashboard-shell {
+    display: block;
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 292px;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+.main-shell {
+    margin-left: 292px;
+    width: calc(100% - 292px);
+    min-width: 0;
+}
+
+.sidebar,
+.sidebar * {
+    color: #fff !important;
+}
+
+    .sidebar .nav-item {
+        color: #fff !important;
+    }
+
+        .sidebar .nav-item span,
+        .sidebar .sidebar-brand span,
+        .sidebar .help-card p {
+            color: rgba(255,255,255,0.9) !important;
+        }
+
+        .sidebar .nav-item.active,
+        .sidebar .nav-item:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+/* Scroll internal untuk daftar item ruang supaya halaman tidak terlalu panjang */
+.room-item-grid {
+    max-height: 540px;
+    overflow-y: auto;
+    padding-right: 8px;
+    scrollbar-gutter: stable;
+}
+
+/* Tabel dan konten dibuat lebih responsif */
+.page-content,
+.panel,
+.hero-banner,
+.topbar,
+.table-responsive,
+.dt-container {
+    min-width: 0;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.app-table {
+    min-width: 720px;
+}
+
+.topbar-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.astra-modal {
+    width: min(760px, 94vw);
+}
+
+@media (max-width: 1180px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .content-grid,
+    .recommendation-layout,
+    .report-chart-grid,
+    .report-detail-grid,
+    .wadek-report-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-banner {
+        align-items: flex-start;
+    }
+
+    .hero-actions {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 900px) {
+    .dashboard-shell {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        border-radius: 0 0 24px 24px;
+    }
+
+    .sidebar-nav {
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+
+    .main-shell {
+        margin-left: 0;
+        width: 100%;
+        padding: 18px;
+    }
+
+    .topbar {
+        align-items: stretch;
+    }
+
+    .topbar-right,
+    .profile-pill,
+    .btn-logout-topbar {
+        width: 100%;
+    }
+
+    .profile-pill,
+    .btn-logout-topbar {
+        justify-content: center;
+    }
+
+    .room-item-grid {
+        max-height: 440px;
+    }
+}
+
+@media (max-width: 640px) {
+    .stats-grid,
+    .form-grid,
+    .attachment-row {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-actions,
+    .button-group,
+    .actions-between,
+    .filter-row {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn,
+    .filter-btn {
+        width: 100%;
+    }
+
+    .panel {
+        padding: 18px;
+    }
+
+    .room-item-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .astra-modal-footer {
+        flex-direction: column;
+    }
+}
+
+/* Patch final: aksi tabel sejajar dan responsif layout */
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.dashboard-shell {
+    width: 100%;
+    min-width: 0;
+}
+
+.main-shell {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    overflow-x: hidden;
+    padding: clamp(16px, 1.8vw, 28px) clamp(16px, 2.2vw, 36px) clamp(24px, 2.4vw, 40px);
+}
+
+.page-content,
+.stack-lg,
+.panel,
+.hero-banner,
+.topbar {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+}
+
+.hero-banner,
+.topbar,
+.panel-header,
+.actions-between {
+    flex-wrap: wrap;
+}
+
+    .hero-banner > div:first-child,
+    .topbar > div:first-child,
+    .panel-header > div:first-child {
+        min-width: 0;
+        flex: 1 1 360px;
+    }
+
+.hero-actions,
+.topbar-right {
+    flex: 0 1 auto;
+}
+
+.stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+}
+
+.content-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+
+.report-chart-grid,
+.report-detail-grid,
+.wadek-report-grid,
+.recommendation-layout {
+    min-width: 0;
+}
+
+.room-item-grid,
+.room-grid {
+    width: 100%;
+    min-width: 0;
+}
+
+.room-item-card,
+.room-card,
+.stat-card,
+.panel {
+    min-width: 0;
+}
+
+    .room-item-card h4,
+    .room-item-card p,
+    .room-item-card small,
+    .room-card h3,
+    .room-card p {
+        overflow-wrap: anywhere;
+    }
+
+.table-responsive,
+.dt-container,
+.dt-layout-table,
+.dt-scroll,
+.dt-scroll-body {
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Button aksi tabel tetap sebelahan, bukan atas-bawah */
+.table-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap !important;
+    white-space: nowrap;
+    min-width: 88px;
+}
+
+.app-table th:last-child,
+.app-table td:last-child {
+    text-align: center;
+    width: 110px;
+    min-width: 110px;
+}
+
+.btn-icon-only {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 11px;
+}
+
+/* Responsif medium: sidebar tetap fixed sampai tablet kecil, konten menyesuaikan */
+@media (max-width: 1180px) {
+    .main-shell {
+        padding: 18px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    }
+
+    .content-grid,
+    .recommendation-layout,
+    .report-chart-grid,
+    .report-detail-grid,
+    .wadek-report-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-span-2,
+    .form-span-2 {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 900px) {
+    body {
+        overflow-x: auto;
+    }
+
+    .dashboard-shell {
+        display: block;
+    }
+
+    .sidebar {
+        position: sticky;
+        top: 0;
+        left: auto;
+        bottom: auto;
+        width: 100%;
+        height: auto;
+        max-height: 70vh;
+        border-radius: 0 0 22px 22px;
+    }
+
+    .main-shell {
+        margin-left: 0;
+        width: 100%;
+        padding: 16px;
+    }
+
+    .topbar,
+    .hero-banner,
+    .panel-header,
+    .actions-between {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hero-actions,
+    .topbar-right,
+    .button-group,
+    .filter-row,
+    .form-actions-left {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .profile-pill,
+    .btn-logout-topbar {
+        width: 100%;
+    }
+
+    .profile-pill {
+        justify-content: flex-start;
+    }
+
+    .btn-logout-topbar {
+        justify-content: center;
+    }
+
+    .room-item-grid {
+        max-height: 460px;
+    }
+}
+
+@media (max-width: 640px) {
+    .main-shell {
+        padding: 14px;
+    }
+
+    .panel,
+    .hero-banner {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .stats-grid,
+    .form-grid,
+    .attachment-row,
+    .room-item-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-actions .btn,
+    .button-group .btn,
+    .filter-btn,
+    .form-actions-left .btn {
+        width: 100%;
+    }
+
+    .table-actions {
+        min-width: 78px;
+        gap: 6px;
+    }
+
+    .app-table th:last-child,
+    .app-table td:last-child {
+        width: 92px;
+        min-width: 92px;
+    }
+
+    .btn-icon-only {
+        flex-basis: 32px;
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+    }
+}

@@ -45,11 +45,22 @@
     </div>
 </section>
 @section Scripts {
-<script>
-    function fnBukaApproval(applicant) {
-        if (confirm('Buka detail persetujuan untuk: ' + applicant + '?')) {
+    <script>
+        function fnBukaApproval(applicant) {
+            fnOpenModal(
+                'Buka Detail Pengajuan',
+                '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
+                '<button class="btn btn-primary" onclick="fnLanjutDetailPengajuan()">Buka detail</button>'
+            );
+
+            $('#astraModalBody').html(
+                '<p>Apakah Anda ingin membuka detail pengajuan berikut?</p>' +
+                '<div class="details-card"><p><strong>Pemohon:</strong> ' + $('<div/>').text(applicant || '-').html() + '</p></div>'
+            );
+        }
+
+        function fnLanjutDetailPengajuan() {
             window.location.href = '@Url.Action("Approval", "Wadek3")';
         }
-    }
-</script>
+    </script>
 }

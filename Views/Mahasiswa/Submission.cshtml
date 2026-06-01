@@ -100,16 +100,6 @@
             </div>
 
             <div class="form-group">
-                <label>Nama peminjam</label>
-                <input id="ocrBorrowerName" class="input" value="@Model.BorrowerName" readonly />
-            </div>
-
-            <div class="form-group">
-                <label>NIM / NIP</label>
-                <input id="ocrBorrowerIdentifier" class="input" value="@Model.BorrowerIdentifier" readonly />
-            </div>
-
-            <div class="form-group">
                 <label>Nama kegiatan</label>
                 <input id="activity" name="activityName" class="input" value="@Model.ActivityName" />
             </div>
@@ -163,8 +153,6 @@
 
             $('#borrowerName').val(data.borrowerName || $('#borrowerName').val());
             $('#borrowerIdentifier').val(data.borrowerIdentifier || $('#borrowerIdentifier').val());
-            $('#ocrBorrowerName').val(data.borrowerName || $('#borrowerName').val());
-            $('#ocrBorrowerIdentifier').val(data.borrowerIdentifier || $('#borrowerIdentifier').val());
             $('#activity').val(data.activityName || $('#activity').val());
             $('#organization').val(data.organization || $('#organization').val());
             $('#letterNumber').val(data.letterNumber || $('#letterNumber').val());
