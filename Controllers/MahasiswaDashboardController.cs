@@ -7,6 +7,7 @@ using ASTRA.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Tesseract;
 
 namespace Astra.Mvc.Mahasiswa.Controllers;
 
@@ -15,15 +16,18 @@ public class MahasiswaController : BaseDashboardController
     private readonly ReservationService _reservationSvc;
     private readonly RoomService _roomSvc;
     private readonly ModelPredictionService _modelPredictionSvc;
+    private readonly OcrService _ocrSvc;
 
     public MahasiswaController(
         ReservationService reservationSvc,
         RoomService roomSvc,
-        ModelPredictionService modelPredictionSvc)
+        ModelPredictionService modelPredictionSvc,
+        OcrService ocrSvc)
     {
         _reservationSvc = reservationSvc;
         _roomSvc = roomSvc;
         _modelPredictionSvc = modelPredictionSvc;
+        _ocrSvc = ocrSvc;
     }
 
     public async Task<IActionResult> Index()
@@ -54,6 +58,32 @@ public class MahasiswaController : BaseDashboardController
         };
 
         return View(vm);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ExtractOcrDraft(
+    IFormFile? letterDocument)
+    {
+        if (letterDocument == null ||
+            letterDocument.Length == 0)
+        {
+            return Json(new
+            {
+                success = false,
+                message = "Surat belum dipilih."
+            });
+        }
+
+        using var ms = new MemoryStream();
+
+        await letterDocument.CopyToAsync(ms);
+
+        var result =
+            await _ocrSvc.ExtractAsync(
+                ms.ToArray(),
+                letterDocument.FileName);
+
+        return Json(result);
     }
 
     public async Task<IActionResult> Calendar()
@@ -129,7 +159,6 @@ public class MahasiswaController : BaseDashboardController
 
         return View(vm);
     }
-
     public async Task<IActionResult> Submission(string? roomId, string? date, string? startTime, string? endTime)
     {
         ConfigureShell("Mahasiswa", nameof(Submission));
@@ -173,7 +202,6 @@ public class MahasiswaController : BaseDashboardController
                 })
                 .ToList()
         };
-
         return View(vm);
     }
 
@@ -253,36 +281,6 @@ public class MahasiswaController : BaseDashboardController
                 notes = room.Notes ?? "-"
             },
             days
-        });
-    }
-
-    [HttpPost]
-    public IActionResult ExtractOcrDraft(IFormFile? letterDocument)
-    {
-        if (letterDocument is null || letterDocument.Length == 0)
-        {
-            return Json(new { success = false, message = "Surat peminjaman ruang belum diunggah." });
-        }
-
-        // Placeholder integrasi OCR sungguhan.
-        // Teman pengembang dapat mengganti bagian ini dengan pemanggilan model AI OCR,
-        // lalu mengembalikan field yang sama agar frontend tetap kompatibel.
-        return Json(new
-        {
-            success = true,
-            message = "Dokumen berhasil diterima. Hasil OCR sementara ditampilkan untuk pratinjau.",
-            data = new
-            {
-                borrowerName = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? string.Empty,
-                borrowerIdentifier = HttpContext.Session.GetString(AuthService.SessionUsernameKey) ?? string.Empty,
-                activityName = string.Empty,
-                organization = string.Empty,
-                letterNumber = string.Empty,
-                date = DateTime.Today.ToString("yyyy-MM-dd"),
-                startTime = "08:00",
-                endTime = "16:00",
-                participantCount = string.Empty
-            }
         });
     }
 
