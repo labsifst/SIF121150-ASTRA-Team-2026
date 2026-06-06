@@ -63,6 +63,7 @@ public class HomeController : Controller
     {
         HttpContext.Session.SetString(AuthService.SessionTokenKey,       token);
         HttpContext.Session.SetString(AuthService.SessionRoleKey,        user.RoleKey);
+        HttpContext.Session.SetString(AuthService.SessionRoleNameKey,    user.RoleName);
         HttpContext.Session.SetString(AuthService.SessionRoleDisplayKey, user.RoleDisplayName);
         HttpContext.Session.SetString(AuthService.SessionUnitNameKey,    user.UnitName);
         HttpContext.Session.SetString(AuthService.SessionAvatarTextKey,  user.AvatarText);

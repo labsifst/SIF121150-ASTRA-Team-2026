@@ -184,6 +184,9 @@ public class MahasiswaController : BaseDashboardController
         if (!string.IsNullOrWhiteSpace(endTime) && TimeSpan.TryParse(endTime, out var parsedEnd))
             eventEnd = parsedEnd;
 
+        var roleName = HttpContext.Session.GetString(AuthService.SessionRoleNameKey) ?? string.Empty;
+        var defaultOrganization = roleName is "dosen" or "kaprodi" ? roleName : string.Empty;
+
         var vm = new SubmissionViewModel
         {
             BorrowerName = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? string.Empty,

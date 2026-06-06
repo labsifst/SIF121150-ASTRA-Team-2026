@@ -48,6 +48,7 @@ builder.Services.AddHttpClient<ModelPredictionService>(client =>
     client.BaseAddress = new Uri(baseUrl.EndsWith("/") ? baseUrl : $"{baseUrl}/");
     client.Timeout = TimeSpan.FromSeconds(30);
 });
+builder.Services.AddHttpClient<RankNetService>();
 
 var app = builder.Build();
 

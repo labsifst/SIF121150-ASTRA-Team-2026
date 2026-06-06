@@ -62,7 +62,7 @@
     private string PriorityClass(string priority) => priority switch
     {
         "Tinggi" => "danger",
-        "Sedang" => "warning",
+        "Menengah" or "Sedang" => "warning",
         _ => "default"
     };
 }
