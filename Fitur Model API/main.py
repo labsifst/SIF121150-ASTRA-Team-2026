@@ -307,6 +307,8 @@ def home():
         "collisionModelLoaded": True,
         "sawModelLoaded": True,
         "sawRoomCount": len(SAW_ROOM_LIST),
+        "ranknetModelLoaded": True,
+        "ranknetEndpoints": ["/rank", "/rank-train"],
     }
 
 
@@ -380,3 +382,237 @@ if __name__ == "__main__":
 ScheduleItem.model_rebuild()
 CandidateRoom.model_rebuild()
 RoomCheckRequest.model_rebuild()
+
+
+# ═════════════════════════════════════════════════════════════════
+# RANKNET — Prioritas Pengajuan Berdasarkan Jabatan
+# Tambahan di main.py yang sudah ada
+# ═════════════════════════════════════════════════════════════════
+
+import numpy as np
+import json
+import os
+
+# ── Konfigurasi jabatan ───────────────────────────────────────────
+JABATAN_CONFIG: dict[str, list[int]] = {
+    #                hierarki  wadek  dosen  sema  dema  bawah  individu
+    "wadek"     : [  1.0,      1,     0,     0,    0,    0,     0  ],
+    "kaprodi"   : [  1.0,      1,     0,     0,    0,    0,     0  ],
+    "dosen"     : [  0.8,      0,     1,     0,    0,    0,     0  ],
+    "sema"      : [  0.65,     0,     0,     1,    0,    0,     0  ],
+    "dema"      : [  0.5,      0,     0,     0,    1,    0,     0  ],
+    "hima"      : [  0.3,      0,     0,     0,    0,    1,     0  ],
+    "ukm"       : [  0.3,      0,     0,     0,    0,    1,     0  ],
+    "ukk"       : [  0.3,      0,     0,     0,    0,    1,     0  ],
+    "individu"  : [  0.1,      0,     0,     0,    0,    0,     1  ],
+    "mahasiswa" : [  0.1,      0,     0,     0,    0,    0,     1  ],
+}
+
+TIER_LABEL: dict[str, str] = {
+    "wadek"    : "Tinggi",
+    "kaprodi"  : "Tinggi",
+    "dosen"    : "Tinggi",
+    "sema"     : "Menengah",
+    "dema"     : "Menengah",
+    "hima"     : "Rendah",
+    "ukm"      : "Rendah",
+    "ukk"      : "Rendah",
+    "individu" : "Rendah",
+    "mahasiswa": "Rendah",
+}
+
+RANKNET_MODEL_PATH = BASE_DIR / "ranknet_model.json"
+RANKNET_INPUT_DIM  = 7
+RANKNET_HIDDEN_DIM = 10
+
+# ── Model RankNet (in-memory) ─────────────────────────────────────
+class _RankNet:
+    def __init__(self, input_dim=RANKNET_INPUT_DIM, hidden_dim=RANKNET_HIDDEN_DIM, lr=0.05, seed=42):
+        rng     = np.random.default_rng(seed)
+        self.W1 = rng.normal(0, 0.5, (input_dim, hidden_dim)).astype(np.float32)
+        self.b1 = np.zeros(hidden_dim, dtype=np.float32)
+        self.W2 = rng.normal(0, 0.5, (hidden_dim, 1)).astype(np.float32)
+        self.b2 = np.zeros(1, dtype=np.float32)
+        self.lr = lr
+
+    def _forward(self, x):
+        h = np.maximum(0, x @ self.W1 + self.b1)
+        s = (h @ self.W2 + self.b2).squeeze()
+        return s, h
+
+    def score(self, x) -> float:
+        s, _ = self._forward(x)
+        return float(s)
+
+    @staticmethod
+    def _sigmoid(z):
+        return 1.0 / (1.0 + np.exp(-np.clip(z, -20, 20)))
+
+    def _train_pair(self, xi, xj, label):
+        si, hi = self._forward(xi)
+        sj, hj = self._forward(xj)
+        P  = self._sigmoid(float(si - sj))
+        dL = P - label
+        self.W2 -= self.lr * (dL * hi[:, None] - dL * hj[:, None])
+        self.b2 -= self.lr * np.array([2 * dL])
+        dhi = ( dL * self.W2.squeeze()) * (hi > 0)
+        dhj = (-dL * self.W2.squeeze()) * (hj > 0)
+        self.W1 -= self.lr * (xi[:, None] * dhi[None, :] + xj[:, None] * dhj[None, :])
+        self.b1 -= self.lr * (dhi + dhj)
+
+    def fit(self, data, epochs=300):
+        d = list(data)
+        for _ in range(epochs):
+            np.random.shuffle(d)
+            for item in d:
+                xi = _encode(item["jabatan_i"])
+                xj = _encode(item["jabatan_j"])
+                self._train_pair(xi, xj, item["label"])
+
+    def save(self, path):
+        with open(path, "w") as f:
+            json.dump({"W1": self.W1.tolist(), "b1": self.b1.tolist(),
+                       "W2": self.W2.tolist(), "b2": self.b2.tolist()}, f)
+
+    def load(self, path):
+        with open(path) as f:
+            b = json.load(f)
+        self.W1 = np.array(b["W1"], dtype=np.float32)
+        self.b1 = np.array(b["b1"], dtype=np.float32)
+        self.W2 = np.array(b["W2"], dtype=np.float32)
+        self.b2 = np.array(b["b2"], dtype=np.float32)
+
+
+def _encode(jabatan: str) -> np.ndarray:
+    return np.array(JABATAN_CONFIG.get(jabatan.lower(), [0.1, 0, 0, 0, 0, 0, 1]), dtype=np.float32)
+
+
+_DATA_TRAINING_DEFAULT = [
+    # wadek/kaprodi > semua
+    {"jabatan_i": "wadek",    "jabatan_j": "dosen",    "label": 1.0},
+    {"jabatan_i": "wadek",    "jabatan_j": "sema",     "label": 1.0},
+    {"jabatan_i": "wadek",    "jabatan_j": "dema",     "label": 1.0},
+    {"jabatan_i": "wadek",    "jabatan_j": "hima",     "label": 1.0},
+    {"jabatan_i": "wadek",    "jabatan_j": "individu", "label": 1.0},
+    {"jabatan_i": "kaprodi",  "jabatan_j": "dosen",    "label": 1.0},
+    {"jabatan_i": "kaprodi",  "jabatan_j": "sema",     "label": 1.0},
+    {"jabatan_i": "kaprodi",  "jabatan_j": "hima",     "label": 1.0},
+    {"jabatan_i": "kaprodi",  "jabatan_j": "individu", "label": 1.0},
+    {"jabatan_i": "wadek",    "jabatan_j": "kaprodi",  "label": 0.5},
+    {"jabatan_i": "kaprodi",  "jabatan_j": "wadek",    "label": 0.5},
+    # dosen > sema, dema, hima, individu
+    {"jabatan_i": "dosen",    "jabatan_j": "sema",     "label": 1.0},
+    {"jabatan_i": "dosen",    "jabatan_j": "dema",     "label": 1.0},
+    {"jabatan_i": "dosen",    "jabatan_j": "hima",     "label": 1.0},
+    {"jabatan_i": "dosen",    "jabatan_j": "ukm",      "label": 1.0},
+    {"jabatan_i": "dosen",    "jabatan_j": "individu", "label": 1.0},
+    # sema > dema, hima, individu
+    {"jabatan_i": "sema",     "jabatan_j": "dema",     "label": 1.0},
+    {"jabatan_i": "sema",     "jabatan_j": "hima",     "label": 1.0},
+    {"jabatan_i": "sema",     "jabatan_j": "ukm",      "label": 1.0},
+    {"jabatan_i": "sema",     "jabatan_j": "ukk",      "label": 1.0},
+    {"jabatan_i": "sema",     "jabatan_j": "individu", "label": 1.0},
+    # dema > hima, individu
+    {"jabatan_i": "dema",     "jabatan_j": "hima",     "label": 1.0},
+    {"jabatan_i": "dema",     "jabatan_j": "ukm",      "label": 1.0},
+    {"jabatan_i": "dema",     "jabatan_j": "ukk",      "label": 1.0},
+    {"jabatan_i": "dema",     "jabatan_j": "individu", "label": 1.0},
+    # hima = ukm = ukk (setara), > individu
+    {"jabatan_i": "hima",     "jabatan_j": "ukm",      "label": 0.5},
+    {"jabatan_i": "hima",     "jabatan_j": "ukk",      "label": 0.5},
+    {"jabatan_i": "ukm",      "jabatan_j": "ukk",      "label": 0.5},
+    {"jabatan_i": "ukm",      "jabatan_j": "hima",     "label": 0.5},
+    {"jabatan_i": "ukk",      "jabatan_j": "hima",     "label": 0.5},
+    {"jabatan_i": "hima",     "jabatan_j": "individu", "label": 1.0},
+    {"jabatan_i": "ukm",      "jabatan_j": "individu", "label": 1.0},
+    # kebalikan (robust)
+    {"jabatan_i": "dosen",    "jabatan_j": "wadek",    "label": 0.0},
+    {"jabatan_i": "sema",     "jabatan_j": "dosen",    "label": 0.0},
+    {"jabatan_i": "dema",     "jabatan_j": "sema",     "label": 0.0},
+    {"jabatan_i": "hima",     "jabatan_j": "dema",     "label": 0.0},
+    {"jabatan_i": "individu", "jabatan_j": "hima",     "label": 0.0},
+    {"jabatan_i": "individu", "jabatan_j": "wadek",    "label": 0.0},
+]
+
+# Muat atau train model saat server start
+ranknet_model = _RankNet()
+if RANKNET_MODEL_PATH.exists():
+    ranknet_model.load(RANKNET_MODEL_PATH)
+else:
+    ranknet_model.fit(_DATA_TRAINING_DEFAULT, epochs=300)
+    ranknet_model.save(RANKNET_MODEL_PATH)
+
+
+# ── Pydantic schemas ──────────────────────────────────────────────
+class RankItem(BaseModel):
+    id     : str
+    nama   : str
+    jabatan: str   # sema | dema | hima | ukm | ukk
+
+class RankRequestBody(BaseModel):
+    pengajuan: list[RankItem]
+
+class RankResultItem(BaseModel):
+    id          : str
+    nama        : str
+    jabatan     : str
+    skor_ranknet: float
+    prioritas   : str
+    urutan      : int
+
+class PasanganTraining(BaseModel):
+    jabatan_i: str
+    jabatan_j: str
+    label    : float
+
+class TrainRequestBody(BaseModel):
+    data  : list[PasanganTraining]
+    epochs: int = 300
+
+
+# ── Endpoints ─────────────────────────────────────────────────────
+@app.post("/rank")
+def rank_pengajuan(body: RankRequestBody):
+    """
+    Urutkan daftar pengajuan berdasarkan prioritas jabatan (RankNet).
+    Dipanggil dari StaffAkademikController saat membuka halaman antrean.
+    """
+    if not body.pengajuan:
+        return {"success": False, "message": "Daftar pengajuan kosong.", "data": []}
+
+    scored = []
+    for p in body.pengajuan:
+        jab = p.jabatan.lower()
+        if jab not in JABATAN_CONFIG:
+            return {
+                "success": False,
+                "message": f"Jabatan '{p.jabatan}' tidak dikenal. Gunakan: sema, dema, hima, ukm, ukk.",
+                "data": []
+            }
+        s = ranknet_model.score(_encode(jab))
+        scored.append({
+            "id"          : p.id,
+            "nama"        : p.nama,
+            "jabatan"     : p.jabatan,
+            "skor_ranknet": round(s, 4),
+            "prioritas"   : TIER_LABEL.get(jab, "Rendah"),
+        })
+
+    scored.sort(key=lambda x: x["skor_ranknet"], reverse=True)
+    hasil = [dict(**item, urutan=i + 1) for i, item in enumerate(scored)]
+    return {"success": True, "data": hasil}
+
+
+@app.post("/rank-train")
+def train_ranknet(body: TrainRequestBody):
+    """
+    Training ulang model RankNet dengan pasangan label baru dari staf akademik.
+    """
+    if not body.data:
+        return {"success": False, "message": "Data training kosong."}
+
+    data = [{"jabatan_i": d.jabatan_i, "jabatan_j": d.jabatan_j, "label": d.label}
+            for d in body.data]
+    ranknet_model.fit(data, epochs=body.epochs)
+    ranknet_model.save(RANKNET_MODEL_PATH)
+    return {"success": True, "message": f"Training selesai ({body.epochs} epochs). Model diperbarui."}

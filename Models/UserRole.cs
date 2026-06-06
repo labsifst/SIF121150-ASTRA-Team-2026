@@ -10,5 +10,7 @@ public enum UserRole
     mahasiswa,
     staf_akademik,
     kepala_bagian,
-    wakil_dekan
+    wakil_dekan,
+    dosen,
+    kaprodi
 }

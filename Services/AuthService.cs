@@ -8,6 +8,7 @@ public class AuthService
     public const string SessionTokenKey       = "Auth.Token";
     public const string SessionUserIdKey      = "Auth.UserId";
     public const string SessionRoleKey        = "Auth.RoleKey";
+    public const string SessionRoleNameKey    = "Auth.RoleName";      // nilai enum asli: mahasiswa | dosen | kaprodi | dst
     public const string SessionRoleDisplayKey = "Auth.RoleDisplayName";
     public const string SessionUnitNameKey    = "Auth.UnitName";
     public const string SessionAvatarTextKey  = "Auth.AvatarText";
@@ -109,8 +110,9 @@ public class AuthService
     private static AuthenticatedUser BuildAuthenticatedUser(User user, string roleKey)
     {
         var rp = GetRoleProfile(roleKey);
+        var roleName = user.Role?.RoleName.ToString() ?? string.Empty;
         return new AuthenticatedUser(
-            user.Id, roleKey, rp.DisplayName, rp.UnitName, rp.AvatarText,
+            user.Id, roleKey, roleName, rp.DisplayName, rp.UnitName, rp.AvatarText,
             user.FullName, user.Username, user.Email, user.PhoneNumber);
     }
 
@@ -129,6 +131,8 @@ public class AuthService
                 UserRole.staf_akademik => "StaffAkademik",
                 UserRole.kepala_bagian => "Kabag",
                 UserRole.wakil_dekan   => "Wadek3",
+                UserRole.dosen         => "Mahasiswa",
+                UserRole.kaprodi       => "Mahasiswa",
                 _                      => string.Empty
             };
         }
@@ -162,6 +166,7 @@ public class AuthService
 public sealed record AuthenticatedUser(
     Guid?   UserId,
     string  RoleKey,
+    string  RoleName,
     string  RoleDisplayName,
     string  UnitName,
     string  AvatarText,
