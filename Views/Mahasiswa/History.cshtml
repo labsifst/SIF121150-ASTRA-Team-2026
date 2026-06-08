@@ -29,12 +29,28 @@
                 <tbody>
                     @foreach (var item in Model.Items)
                     {
-                        <tr>
+                        <tr style="cursor:pointer;" onclick="fnDetailHistory(
+                            '@item.Activity',
+                            '@item.Date',
+                            '@item.Room',
+                            '@item.Status',
+                            '@(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)'
+                            )">
+
                             <td>@item.Activity</td>
                             <td>@item.Date</td>
                             <td>@item.Room</td>
-                            <td><span class="badge @HistoryBadge(item.Status)">@item.Status</span></td>
-                            <td>@(string.IsNullOrWhiteSpace(item.Note) ? "-" : item.Note)</td>
+                            <td>
+                                <span class="badge @HistoryBadge(item.Status)">
+                                    @item.Status
+                                </span>
+                            </td>
+                            <td>
+                                @(string.IsNullOrWhiteSpace(item.Note)
+                                    ? "Tidak ada catatan"
+                                    : item.Note)
+                            </td>
+
                         </tr>
                     }
                 </tbody>
@@ -52,4 +68,44 @@
         "Ditolak" => "danger",
         _ => "default"
     };
+}
+
+@section Scripts {
+    <script>
+        function fnDetailHistory(
+            activity,
+            date,
+            room,
+            status,
+            actor,
+            note
+        ) {
+            fnOpenModal(
+                'Detail Pengajuan',
+                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
+            );
+
+            $('#astraModalBody').html(
+
+                '<div class="details-card">' +
+
+                '<p><strong>Kegiatan :</strong> '
+                + activity + '</p>' +
+
+                '<p><strong>Tanggal :</strong> '
+                + date + '</p>' +
+
+                '<p><strong>Ruang :</strong> '
+                + room + '</p>' +
+
+                '<p><strong>Status :</strong> '
+                + status + '</p>' +
+
+                '<p><strong>Catatan :</strong> '
+                + note + '</p>' +
+
+                '</div>'
+            );
+        }
+    </script>
 }

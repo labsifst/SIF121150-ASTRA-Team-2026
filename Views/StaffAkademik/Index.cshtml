@@ -21,7 +21,7 @@
     <section class="panel">
         <div class="panel-header">
             <div>
-                <h3>Antrean verifikasi dokumen</h3>
+                <h3>Antrean Verifikasi Dokumen</h3>
                 <p>Pantau permohonan yang masuk beserta prioritas penanganannya.</p>
             </div>
         </div>
@@ -42,7 +42,7 @@
                 <tbody>
                     @foreach (var item in Model.QueueItems)
                     {
-                        <tr style="cursor:pointer;" onclick="fnBukaVerifikasi('@item.Applicant')">
+                        <tr style="cursor:pointer;" onclick="fnBukaVerifikasi('@item.ReservationId')">
                             <td>@item.Applicant</td>
                             <td>@item.Activity</td>
                             <td>@item.Room</td>
@@ -53,6 +53,57 @@
                         </tr>
                     }
                 </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Riwayat Verifikasi</h3>
+                <p>
+                    Pengajuan yang telah diverifikasi atau
+                    dikembalikan untuk revisi.
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Pemohon</th>
+                        <th>Kegiatan</th>
+                        <th>Status</th>
+                        <th>Tanggal</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.VerificationHistory)
+                    {
+                        <tr style="cursor:pointer;" onclick="fnDetailVerifikasi(
+                            '@item.Applicant',
+                            '@item.Activity',
+                            '@item.Room',
+                            '@item.Unit',
+                            '@item.TimeRange',
+                            '@item.Status',
+                            '@item.Date'
+                            )">
+
+                            <td>@item.Applicant</td>
+                            <td>@item.Activity</td>
+                            <td>
+                                <span class="badge info">
+                                    @item.Status
+                                </span>
+                            </td>
+                            <td>@item.Date</td>
+                        </tr>
+                    }
+                </tbody>
+
             </table>
         </div>
     </section>
@@ -69,10 +120,61 @@
 
 @section Scripts {
     <script>
-        function fnBukaVerifikasi(applicant) {
-            if (confirm('Buka detail verifikasi untuk: ' + applicant + '?')) {
-                window.location.href = '@Url.Action("Verification", "StaffAkademik")';
-            }
+        function fnBukaVerifikasi(id) {
+            window.location.href =
+                '@Url.Action("Verification", "StaffAkademik")'
+                + '?reservationId=' + id;
+        }
+    </script>
+
+    <script>
+        function fnBukaVerifikasi(id) {
+            window.location.href =
+                '@Url.Action("Verification", "StaffAkademik")'
+                + '?reservationId=' + id;
+        }
+
+        function fnDetailVerifikasi(
+            applicant,
+            activity,
+            room,
+            unit,
+            time,
+            status,
+            date
+        ) {
+            fnOpenModal(
+                'Detail Riwayat Verifikasi',
+                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
+            );
+
+            $('#astraModalBody').html(
+                '<div class="details-card">' +
+
+                '<p><strong>Pemohon :</strong> '
+                + applicant + '</p>' +
+
+                '<p><strong>Kegiatan :</strong> '
+                + activity + '</p>' +
+
+                '<p><strong>Ruang :</strong> '
+                + room + '</p>' +
+
+                '<p><strong>Unit :</strong> '
+                + unit + '</p>' +
+
+                '<p><strong>Waktu :</strong> '
+                + time + '</p>' +
+
+                '<p><strong>Status :</strong> '
+                + status + '</p>' +
+
+                '<p><strong>Tanggal Verifikasi :</strong> '
+                + date + '</p>' +
+
+                '</div>'
+            );
         }
     </script>
 }
+

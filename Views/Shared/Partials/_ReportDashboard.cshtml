@@ -22,6 +22,20 @@
                     <h3>Penggunaan ruang per bulan</h3>
                     <p>Total pemakaian per bulan.</p>
                 </div>
+                <div>
+                    @if (Context.Request.Path.Value?.Contains("Kabag") == true)
+                    {
+                        <a asp-controller="Kabag" asp-action="ExportCsv" class="btn btn-primary">
+                            Export CSV
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Wadek3" asp-action="ExportCsv" class="btn btn-primary">
+                            Export CSV
+                        </a>
+                    }
+                </div>
             </div>
 
             @if (monthlyUsage.Any())
@@ -31,7 +45,7 @@
                     {
                         var height = (int)Math.Round(item.Value / (double)usageMax * 180);
                         <div class="bar-wrapper">
-                            <div class="chart-bar" style="height:@($"{Math.Max(height, 40)}px")"></div>
+                            <div class="chart-bar" style="height:@($"{Math.Max(height, item.Value > 0 ? 40 : 0)}px")"></div>
                             <span>@item.Label</span>
                         </div>
                     }

@@ -10,88 +10,94 @@
         <div class="panel-header">
             <div>
                 <h3>Permohonan terpilih</h3>
-                <p>@(string.IsNullOrWhiteSpace(Model.Activity) ? "Belum ada permohonan yang perlu diverifikasi." : $"{Model.Activity} - {Model.Applicant}")</p>
-            </div>
-        </div>
-
-        @if (Model.ReservationId is null)
-        {
-            <div class="callout success">
-                Tidak ada antrean verifikasi dokumen saat ini.
-            </div>
-        }
-        else
-        {
-            <input type="hidden" id="activeReservationId" value="@Model.ReservationId" />
-
-            <div class="staff-detail-list">
-                <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
-                <div class="staff-detail-row"><span>NIM/NIP</span><strong>@Model.Nim</strong></div>
-                <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.Activity</strong></div>
-                <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Model.Organization</strong></div>
-                <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room</strong></div>
-                <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
-                <div class="staff-detail-row"><span>Waktu</span><strong>@Model.TimeRange</strong></div>
-                <div class="staff-detail-row"><span>Jumlah peserta</span><strong>@Model.Participants orang</strong></div>
+                <p>@(string.IsNullOrWhiteSpace(Model.Activity) ? "Belum ada permohonan yang perlu diverifikasi." :
+                                        $"{Model.Activity} - {Model.Applicant}")</p>
+                </div>
             </div>
 
-            <div class="panel-separator"></div>
+            @if (Model.ReservationId is null)
+            {
+                <div class="callout success">
+                    Tidak ada antrean verifikasi dokumen saat ini.
+                </div>
+            }
+            else
+            {
+                <input type="hidden" id="activeReservationId" value="@Model.ReservationId" />
 
-            <div class="staff-document-block">
-                <h4>Dokumen pendukung</h4>
-                @if (Model.Documents.Any())
-                {
-                    <ul class="plain-list">
-                        @foreach (var item in Model.Documents)
-                        {
-                            <li>@item</li>
-                        }
-                    </ul>
-                }
-                else
-                {
-                    <p class="muted">Belum ada dokumen yang tercatat pada sistem.</p>
-                }
-            </div>
+                <div class="staff-detail-list">
+                    <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
+                    <div class="staff-detail-row"><span>NIM/NIP</span><strong>@Model.Nim</strong></div>
+                    <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.Activity</strong></div>
+                    <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Model.Organization</strong></div>
+                    <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room</strong></div>
+                    <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
+                    <div class="staff-detail-row"><span>Waktu</span><strong>@Model.TimeRange</strong></div>
+                    <div class="staff-detail-row"><span>Jumlah peserta</span><strong>@Model.Participants orang</strong></div>
+                </div>
 
-            <div class="form-group staff-notes-field">
-                <label>Catatan verifikator</label>
-                <textarea class="input textarea" id="verificationNotes" placeholder="Tuliskan catatan bila terdapat revisi atau informasi tambahan untuk pemohon."></textarea>
-            </div>
+                <div class="panel-separator"></div>
 
-            <div class="actions-between">
-                <button class="btn btn-secondary" type="button" onclick="fnRevisi()">Kembalikan revisi</button>
-                <button class="btn btn-primary" type="button" onclick="fnVerifikasi()">Lolos verifikasi</button>
-            </div>
-        }
+                <div class="staff-document-block">
+                    <h4>Dokumen pendukung</h4>
+                    @if (Model.Documents.Any())
+                    {
+                        <ul class="plain-list">
+                            @foreach (var item in Model.Documents)
+                            {
+                                <li>
+                                    <a href="@item" target="_blank">
+                                        @System.IO.Path.GetFileName(item)
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="muted">Belum ada dokumen yang tercatat pada sistem.</p>
+                    }
+                </div>
+
+                <div class="form-group staff-notes-field">
+                    <label>Catatan verifikator</label>
+                    <textarea class="input textarea" id="verificationNotes"
+                              placeholder="Tuliskan catatan bila terdapat revisi atau informasi tambahan untuk pemohon."></textarea>
+                </div>
+
+                <div class="actions-between">
+                    <button class="btn btn-secondary" type="button" onclick="fnRevisi()">Kembalikan revisi</button>
+                    <button class="btn btn-primary" type="button" onclick="fnVerifikasi()">Lolos verifikasi</button>
+                </div>
+            }
+        </section>
     </section>
-</section>
 
-@section Scripts {
-    <script>
-        function fnVerifikasi() {
-            var id = $('#activeReservationId').val();
-            var notes = $('#verificationNotes').val();
-            if (!id) { fnToast('Tidak ada pengajuan yang dipilih.', 'error'); return; }
+    @section Scripts {
+        <script>
+            function fnVerifikasi() {
+                var id = $('#activeReservationId').val();
+                var notes = $('#verificationNotes').val();
+                if (!id) { fnToast('Tidak ada pengajuan yang dipilih.', 'error'); return; }
 
-            fnPost(
-                '@Url.Action("VerifyDocument", "StaffAkademik")',
-                { reservationId: id, notes: notes },
-                function() { location.reload(); }
-            );
-        }
+                fnPost(
+                    '@Url.Action("VerifyDocument", "StaffAkademik")',
+                    { reservationId: id, notes: notes },
+                    function () { location.reload(); }
+                );
+            }
 
-        function fnRevisi() {
-            var id = $('#activeReservationId').val();
-            var notes = $('#verificationNotes').val();
-            if (!id) { fnToast('Tidak ada pengajuan yang dipilih.', 'error'); return; }
-            if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
+            function fnRevisi() {
+                var id = $('#activeReservationId').val();
+                var notes = $('#verificationNotes').val();
+                if (!id) { fnToast('Tidak ada pengajuan yang dipilih.', 'error'); return; }
+                if (!notes) { fnToast('Isi catatan revisi terlebih dahulu.', 'error'); return; }
 
-            fnPost(
-                '@Url.Action("RequestRevision", "StaffAkademik")',
-                { reservationId: id, notes: notes },
-                function() { location.reload(); }
-            );
-        }
-    </script>
-}
+                fnPost(
+                    '@Url.Action("RequestRevision", "StaffAkademik")',
+                    { reservationId: id, notes: notes },
+                    function () { location.reload(); }
+                );
+            }
+        </script>
+    }

@@ -25,6 +25,7 @@ public class Wadek3Controller : BaseDashboardController
         ConfigureShell("Wadek3", nameof(Index));
 
         var pending = await _approvalSvc.GetPendingVerificationAsync();
+        var allReservations = await _reservationSvc.GetAllAsync();
         var data = await _reportSvc.GetGeneralReportAsync();
         var ditolak = pending.Count(r => !string.IsNullOrWhiteSpace(r.RejectionReason));
         var disetujui = pending.Count(r => r.Approvals.Any() && string.IsNullOrWhiteSpace(r.RejectionReason));
@@ -40,25 +41,56 @@ public class Wadek3Controller : BaseDashboardController
             ],
             QueueItems = pending.Select(r => new ApprovalQueueItemViewModel
             {
+                ReservationId = r.Id,
                 Applicant = r.User?.FullName ?? "Mahasiswa",
                 Activity = r.ActivityName,
                 Room = r.Room?.RoomName ?? "Belum Ditentukan",
                 Status = string.IsNullOrWhiteSpace(r.RejectionReason) ? "Lengkap" : "Cek ulang",
                 Time = r.StartTime.ToString("HH\\:mm"),
                 Priority = r.ParticipantCount > 100 ? "Tinggi" : r.ParticipantCount > 50 ? "Sedang" : "Rendah"
-            }).ToList()
-        };
+            }).ToList(),
 
+            ApprovalHistory = allReservations
+                .Where(r => r.Approvals.Any(a => a.Status == "disetujui"))
+                .Select(r => new ApprovalHistoryItemViewModel
+                {
+                    Applicant = r.User?.FullName ?? "-",
+                    Activity = r.ActivityName,
+
+                    Room = r.Room?.RoomName ?? "-",
+
+                    Unit = !string.IsNullOrWhiteSpace(r.Organization)
+                        ? r.Organization
+                        : r.Prodi ?? "-",
+
+                    TimeRange =
+                        $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
+
+                    Status = "Disetujui",
+
+                    Date = r.Approvals
+                        .Where(a => a.Status == "disetujui")
+                        .OrderByDescending(a => a.ActionDate)
+                        .FirstOrDefault()?
+                        .ActionDate
+                        .ToString("dd/MM/yyyy HH:mm")
+                        ?? "-"
+                })
+            .OrderByDescending(x => x.Date)
+            .Take(10)
+            .ToList()
+        };
         return View(vm);
     }
 
-    public async Task<IActionResult> Approval()
+    public async Task<IActionResult> Approval(Guid reservationId)
     {
         ConfigureShell("Wadek3", nameof(Approval));
 
         // View mengharapkan ApprovalViewModel — ambil pending pertama sebagai contoh aktif
         var pending = await _approvalSvc.GetPendingVerificationAsync();
-        var first = pending.FirstOrDefault();
+        var first = pending
+            .FirstOrDefault(x => x.Id == reservationId);
 
         var vm = first is null
             ? new ApprovalViewModel()
@@ -66,6 +98,17 @@ public class Wadek3Controller : BaseDashboardController
             {
                 ReservationId = first.Id.ToString(),
                 Activity = first.ActivityName,
+                Documents = new List<string?>
+                {
+                    first.DocumentPath,
+                    first.ProposalPath,
+                    first.SignaturePath
+                }
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Cast<string>()
+                .ToList(),
+
+                DocumentStatus = "Lengkap",
                 Applicant = first.User?.FullName ?? "-",
                 Unit = first.Organization ?? first.Prodi ?? "-",
                 EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
@@ -73,7 +116,6 @@ public class Wadek3Controller : BaseDashboardController
                 ProposedRoom = first.Room?.RoomName ?? "-",
                 MatchScore = (int)(first.SawScore ?? 0),
                 Conflicts = 0,
-                DocumentStatus = string.IsNullOrWhiteSpace(first.DocumentPath) ? "Belum ada" : "Lengkap",
                 Considerations =
                 [
                     new ApprovalConsiderationItemViewModel { Label = "Kegiatan akademik resmi",    Value = "Ya" },
@@ -111,7 +153,7 @@ public class Wadek3Controller : BaseDashboardController
                 .Select(m => new ChartItemViewModel { Label = m.Label, Value = m.Count })
                 .ToList(),
             Rejections = data.RejectionSummary
-                .Where(kvp => !kvp.Key.Contains("Bentrok", StringComparison.OrdinalIgnoreCase))
+                .Where(x => x.Value > 0)
                 .Select(kvp => new ChartItemViewModel { Label = kvp.Key, Value = kvp.Value })
                 .ToList(),
             HeatmapRows = data.HeatmapRows
@@ -126,6 +168,44 @@ public class Wadek3Controller : BaseDashboardController
         };
 
         return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportCsv()
+    {
+        var reservations = await _reservationSvc.GetAllAsync();
+
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine("No,Pemohon,NIM,Kegiatan,Ruang,Tanggal,Jam Mulai,Jam Selesai,Peserta,Status,Organisasi/Prodi,Catatan,Dibuat");
+
+        int no = 1;
+        foreach (var r in reservations)
+        {
+            var row = string.Join(",",
+                no++,
+                $"\"{r.User?.FullName ?? "-"}\"",
+                $"\"{r.Nim ?? "-"}\"",
+                $"\"{r.ActivityName}\"",
+                $"\"{r.Room?.RoomName ?? "-"}\"",
+                r.ReservationDate.ToString("dd/MM/yyyy"),
+                r.StartTime.ToString("HH:mm"),
+                r.EndTime.ToString("HH:mm"),
+                r.ParticipantCount,
+                $"\"{r.Approvals
+                    .OrderByDescending(a => a.ActionDate)
+                    .FirstOrDefault()?.Status ?? "Diajukan"}\"",
+                $"\"{r.Organization ?? r.Prodi ?? "-"}\"",
+                $"\"{(r.Notes ?? "").Replace("\"", "'")}\"",
+                r.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+            );
+            csv.AppendLine(row);
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString()))
+            .ToArray();
+
+        return File(bytes, "text/csv", $"laporan-pengajuan-{DateTime.Today:yyyyMMdd}.csv");
     }
 
     public IActionResult Profile()

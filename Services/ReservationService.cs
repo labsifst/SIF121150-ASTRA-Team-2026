@@ -124,12 +124,30 @@ public class ReservationService
             .Include(r => r.Approvals).ThenInclude(a => a.Approver)
             .FirstOrDefaultAsync(r => r.Id == id);
 
-    public async Task<List<Reservation>> GetPendingAsync() =>
-        await _db.Reservations
+    public async Task<List<Reservation>> GetPendingAsync()
+    {
+        return await _db.Reservations
             .Include(r => r.Room)
             .Include(r => r.User)
+            .Include(r => r.Approvals)
+            .Where(r =>
+                !r.Approvals.Any() ||
+                r.Approvals
+                    .OrderByDescending(a => a.ActionDate)
+                    .First().Status == "diajukan")
             .OrderBy(r => r.CreatedAt)
             .ToListAsync();
+    }
+
+    public async Task<List<Reservation>> GetAllAsync()
+    {
+        return await _db.Reservations
+            .Include(r => r.Room)
+            .Include(r => r.User)
+            .Include(r => r.Approvals)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+    }
 
     public async Task<Reservation> SubmitAsync(Reservation reservation)
     {
@@ -138,7 +156,6 @@ public class ReservationService
         reservation.UpdatedAt = DateTime.UtcNow;
         _db.Reservations.Add(reservation);
 
-        // Schedule slot
         _db.Schedules.Add(new Schedule
         {
             Id = Guid.NewGuid(),

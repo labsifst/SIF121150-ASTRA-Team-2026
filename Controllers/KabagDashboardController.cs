@@ -9,11 +9,14 @@ namespace Astra.Mvc.Kabag.Controllers;
 public class KabagController : BaseDashboardController
 {
     private readonly ReportService _reportSvc;
+    private readonly ReservationService _reservationSvc;
 
-    // AstraDbContext tidak perlu di-inject langsung — semua lewat ReportService
-    public KabagController(ReportService reportSvc)
+    public KabagController(
+        ReportService reportSvc,
+        ReservationService reservationSvc)
     {
         _reportSvc = reportSvc;
+        _reservationSvc = reservationSvc;
     }
 
     [HttpGet]
@@ -21,6 +24,44 @@ public class KabagController : BaseDashboardController
     {
         ConfigureShell("Kabag", nameof(Index));
         return View(await BuildReportViewModelAsync());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportCsv()
+    {
+        var reservations = await _reservationSvc.GetAllAsync();
+
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine("No,Pemohon,NIM,Kegiatan,Ruang,Tanggal,Jam Mulai,Jam Selesai,Peserta,Status,Organisasi/Prodi,Catatan,Dibuat");
+
+        int no = 1;
+        foreach (var r in reservations)
+        {
+            var row = string.Join(",",
+                no++,
+                $"\"{r.User?.FullName ?? "-"}\"",
+                $"\"{r.Nim ?? "-"}\"",
+                $"\"{r.ActivityName}\"",
+                $"\"{r.Room?.RoomName ?? "-"}\"",
+                r.ReservationDate.ToString("dd/MM/yyyy"),
+                r.StartTime.ToString("HH:mm"),
+                r.EndTime.ToString("HH:mm"),
+                r.ParticipantCount,
+                $"\"{r.Approvals
+                    .OrderByDescending(a => a.ActionDate)
+                    .FirstOrDefault()?.Status ?? "Diajukan"}\"",
+                $"\"{r.Organization ?? r.Prodi ?? "-"}\"",
+                $"\"{(r.Notes ?? "").Replace("\"", "'")}\"",
+                r.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+            );
+            csv.AppendLine(row);
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString()))
+            .ToArray();
+
+        return File(bytes, "text/csv", $"laporan-pengajuan-{DateTime.Today:yyyyMMdd}.csv");
     }
 
     [HttpGet]
@@ -65,7 +106,7 @@ public class KabagController : BaseDashboardController
                     .Select(m => new ChartItemViewModel { Label = m.Label, Value = m.Count })
                     .ToList(),
                 Rejections = data.RejectionSummary
-                    .Where(kvp => !kvp.Key.Contains("Bentrok", StringComparison.OrdinalIgnoreCase))
+                    .Where(x => x.Value > 0)
                     .Select(kvp => new ChartItemViewModel { Label = kvp.Key, Value = kvp.Value })
                     .ToList(),
                 HeatmapRows = data.HeatmapRows

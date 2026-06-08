@@ -41,6 +41,27 @@ public class ReportService
 
         var rejectionSummary = BuildRejectionSummary(rejected);
 
+        Console.WriteLine("===== MONTHLY USAGE =====");
+
+        foreach (var item in BuildMonthlyUsage(reservations))
+        {
+            Console.WriteLine($"{item.Label} = {item.Count}");
+        }
+
+        Console.WriteLine("===== REJECTION =====");
+
+        foreach (var item in rejectionSummary)
+        {
+            Console.WriteLine($"{item.Key} = {item.Value}");
+        }
+
+        foreach (var r in reservations)
+        {
+            Console.WriteLine(
+                $"{r.ActivityName} - {r.ReservationDate}"
+            );
+        }
+
         return new ReportData(
             TotalReservations: total,
             ApprovalRate: approvalRate,
@@ -113,7 +134,8 @@ public class ReportService
                     r.ReservationDate.DayOfWeek == day &&
                     r.StartTime < until &&
                     r.EndTime > from))
-                .Select(c => Math.Clamp(c, 1, 5))
+                // level-0 berarti tidak ada reservasi, level-5 paling padat
+                .Select(c => Math.Clamp(c, 0, 5))
                 .ToList() as IReadOnlyList<int>;
             return (slotStart.ToString("00"), cells);
         }).ToList();

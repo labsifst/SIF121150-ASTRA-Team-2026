@@ -14,6 +14,10 @@ public class ApprovalViewModel
     public int MatchScore { get; set; }
     public int Conflicts { get; set; }
     public string DocumentStatus { get; set; } = string.Empty;
+
+    // TAMBAHKAN
+    public List<string> Documents { get; set; } = [];
+
     public List<ApprovalConsiderationItemViewModel> Considerations { get; set; } = [];
     public List<TimelineStepViewModel> Steps { get; set; } = [];
 }

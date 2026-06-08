@@ -29,7 +29,10 @@ public class StaffAkademikController : BaseDashboardController
 
         var pending = await _reservationSvc.GetPendingAsync();
         var rooms = await _roomSvc.GetAllAsync();
-        var menungguPersetujuan = pending.Count(r => r.Approvals.Any());
+        var allReservations = await _reservationSvc.GetAllAsync();
+
+        var sudahDiverifikasi = allReservations.Count(r =>
+            r.Approvals.Any(a => a.Status == "diverifikasi"));
 
         // ── RankNet: urutkan antrean berdasarkan jabatan ──────────
         var rankInput = pending.Take(10).Select(r => new RankPengajuanItem
@@ -57,7 +60,7 @@ public class StaffAkademikController : BaseDashboardController
             [
                 new StatCardViewModel { Title = "Menunggu verifikasi", Value = pending.Count.ToString("D2"), Subtitle = "Antrean dokumen masuk", Tone = "orange" },
                 new StatCardViewModel { Title = "Ruang aktif", Value = rooms.Count(r => r.IsActive).ToString(), Subtitle = $"{rooms.Count(r => !r.IsActive)} ruang tidak layak", Tone = "green" },
-                new StatCardViewModel { Title = "Menunggu persetujuan", Value = menungguPersetujuan.ToString("D2"), Subtitle = "Siap ditinjau pimpinan", Tone = "purple" }
+                new StatCardViewModel { Title = "Sudah diverifikasi", Value = sudahDiverifikasi.ToString("D2"), Subtitle = "Diteruskan ke Wakil Dekan 3", Tone = "purple" }
             ],
             QueueItems = sortedPending.Select(r =>
             {
@@ -67,6 +70,8 @@ public class StaffAkademikController : BaseDashboardController
 
                 return new VerificationQueueItemViewModel
                 {
+                    ReservationId = r.Id,
+
                     Applicant = r.User?.FullName ?? "-",
                     Activity = r.ActivityName,
                     Room = r.Room?.RoomName ?? "Belum ditentukan",
@@ -80,13 +85,31 @@ public class StaffAkademikController : BaseDashboardController
                 .Where(r => r.Approvals.Any())
                 .Take(4)
                 .Select(r => $"{r.ActivityName} {r.StartTime:HH\\:mm}")
-                .ToList()
+                .ToList(),
+
+            VerificationHistory = allReservations
+                .Where(r => r.Approvals.Any())
+                .Select(r => new VerificationHistoryItemViewModel
+                {
+                    Applicant = r.User?.FullName ?? "-",
+                    Activity = r.ActivityName,
+                    Room = r.Room?.RoomName ?? "-",
+                    Unit = r.Organization ?? r.Prodi ?? "-",
+                    TimeRange = $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
+                    Status = r.Approvals
+                        .OrderByDescending(a => a.ActionDate)
+                        .FirstOrDefault()?.Status ?? "-",
+                    Date = r.UpdatedAt.ToString("dd/MM/yyyy HH:mm")
+                })
+            .OrderByDescending(x => x.Date)
+            .Take(10)
+            .ToList()
         };
 
         return View(vm);
     }
 
-    public async Task<IActionResult> Verification()
+    public async Task<IActionResult> Verification(Guid? reservationId)
     {
         ConfigureShell("StaffAkademik", nameof(Verification));
 
@@ -112,7 +135,18 @@ public class StaffAkademikController : BaseDashboardController
                 topId = parsed;
         }
 
-        var first = pending.FirstOrDefault(r => r.Id == topId) ?? pending.First();
+        Reservation first;
+
+        if (reservationId.HasValue)
+        {
+            first = pending.FirstOrDefault(r => r.Id == reservationId.Value)
+                    ?? pending.First();
+        }
+        else
+        {
+            first = pending.FirstOrDefault(r => r.Id == topId)
+                    ?? pending.First();
+        }
 
         var vm = new VerificationViewModel
         {
@@ -125,7 +159,14 @@ public class StaffAkademikController : BaseDashboardController
             EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
             TimeRange = $"{first.StartTime:HH\\:mm} - {first.EndTime:HH\\:mm}",
             Participants = first.ParticipantCount,
-            Documents = string.IsNullOrWhiteSpace(first.DocumentPath) ? [] : [first.DocumentPath]
+            Documents = new List<string>()
+            {
+                first.DocumentPath,
+                first.ProposalPath,
+                first.SignaturePath
+            }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .ToList()
         };
 
         return View(vm);
@@ -282,15 +323,62 @@ public class StaffAkademikController : BaseDashboardController
     [HttpPost]
     public async Task<IActionResult> VerifyDocument(Guid reservationId, string? notes)
     {
-        var ok = await _approvalSvc.VerifyAsync(reservationId, Guid.Empty, notes);
-        return Json(new { success = ok, message = ok ? "Dokumen berhasil diverifikasi." : "Gagal memverifikasi dokumen." });
+        try
+        {
+            var userIdText =
+    HttpContext.Session.GetString(AuthService.SessionUserIdKey);
+
+            if (string.IsNullOrWhiteSpace(userIdText))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "User session tidak ditemukan."
+                });
+            }
+
+            var approverId = Guid.Parse(userIdText);
+
+            var ok = await _approvalSvc.VerifyAsync(
+                reservationId,
+                approverId,
+                notes);
+
+            return Json(new
+            {
+                success = ok,
+                message = ok
+                    ? "Dokumen berhasil diverifikasi."
+                    : "Gagal memverifikasi dokumen."
+            });
+        }
+        catch (Exception ex)
+        {
+            return Json(new
+            {
+                success = false,
+                message = ex.ToString()
+            });
+        }
     }
 
     [HttpPost]
     public async Task<IActionResult> RequestRevision(Guid reservationId, string notes)
     {
-        var ok = await _approvalSvc.RequestRevisionAsync(reservationId, Guid.Empty, notes);
-        return Json(new { success = ok, message = ok ? "Dikembalikan untuk revisi." : "Gagal mengembalikan revisi." });
+        var approverId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+
+        var ok = await _approvalSvc.RequestRevisionAsync(
+            reservationId,
+            approverId,
+            notes);
+
+        return Json(new
+        {
+            success = ok,
+            message = ok
+                ? "Dikembalikan untuk revisi."
+                : "Gagal mengembalikan revisi."
+        });
     }
 
     /// <summary>
@@ -307,14 +395,14 @@ public class StaffAkademikController : BaseDashboardController
         var lower = organization.Trim().ToLower();
 
         // Role-based (dosen/kaprodi menyimpan nama role-nya di field organization)
-        if (lower == "dosen")   return "dosen";
+        if (lower == "dosen") return "dosen";
         if (lower == "kaprodi") return "kaprodi";
 
         // Organisasi kemahasiswaan
-        if (lower.Contains("sema"))                               return "sema";
-        if (lower.Contains("dema"))                               return "dema";
-        if (lower.Contains("ukk"))                                return "ukk";
-        if (lower.Contains("ukm"))                                return "ukm";
+        if (lower.Contains("sema")) return "sema";
+        if (lower.Contains("dema")) return "dema";
+        if (lower.Contains("ukk")) return "ukk";
+        if (lower.Contains("ukm")) return "ukm";
         if (lower.Contains("hima") || lower.Contains("himpunan")) return "hima";
 
         return "individu";

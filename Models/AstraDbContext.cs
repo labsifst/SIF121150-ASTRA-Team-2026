@@ -39,9 +39,9 @@ public partial class AstraDbContext : DbContext
 
     public virtual DbSet<VRoomDailyUsage> VRoomDailyUsages { get; set; }
 
-//    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-//        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=new_astra;Username=postgres;Password=12345");
+    //    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    //#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+    //        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=new_astra;Username=postgres;Password=12345");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -70,6 +70,8 @@ public partial class AstraDbContext : DbContext
             entity.Property(e => e.ActionDate)
                 .HasDefaultValueSql("now()")
                 .HasColumnName("action_date");
+            entity.Property(e => e.Status)
+                .HasColumnName("status");
             entity.Property(e => e.ApproverId).HasColumnName("approver_id");
             entity.Property(e => e.Notes).HasColumnName("notes");
             entity.Property(e => e.ReservationId).HasColumnName("reservation_id");
@@ -110,6 +112,8 @@ public partial class AstraDbContext : DbContext
                 .HasDefaultValueSql("now()")
                 .HasColumnName("created_at");
             entity.Property(e => e.DocumentPath).HasColumnName("document_path");
+            entity.Property(e => e.ProposalPath).HasColumnName("proposal_path");
+            entity.Property(e => e.SignaturePath).HasColumnName("signature_path");
             entity.Property(e => e.EndTime).HasColumnName("end_time");
             entity.Property(e => e.GroupId).HasColumnName("group_id");
             entity.Property(e => e.Nim)

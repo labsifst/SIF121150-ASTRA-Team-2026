@@ -42,6 +42,7 @@ builder.Services.AddScoped<ReservationService>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<OcrService>();
+builder.Services.AddScoped<EmailService>();
 builder.Services.AddHttpClient<ModelPredictionService>(client =>
 {
     var baseUrl = builder.Configuration["ModelApi:BaseUrl"] ?? "http://127.0.0.1:8000/";

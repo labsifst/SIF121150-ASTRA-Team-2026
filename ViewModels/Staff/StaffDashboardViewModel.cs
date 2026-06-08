@@ -7,16 +7,29 @@ public class StaffDashboardViewModel
     public List<StatCardViewModel> Stats { get; set; } = [];
     public List<VerificationQueueItemViewModel> QueueItems { get; set; } = [];
     public List<string> ApprovedAgenda { get; set; } = [];
+    public List<VerificationHistoryItemViewModel> VerificationHistory { get; set; } = [];
     public List<string> Shortcuts { get; set; } = [];
 }
 
 public class VerificationQueueItemViewModel
 {
+    public Guid ReservationId { get; set; }
     public string Applicant { get; set; } = string.Empty;
     public string Activity { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string Priority { get; set; } = string.Empty;
     public string TimeRange { get; set; } = string.Empty;
+    public string Date { get; set; } = string.Empty;
+}
+
+public class VerificationHistoryItemViewModel
+{
+    public string Applicant { get; set; } = string.Empty;
+    public string Activity { get; set; } = string.Empty;
+    public string Room { get; set; } = string.Empty;
+    public string Unit { get; set; } = string.Empty;
+    public string TimeRange { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
 }

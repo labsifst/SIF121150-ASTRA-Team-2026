@@ -37,6 +37,10 @@ public partial class Reservation
 
     public string? DocumentPath { get; set; }
 
+    public string? ProposalPath { get; set; }
+    
+    public string? SignaturePath { get; set; }
+
     public decimal? SawScore { get; set; }
 
     public string? RejectionReason { get; set; }

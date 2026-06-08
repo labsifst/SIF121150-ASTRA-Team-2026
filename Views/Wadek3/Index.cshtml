@@ -10,7 +10,7 @@
     <div class="panel">
         <div class="panel-header">
             <div>
-                <h3>Antrean persetujuan peminjaman</h3>
+                <h3>Antrean Persetujuan Peminjaman</h3>
                 <p>Permohonan yang menunggu keputusan pimpinan.</p>
             </div>
         </div>
@@ -30,13 +30,15 @@
                 <tbody>
                     @foreach (var item in Model.QueueItems)
                     {
-                        <tr style="cursor:pointer;" onclick="fnBukaApproval('@item.Applicant')">
+                        <tr style="cursor:pointer;" onclick="fnBukaApproval('@item.ReservationId')">
                             <td>@item.Applicant</td>
                             <td>@item.Activity</td>
                             <td>@item.Room</td>
                             <td><span class="badge info">@item.Status</span></td>
                             <td>@item.Time</td>
-                            <td><span class="badge @(item.Priority == "Tinggi" ? "danger" : item.Priority == "Sedang" ? "warning" : "default")">@item.Priority</span></td>
+                            <td><span
+                                class="badge @(item.Priority == "Tinggi" ? "danger" : item.Priority == "Sedang" ? "warning" : "default")">@item.Priority</span>
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -44,23 +46,103 @@
         </div>
     </div>
 </section>
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Riwayat Persetujuan</h3>
+            <p>Daftar pengajuan yang telah disetujui oleh Wakil Dekan 3.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="app-table">
+            <thead>
+                <tr>
+                    <th>Pemohon</th>
+                    <th>Kegiatan</th>
+                    <th>Ruang</th>
+                    <th>Status</th>
+                    <th>Tanggal Persetujuan</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model.ApprovalHistory)
+                {
+                    <tr style="cursor:pointer;"
+                        onclick="fnDetailRiwayat(
+                        '@item.Applicant',
+                        '@item.Activity',
+                        '@item.Room',
+                        '@item.Unit',
+                        '@item.TimeRange',
+                        '@item.Status',
+                        '@item.Date'
+                        )">
+
+                        <td>@item.Applicant</td>
+                        <td>@item.Activity</td>
+                        <td>@item.Room</td>
+                        <td>
+                            <span class="badge success">
+                                @item.Status
+                            </span>
+                        </td>
+                        <td>@item.Date</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
 @section Scripts {
     <script>
-        function fnBukaApproval(applicant) {
+        function fnBukaApproval(id) {
+            window.location.href =
+                '@Url.Action("Approval", "Wadek3")'
+                + '?reservationId=' + id;
+        }
+
+        function fnDetailRiwayat(
+            applicant,
+            activity,
+            room,
+            unit,
+            time,
+            status,
+            date
+        ) {
             fnOpenModal(
-                'Buka Detail Pengajuan',
-                '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
-                '<button class="btn btn-primary" onclick="fnLanjutDetailPengajuan()">Buka detail</button>'
+                'Detail Riwayat Persetujuan',
+                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
             );
 
             $('#astraModalBody').html(
-                '<p>Apakah Anda ingin membuka detail pengajuan berikut?</p>' +
-                '<div class="details-card"><p><strong>Pemohon:</strong> ' + $('<div/>').text(applicant || '-').html() + '</p></div>'
-            );
-        }
+                '<div class="details-card">' +
 
-        function fnLanjutDetailPengajuan() {
-            window.location.href = '@Url.Action("Approval", "Wadek3")';
+                '<p><strong>Pemohon :</strong> '
+                + applicant + '</p>' +
+
+                '<p><strong>Kegiatan :</strong> '
+                + activity + '</p>' +
+
+                '<p><strong>Ruang :</strong> '
+                + room + '</p>' +
+
+                '<p><strong>Unit :</strong> '
+                + unit + '</p>' +
+
+                '<p><strong>Waktu :</strong> '
+                + time + '</p>' +
+
+                '<p><strong>Status :</strong> '
+                + status + '</p>' +
+
+                '<p><strong>Tanggal Persetujuan :</strong> '
+                + date + '</p>' +
+
+                '</div>'
+            );
         }
     </script>
 }

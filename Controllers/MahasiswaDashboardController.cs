@@ -296,8 +296,14 @@ public class MahasiswaController : BaseDashboardController
             return RedirectToAction("Index", "Home");
 
         var reservations = await _reservationSvc.GetByUserAsync(userId);
-        var disetujui = reservations.Count(r => r.Approvals.Any() && string.IsNullOrWhiteSpace(r.RejectionReason));
-        var ditolak = 0;
+        var disetujui = reservations.Count(
+            r => r.Approvals.Any(a => a.Status == "disetujui"));
+
+        var ditolak = reservations.Count(
+            r => r.Approvals.Any(a => a.Status == "ditolak"));
+
+        var diverifikasi = reservations.Count(
+            r => r.Approvals.Any(a => a.Status == "diverifikasi"));
 
         var vm = new HistoryViewModel
         {
@@ -312,11 +318,18 @@ public class MahasiswaController : BaseDashboardController
                 Activity = r.ActivityName,
                 Date = r.ReservationDate.ToString("dd MMM yyyy"),
                 Room = r.Room?.RoomName ?? "-",
-                Status = string.IsNullOrWhiteSpace(r.RejectionReason)
-                    ? (r.Approvals.Any() ? "Disetujui" : "Diproses")
-                    : "Butuh revisi",
+                Status =
+                    r.Approvals
+                        .OrderByDescending(a => a.ActionDate)
+                        .FirstOrDefault()?.Status switch
+                   {
+                        "diverifikasi" => "Diverifikasi",
+                        "disetujui" => "Disetujui",
+                        "ditolak" => "Ditolak",
+                         _ => "Diajukan"
+                    },
                 Actor = string.Empty,
-                Note = r.RejectionReason ?? r.Notes ?? string.Empty,
+                Note = r.RejectionReason ?? string.Empty,
                 Attachments = string.IsNullOrWhiteSpace(r.DocumentPath) ? [] : [r.DocumentPath]
             }).ToList()
         };
@@ -385,14 +398,7 @@ public class MahasiswaController : BaseDashboardController
             var proposalPath = await SaveReservationFileAsync(proposalDocument, "proposal");
             var signaturePath = await SaveReservationFileAsync(signatureDocument, "ttd");
 
-            var notes = string.Join(" | ", new[]
-            {
-                string.IsNullOrWhiteSpace(borrowerName) ? null : $"Peminjam: {borrowerName}",
-                string.IsNullOrWhiteSpace(activityType) ? null : $"Jenis kegiatan: {activityType}",
-                string.IsNullOrWhiteSpace(proposalPath) ? null : $"Proposal: {proposalPath}",
-                string.IsNullOrWhiteSpace(signaturePath) ? null : $"TTD: {signaturePath}"
-            }.Where(x => !string.IsNullOrWhiteSpace(x)));
-
+            var notes = "";
             var reservation = new Reservation
             {
                 UserId = userId,
@@ -405,7 +411,11 @@ public class MahasiswaController : BaseDashboardController
                 StartTime = parsedStart,
                 EndTime = parsedEnd,
                 NoSurat = letterNumber,
+
                 DocumentPath = letterPath,
+                ProposalPath = proposalPath,
+                SignaturePath = signaturePath,
+
                 Notes = notes,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow

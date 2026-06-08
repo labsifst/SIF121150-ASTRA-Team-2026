@@ -11,6 +11,8 @@ public partial class Approval
 
     public Guid ApproverId { get; set; }
 
+    public string Status { get; set; } = null!;
+
     public string? Notes { get; set; }
 
     public DateTime ActionDate { get; set; }
