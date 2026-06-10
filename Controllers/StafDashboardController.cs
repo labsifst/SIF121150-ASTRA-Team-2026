@@ -1,4 +1,5 @@
 using Astra.Mvc.Controllers;
+using Astra.Mvc.Helpers;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Staff;
 using ASTRA.Models;
@@ -78,7 +79,7 @@ public class StaffAkademikController : BaseDashboardController
                     Status = string.IsNullOrWhiteSpace(r.RejectionReason) ? "Baru" : "Cek ulang",
                     Priority = rankData?.Prioritas ?? BuildPriorityLabel(r),
                     TimeRange = $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
-                    Date = r.CreatedAt.ToString("dd/MM/yy HH:mm")
+                    Date = WibDateTimeHelper.Format(r.CreatedAt)
                 };
             }).ToList(),
             ApprovedAgenda = pending
@@ -89,6 +90,7 @@ public class StaffAkademikController : BaseDashboardController
 
             VerificationHistory = allReservations
                 .Where(r => r.Approvals.Any())
+                .OrderByDescending(r => r.CreatedAt)
                 .Select(r => new VerificationHistoryItemViewModel
                 {
                     Applicant = r.User?.FullName ?? "-",
@@ -99,9 +101,8 @@ public class StaffAkademikController : BaseDashboardController
                     Status = r.Approvals
                         .OrderByDescending(a => a.ActionDate)
                         .FirstOrDefault()?.Status ?? "-",
-                    Date = r.UpdatedAt.ToString("dd/MM/yyyy HH:mm")
+                    Date = WibDateTimeHelper.Format(r.CreatedAt)
                 })
-            .OrderByDescending(x => x.Date)
             .Take(10)
             .ToList()
         };

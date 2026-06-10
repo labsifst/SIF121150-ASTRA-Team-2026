@@ -1,6 +1,11 @@
+.venv/
+
+bianry/
 bin/
 obj/
+.venv/
 .vs/
-*.user
-*.suo
-*.rsuser
+
+__pycache__/
+*.zip
+wwwroot/uploads/

@@ -1,4 +1,5 @@
 using Astra.Mvc.Controllers;
+using Astra.Mvc.Helpers;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Wadek;
 using ASTRA.Services;
@@ -52,6 +53,7 @@ public class Wadek3Controller : BaseDashboardController
 
             ApprovalHistory = allReservations
                 .Where(r => r.Approvals.Any(a => a.Status == "disetujui"))
+                .OrderByDescending(r => r.CreatedAt)
                 .Select(r => new ApprovalHistoryItemViewModel
                 {
                     Applicant = r.User?.FullName ?? "-",
@@ -68,15 +70,8 @@ public class Wadek3Controller : BaseDashboardController
 
                     Status = "Disetujui",
 
-                    Date = r.Approvals
-                        .Where(a => a.Status == "disetujui")
-                        .OrderByDescending(a => a.ActionDate)
-                        .FirstOrDefault()?
-                        .ActionDate
-                        .ToString("dd/MM/yyyy HH:mm")
-                        ?? "-"
+                    Date = WibDateTimeHelper.Format(r.CreatedAt)
                 })
-            .OrderByDescending(x => x.Date)
             .Take(10)
             .ToList()
         };
@@ -196,7 +191,7 @@ public class Wadek3Controller : BaseDashboardController
                     .FirstOrDefault()?.Status ?? "Diajukan"}\"",
                 $"\"{r.Organization ?? r.Prodi ?? "-"}\"",
                 $"\"{(r.Notes ?? "").Replace("\"", "'")}\"",
-                r.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                WibDateTimeHelper.Format(r.CreatedAt)
             );
             csv.AppendLine(row);
         }

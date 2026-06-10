@@ -20,7 +20,7 @@
                 <thead>
                     <tr>
                         <th>Kegiatan</th>
-                        <th>Tanggal</th>
+                        <th>Tanggal Pengajuan</th>
                         <th>Ruang</th>
                         <th>Status</th>
                         <th>Catatan</th>
@@ -77,7 +77,6 @@
             date,
             room,
             status,
-            actor,
             note
         ) {
             fnOpenModal(
@@ -92,7 +91,7 @@
                 '<p><strong>Kegiatan :</strong> '
                 + activity + '</p>' +
 
-                '<p><strong>Tanggal :</strong> '
+                '<p><strong>Tanggal Pengajuan :</strong> '
                 + date + '</p>' +
 
                 '<p><strong>Ruang :</strong> '

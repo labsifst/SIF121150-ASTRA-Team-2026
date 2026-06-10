@@ -1,4 +1,5 @@
 using Astra.Mvc.Controllers;
+using Astra.Mvc.Helpers;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Wadek;
 using ASTRA.Services;
@@ -52,7 +53,7 @@ public class KabagController : BaseDashboardController
                     .FirstOrDefault()?.Status ?? "Diajukan"}\"",
                 $"\"{r.Organization ?? r.Prodi ?? "-"}\"",
                 $"\"{(r.Notes ?? "").Replace("\"", "'")}\"",
-                r.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                WibDateTimeHelper.Format(r.CreatedAt)
             );
             csv.AppendLine(row);
         }

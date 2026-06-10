@@ -1,4 +1,5 @@
 using Astra.Mvc.Controllers;
+using Astra.Mvc.Helpers;
 using System.Globalization;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Mahasiswa;
@@ -316,7 +317,7 @@ public class MahasiswaController : BaseDashboardController
             Items = reservations.Select(r => new HistoryItemViewModel
             {
                 Activity = r.ActivityName,
-                Date = r.ReservationDate.ToString("dd MMM yyyy"),
+                Date = WibDateTimeHelper.Format(r.CreatedAt),
                 Room = r.Room?.RoomName ?? "-",
                 Status =
                     r.Approvals
