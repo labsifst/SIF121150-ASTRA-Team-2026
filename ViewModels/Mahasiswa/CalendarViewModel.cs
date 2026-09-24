@@ -23,6 +23,7 @@ public class RoomAvailabilityItemViewModel
     public string Notes { get; set; } = string.Empty;
     public int Capacity { get; set; }
     public bool IsAvailable { get; set; }
+    public List<string> ImageUrls { get; set; } = new();
 }
 
 public class CalendarDayViewModel

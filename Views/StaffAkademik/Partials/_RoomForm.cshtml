@@ -49,4 +49,23 @@
         <label>Catatan</label>
         <textarea class="input textarea" id="modalNotes" placeholder="Tambahkan catatan kondisi atau informasi lain.">@Model.Notes</textarea>
     </div>
+
+    <div class="form-group">
+        <label>Foto ruangan</label>
+        <div id="existingRoomImages" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            @foreach (var url in Model.ImageUrls)
+            {
+                <div class="room-photo-thumb" data-url="@url" style="position:relative;">
+                    <img src="@url" style="width:80px;height:60px;object-fit:cover;border-radius:8px;" />
+                    <button type="button" class="room-photo-remove" onclick="fnRemoveExistingPhoto(this)"
+                            style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#b23b3b;color:#fff;cursor:pointer;line-height:1;">
+                        ×
+                    </button>
+                </div>
+            }
+        </div>
+        <input type="file" class="input" id="modalRoomImages" accept="image/*" multiple onchange="fnPreviewNewPhotos(this)" />
+        <div id="newRoomImagesPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+        <small class="muted">Bisa pilih beberapa foto sekaligus. Klik × pada foto untuk membatalkannya.</small>
+    </div>
 </div>

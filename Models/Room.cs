@@ -30,6 +30,7 @@ public partial class Room
     public string? Notes { get; set; }
 
     public string? Description { get; set; }
+    public List<string> ImageUrls { get; set; } = new();
 
     public DateTime CreatedAt { get; set; }
 
