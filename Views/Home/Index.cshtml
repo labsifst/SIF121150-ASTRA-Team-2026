@@ -1,63 +1,223 @@
 @model LandingPageViewModel
 @{
-    ViewData["Title"] = "Masuk ke ASTRA";
+    Layout = null;
+    ViewData["Title"] = "Login - ASTRA";
 }
 
-<section class="landing-wrapper">
-    <div class="landing-hero">
-        <div class="landing-badge">@Model.AppName</div>
-        <h1>@Model.AppName - @Model.Title</h1>
-        <p>@Model.Description</p>
-
-        <div class="feature-grid">
-            @foreach (var feature in Model.Features)
-            {
-                <article class="feature-card">
-                    <span class="feature-icon">@feature.Icon</span>
-                    <div>
-                        <h3>@feature.Title</h3>
-                        <p>@feature.Description</p>
-                    </div>
-                </article>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+            body, html {
+                height: 100%;
+                margin: 0;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background-color: #ffffff;
             }
-        </div>
 
-        <div class="landing-stats">
-            @foreach (var stat in Model.Stats)
-            {
-                <div class="mini-stat">
-                    <span>@stat.Title</span>
-                    <strong>@stat.Value</strong>
-                    <small>@stat.Subtitle</small>
+            .login-shell {
+                min-height: 100vh;
+            }
+
+            .bg-orange-gradient {
+                background: linear-gradient(160deg, #ea580c 0%, #c2410c 100%);
+                color: white;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                padding: 3.5rem;
+                min-height: 100vh;
+                position: relative;
+                overflow: hidden;
+            }
+
+                .bg-orange-gradient::after {
+                    content: '';
+                    position: absolute;
+                    width: 420px;
+                    height: 420px;
+                    border-radius: 50%;
+                    border: 1px solid rgba(255,255,255,0.15);
+                    right: -160px;
+                    bottom: -160px;
+                }
+
+            .brand-row {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                position: relative;
+                z-index: 2;
+            }
+
+                .brand-row img {
+                    height: 42px;
+                    width: 42px;
+                    border-radius: 10px;
+                    background: #fff;
+                    padding: 6px;
+                }
+
+                .brand-row h5 {
+                    margin: 0;
+                    font-weight: 700;
+                }
+
+                .brand-row small {
+                    opacity: 0.8;
+                }
+
+            .brand-heading {
+                position: relative;
+                z-index: 2;
+            }
+
+                .brand-heading .eyebrow {
+                    letter-spacing: 0.08em;
+                    font-weight: 700;
+                    opacity: 0.85;
+                    font-size: 0.95rem;
+                    margin-bottom: 0.75rem;
+                }
+
+                .brand-heading h1 {
+                    font-weight: 800;
+                    font-size: 2.5rem;
+                    line-height: 1.25;
+                    max-width: 520px;
+                }
+
+            .login-form-side {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 3rem;
+                min-height: 100vh;
+            }
+
+            .form-wrapper {
+                width: 100%;
+                max-width: 380px;
+                text-align: center;
+            }
+
+            .user-avatar {
+                width: 84px;
+                height: 84px;
+                background-color: #8b7355;
+                color: white;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 2rem;
+                font-weight: 700;
+                margin: 0 auto 1.5rem auto;
+                position: relative;
+            }
+
+                .user-avatar::after {
+                    content: '';
+                    position: absolute;
+                    bottom: 0;
+                    right: 0;
+                    width: 22px;
+                    height: 22px;
+                    background-color: #94a3b8;
+                    border-radius: 50%;
+                    border: 3px solid white;
+                }
+
+            .btn-orange {
+                background-color: #f97316;
+                color: white;
+                font-weight: 600;
+                padding: 0.8rem;
+                border-radius: 0.6rem;
+            }
+
+                .btn-orange:hover {
+                    background-color: #ea580c;
+                    color: white;
+                }
+
+            .form-label-strong {
+                font-weight: 700;
+                color: #1c2434;
+                font-size: 0.9rem;
+                margin-bottom: 0.35rem;
+            }
+
+            .form-control {
+                background-color: #ffffff;
+                border: 1px solid #cbd5e1;
+                padding: 0.75rem 1rem;
+                border-radius: 0.6rem;
+            }
+
+                .form-control:focus {
+                    background-color: #ffffff;
+                    border-color: #f97316;
+                    box-shadow: 0 0 0 0.25rem rgba(249, 115, 22, 0.2);
+                }
+    </style>
+</head>
+<body>
+    <div class="row g-0 login-shell">
+        <!-- Bagian Kiri (Branding) -->
+        <div class="col-md-6 bg-orange-gradient d-none d-md-flex">
+            <div class="brand-row">
+                <img src="~/favicon.ico" alt="Logo FST UIN Sunan Ampel" />
+                <div>
+                    <h5>FST UIN Sunan Ampel</h5>
+                    <small>Surabaya</small>
                 </div>
-            }
-        </div>
-    </div>
-
-    <div class="login-card">
-        <div class="brand-inline">
-            <div class="brand-mark">A</div>
-            <strong>Masuk ke ASTRA</strong>
-        </div>
-        <p>Gunakan NIM / NIP kampus untuk mengakses dashboard.</p>
-
-        <form asp-action="Login" method="post" class="form-stack">
-            @Html.AntiForgeryToken()
-            <div asp-validation-summary="ModelOnly" class="field-error"></div>
-
-            <div class="form-group">
-                <label asp-for="Login.CampusId"></label>
-                <input asp-for="Login.CampusId" class="input" placeholder="Masukkan identitas kampus" />
-                <span asp-validation-for="Login.CampusId" class="field-error"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Login.Password"></label>
-                <input asp-for="Login.Password" class="input" placeholder="Masukkan password" />
-                <span asp-validation-for="Login.Password" class="field-error"></span>
+            <div class="brand-heading">
+                <p class="eyebrow">ASTRA</p>
+                <h1>ASTRA - Allocator of Smart Space &amp; Tech Resource Analysis</h1>
             </div>
 
-            <button class="btn btn-primary" type="submit">Masuk ke dashboard</button>
-        </form>
+            <div></div>
+        </div>
+
+        <!-- Bagian Kanan (Form) -->
+        <div class="col-md-6 login-form-side bg-white">
+            <div class="form-wrapper">
+                <div class="user-avatar">A</div>
+                <h3 class="fw-bold mb-1">Masuk ke ASTRA</h3>
+                <p class="text-muted mb-4">Gunakan NIM / NIP kampus untuk mengakses dashboard.</p>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger text-start py-2 small" role="alert">
+                        @foreach (var error in ViewData.ModelState.SelectMany(kvp => kvp.Value.Errors))
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                }
+
+                <!-- Login action ada di HomeController (bukan OtorisasiController), butuh prefix "Login." dan anti-forgery token -->
+                <form asp-controller="Home" asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3 text-start">
+                        <label for="username" class="form-label text-muted small fw-bold mb-1">NIM / NIP</label>
+                        <input type="text" class="form-control" id="username" name="Login.CampusId" value="@Model.Login.CampusId" placeholder="NIM / NIP kampus anda" required>
+                    </div>
+                    <div class="mb-4 text-start">
+                        <label for="password" class="form-label text-muted small fw-bold mb-1">Password</label>
+                        <input type="password" class="form-control" id="password" name="Login.Password" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="btn btn-orange w-100">Masuk ke dashboard</button>
+                </form>
+            </div>
+        </div>
     </div>
-</section>
+</body>
+</html>

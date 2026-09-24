@@ -117,6 +117,8 @@
         });
 
         function fnAdd() {
+        selectedNewFiles = [];
+        $('#newRoomImagesPreview').empty();
         fnLoadPartial(
         '@Url.Action("GetRoomFormAdd", "StaffAkademik")',
         'Tambah Ruangan Baru',
@@ -126,14 +128,12 @@
         }
 
         function fnSaveAdd() {
-        fnPost(
-        '@Url.Action("SaveRoomAdd", "StaffAkademik")',
-        fnGetRoomFormData(),
-        function() { location.reload(); }
-        );
+        fnSubmitRoomForm('@Url.Action("SaveRoomAdd", "StaffAkademik")');
         }
 
         function fnEdit(id) {
+        selectedNewFiles = [];
+        $('#newRoomImagesPreview').empty();
         fnLoadPartial(
         '@Url.Action("GetRoomFormEdit", "StaffAkademik")' + '?id=' + id,
         'Edit Ruangan',
@@ -143,27 +143,94 @@
         }
 
         function fnSaveEdit() {
-        var data = fnGetRoomFormData();
-        data.id = $('#modalRoomId').val();
-
-        fnPost(
-        '@Url.Action("SaveRoomEdit", "StaffAkademik")',
-        data,
-        function() { location.reload(); }
-        );
+        fnSubmitRoomForm('@Url.Action("SaveRoomEdit", "StaffAkademik")');
         }
 
-        function fnGetRoomFormData() {
-        return {
-        roomName: $('#modalRoomName').val(),
-        location: $('#modalLocation').val(),
-        facilities: $('#modalFacilities').val(),
-        capacity: $('#modalCapacity').val(),
-        status: $('#modalStatus').val(),
-        description: $('#modalDescription').val(),
-        notes: $('#modalNotes').val()
-        };
+        function fnRemoveExistingPhoto(btn) {
+            $(btn).closest('.room-photo-thumb').remove();
         }
+
+        function fnSubmitRoomForm(url) {
+        var fd = new FormData();
+        fd.append('id', $('#modalRoomId').val());
+        fd.append('roomName', $('#modalRoomName').val());
+        fd.append('location', $('#modalLocation').val());
+        fd.append('facilities', $('#modalFacilities').val());
+        fd.append('capacity', $('#modalCapacity').val());
+        fd.append('status', $('#modalStatus').val());
+        fd.append('description', $('#modalDescription').val());
+        fd.append('notes', $('#modalNotes').val());
+
+        // Foto lama yang masih dipertahankan (tidak di-klik hapus)
+        var keptUrls = [];
+        $('#existingRoomImages .room-photo-thumb').each(function () {
+            keptUrls.push($(this).data('url'));
+        });
+        fd.append('keepImageUrls', keptUrls.join(','));
+
+        // Foto baru
+        selectedNewFiles.forEach(function (file) {
+            fd.append('roomImages', file);
+        });
+
+        $.ajax({
+        type: 'POST',
+        url: url,
+        data: fd,
+        processData: false,
+        contentType: false,
+        success: function (res) {
+        if (res.success) {
+        fnToast(res.message, 'success');
+        setTimeout(function () { location.reload(); }, 700);
+        } else {
+        fnToast(res.message || 'Gagal menyimpan ruangan.', 'error');
+        }
+        },
+        error: function () {
+        fnToast('Terjadi kesalahan saat menyimpan ruangan.', 'error');
+        }
+        });
+        }
+
+                var selectedNewFiles = [];
+
+        function fnPreviewNewPhotos(input) {
+            selectedNewFiles = Array.from(input.files || []);
+            fnRenderNewPhotoPreview();
+        }
+
+        function fnRenderNewPhotoPreview() {
+            var $preview = $('#newRoomImagesPreview');
+            $preview.empty();
+
+            selectedNewFiles.forEach(function (file, idx) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    var $thumb = $(
+                        '<div class="room-photo-thumb" style="position:relative;">' +
+                            '<img src="' + e.target.result + '" style="width:80px;height:60px;object-fit:cover;border-radius:8px;" />' +
+                            '<button type="button" class="room-photo-remove" data-idx="' + idx + '" ' +
+                            'style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#b23b3b;color:#fff;cursor:pointer;line-height:1;">×</button>' +
+                        '</div>'
+                    );
+                    $preview.append($thumb);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        $(document).on('click', '#newRoomImagesPreview .room-photo-remove', function () {
+            var idx = parseInt($(this).data('idx'), 10);
+            selectedNewFiles.splice(idx, 1);
+
+            // Susun ulang FileList input file supaya file yang dihapus tidak ikut terkirim
+            var dataTransfer = new DataTransfer();
+            selectedNewFiles.forEach(function (file) { dataTransfer.items.add(file); });
+            document.getElementById('modalRoomImages').files = dataTransfer.files;
+
+            fnRenderNewPhotoPreview();
+        });
 
         var pendingRoomStatus = null;
 

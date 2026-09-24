@@ -2,12 +2,13 @@
 @{
     ViewData["Title"] = "Dashboard Mahasiswa";
     ViewData["PageSubtitle"] = "Pilih ruang, lihat ketersediaan, dan lanjutkan ke pengajuan peminjaman.";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
 }
 
 <section class="stack-lg">
     <div class="hero-banner">
         <div>
-            <h2>@Model.HeroTitle</h2>
+            <h2>Selamat Datang, @ViewData["CurrentUserName"]!</h2>
             <p>@Model.HeroSubtitle</p>
         </div>
         <div class="hero-actions">
@@ -24,19 +25,53 @@
                 <h3>Daftar ruang</h3>
                 <p>Pilih salah satu ruang untuk melihat detail, kapasitas, fasilitas, serta kalender ketersediaan.</p>
             </div>
+            <a asp-action="Recommendation" class="text-link">Lihat rekomendasi &rarr;</a>
         </div>
 
         <div class="room-item-grid">
             @foreach (var room in Model.Rooms)
             {
-                <button type="button" class="room-item-card" onclick="fnOpenRoomDetail('@room.Id')">
-                    <div>
-                        <h4>@room.Name</h4>
-                        <p>@room.Location</p>
+                var thumb = room.ImageUrls.FirstOrDefault();
+                var pills = room.Facilities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                <div class="room-photo-card" onclick="fnOpenRoomDetail('@room.Id')">
+                    <div class="room-photo-media">
+                        @if (!string.IsNullOrWhiteSpace(thumb))
+                        {
+                            <img src="@thumb" alt="Foto @room.Name" />
+                        }
+                        else
+                        {
+                            <div class="no-photo"><i class="bi bi-building"></i></div>
+                        }
+
+                        <span class="room-badge-status @(room.IsAvailable ? "" : "busy")">
+                            <span class="dot"></span> @(room.IsAvailable ? "Tersedia" : "Terpakai")
+                        </span>
+                        <span class="room-badge-location">@room.Location</span>
+                        <span class="room-badge-capacity"><i class="bi bi-people-fill"></i> @room.Capacity orang</span>
                     </div>
-                    <span class="badge success">@room.Capacity orang</span>
-                    <small>@room.Facilities</small>
-                </button>
+
+                    <div class="room-photo-body">
+                        <h4>@room.Name</h4>
+                        <div class="room-pill-row">
+                            @foreach (var pill in pills.Take(3))
+                            {
+                                <span class="room-pill">@pill</span>
+                            }
+                        </div>
+
+                        <div class="room-photo-footer">
+                            <div class="room-slot-info">
+                                <span>Status</span>
+                                <strong>@(room.IsAvailable ? "Bisa diajukan" : "Cek kalender dulu")</strong>
+                            </div>
+                            <a class="btn btn-primary" onclick="event.stopPropagation();" asp-action="Submission" asp-route-roomId="@room.Id">
+                                <i class="bi bi-plus-circle"></i> Pilih &amp; Ajukan Ruang Ini
+                            </a>
+                        </div>
+                    </div>
+                </div>
             }
         </div>
     </section>
@@ -87,8 +122,30 @@
                 });
         }
 
-        function fnRenderRoomDetail(room, calendar, days) {
+                function fnRenderRoomDetail(room, calendar, days) {
             selectedAvailableSlot = null;
+
+            var photoHtml = '';
+            if (room.imageUrls && room.imageUrls.length > 0) {
+                var slides = room.imageUrls.map(function (url, idx) {
+                    return '<img src="' + url + '" class="room-photo-slide" style="display:' + (idx === 0 ? 'block' : 'none') + ';width:100%;height:220px;object-fit:cover;border-radius:14px;" data-index="' + idx + '" />';
+                }).join('');
+
+                var dots = room.imageUrls.length > 1
+                    ? room.imageUrls.map(function (_, idx) {
+                        return '<span class="room-photo-dot" style="width:8px;height:8px;border-radius:50%;background:' + (idx === 0 ? '#ea580c' : '#e5e7eb') + ';display:inline-block;margin:0 3px;"></span>';
+                    }).join('')
+                    : '';
+
+                var arrows = room.imageUrls.length > 1
+                    ? '<button type="button" onclick="fnSlideRoomPhoto(-1)" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,0.45);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">‹</button>' +
+                      '<button type="button" onclick="fnSlideRoomPhoto(1)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,0.45);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">›</button>'
+                    : '';
+
+                photoHtml =
+                    '<div style="position:relative;margin-bottom:14px;">' + slides + arrows + '</div>' +
+                    '<div style="text-align:center;margin-bottom:14px;">' + dots + '</div>';
+            }
 
             var weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
                 .map(function (day) { return '<span>' + day + '</span>'; })
@@ -118,6 +175,7 @@
             }).join('');
 
             var html =
+                photoHtml +
                 '<div class="details-card">' +
                     '<p><strong>Nama ruangan:</strong> ' + fnEscapeHtml(room.name) + '</p>' +
                     '<p><strong>Kapasitas:</strong> ' + fnEscapeHtml(room.capacity) + ' orang</p>' +
@@ -140,6 +198,21 @@
 
             $('#astraModalBody').html(html);
             fnUpdateRoomFooter(room.id);
+        }
+
+                function fnSlideRoomPhoto(direction) {
+            var $slides = $('.room-photo-slide');
+            var $dots = $('.room-photo-dot');
+            if ($slides.length === 0) return;
+
+            var currentIndex = $slides.filter(function () { return $(this).css('display') !== 'none'; }).data('index');
+            var nextIndex = (currentIndex + direction + $slides.length) % $slides.length;
+
+            $slides.hide();
+            $slides.filter('[data-index="' + nextIndex + '"]').show();
+
+            $dots.css('background', '#e5e7eb');
+            $dots.eq(nextIndex).css('background', '#ea580c');
         }
 
         function fnMoveRoomCalendar(offset) {

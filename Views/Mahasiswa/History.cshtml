@@ -10,13 +10,24 @@
     <section class="panel">
         <div class="panel-header">
             <div>
-                <h3>Daftar pengajuan</h3>
+                <h3>ASTRA Student Booking History</h3>
                 <p>Semua aktivitas peminjaman milik pengguna.</p>
             </div>
         </div>
 
+        <div class="history-toolbar">
+            <input class="input" id="historySearch" placeholder="Cari kegiatan atau ruang..." onkeyup="fnFilterHistory()" />
+            <select class="input" id="historyStatusFilter" style="max-width:200px;" onchange="fnFilterHistory()">
+                <option value="">Semua status</option>
+                <option value="Disetujui">Disetujui</option>
+                <option value="Diproses">Diproses</option>
+                <option value="Butuh revisi">Butuh revisi</option>
+                <option value="Ditolak">Ditolak</option>
+            </select>
+        </div>
+
         <div class="table-responsive">
-            <table class="app-table">
+            <table class="app-table" id="historyTable">
                 <thead>
                     <tr>
                         <th>Kegiatan</th>
@@ -29,7 +40,10 @@
                 <tbody>
                     @foreach (var item in Model.Items)
                     {
-                        <tr style="cursor:pointer;" onclick="fnDetailHistory(
+                        <tr style="cursor:pointer;"
+                            data-search="@($"{item.Activity} {item.Room}".ToLower())"
+                            data-status="@item.Status"
+                            onclick="fnDetailHistory(
                             '@item.Activity',
                             '@item.Date',
                             '@item.Room',
@@ -50,11 +64,11 @@
                                     ? "Tidak ada catatan"
                                     : item.Note)
                             </td>
-
                         </tr>
                     }
                 </tbody>
             </table>
+            <p class="muted" id="historyEmptyState" style="display:none;">Tidak ada pengajuan yang cocok dengan pencarian.</p>
         </div>
     </section>
 </section>
@@ -72,37 +86,37 @@
 
 @section Scripts {
     <script>
-        function fnDetailHistory(
-            activity,
-            date,
-            room,
-            status,
-            note
-        ) {
+        function fnFilterHistory() {
+            var keyword = ($('#historySearch').val() || '').toLowerCase();
+            var status = $('#historyStatusFilter').val() || '';
+            var visibleCount = 0;
+
+            $('#historyTable tbody tr').each(function () {
+                var $row = $(this);
+                var matchesKeyword = (($row.data('search') || '').toString().indexOf(keyword) !== -1);
+                var matchesStatus = !status || $row.data('status') === status;
+                var visible = matchesKeyword && matchesStatus;
+
+                $row.toggle(visible);
+                if (visible) visibleCount++;
+            });
+
+            $('#historyEmptyState').toggle(visibleCount === 0);
+        }
+
+        function fnDetailHistory(activity, date, room, status, note) {
             fnOpenModal(
                 'Detail Pengajuan',
                 '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
             );
 
             $('#astraModalBody').html(
-
                 '<div class="details-card">' +
-
-                '<p><strong>Kegiatan :</strong> '
-                + activity + '</p>' +
-
-                '<p><strong>Tanggal Pengajuan :</strong> '
-                + date + '</p>' +
-
-                '<p><strong>Ruang :</strong> '
-                + room + '</p>' +
-
-                '<p><strong>Status :</strong> '
-                + status + '</p>' +
-
-                '<p><strong>Catatan :</strong> '
-                + note + '</p>' +
-
+                '<p><strong>Kegiatan :</strong> ' + activity + '</p>' +
+                '<p><strong>Tanggal Pengajuan :</strong> ' + date + '</p>' +
+                '<p><strong>Ruang :</strong> ' + room + '</p>' +
+                '<p><strong>Status :</strong> ' + status + '</p>' +
+                '<p><strong>Catatan :</strong> ' + note + '</p>' +
                 '</div>'
             );
         }

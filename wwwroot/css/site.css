@@ -1659,26 +1659,6 @@ button:disabled,
     min-width: 0;
 }
 
-.sidebar,
-.sidebar * {
-    color: #fff !important;
-}
-
-    .sidebar .nav-item {
-        color: #fff !important;
-    }
-
-        .sidebar .nav-item span,
-        .sidebar .sidebar-brand span,
-        .sidebar .help-card p {
-            color: rgba(255,255,255,0.9) !important;
-        }
-
-        .sidebar .nav-item.active,
-        .sidebar .nav-item:hover {
-            background: rgba(255,255,255,0.2);
-        }
-
 /* Scroll internal untuk daftar item ruang supaya halaman tidak terlalu panjang */
 .room-item-grid {
     max-height: 540px;
@@ -2064,3 +2044,571 @@ body {
         min-width: 32px;
     }
 }
+
+
+/* =========================================================
+   ASTRA REDESIGN — tambahan mengikuti referensi Stitch
+   ========================================================= */
+
+/* Modal global (dipakai fnOpenModal/fnCloseModal) */
+.astra-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 2000;
+    display: none;
+}
+
+.astra-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 18px;
+    width: min(560px, 92vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    z-index: 2001;
+    box-shadow: var(--shadow);
+    display: none;
+}
+
+.astra-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+    .astra-modal-header h4 {
+        margin: 0;
+        font-size: 1.05rem;
+    }
+
+.astra-modal-close {
+    border: none;
+    background: none;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    color: #64748b;
+}
+
+.astra-modal-body {
+    padding: 20px 22px;
+}
+
+.astra-modal-footer {
+    padding: 16px 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Toast global (dipakai fnToast) */
+.astra-toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 3000;
+    display: grid;
+    gap: 10px;
+}
+
+.astra-toast {
+    background: #1c2434;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: 0.25s ease;
+    box-shadow: var(--shadow);
+    max-width: 320px;
+}
+
+    .astra-toast.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+.astra-toast-success {
+    background: #1d7a46;
+}
+
+.astra-toast-error {
+    background: #b23b3b;
+}
+
+.astra-toast-info {
+    background: #2969b0;
+}
+
+/* Sidebar (dipakai Partials/_Sidebar.cshtml versi baru) */
+.sidebar {
+    width: 260px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: #ffffff;
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin-bottom: 1.75rem;
+}
+
+    .sidebar-logo img {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        object-fit: cover;
+    }
+
+    .sidebar-logo h6 {
+        margin: 0;
+        font-weight: 700;
+        font-size: .95rem;
+        line-height: 1.2;
+        color: var(--text);
+    }
+
+    .sidebar-logo small {
+        color: var(--muted);
+        font-size: .7rem;
+    }
+
+.nav-link-custom {
+    color: #64748b;
+    padding: .75rem 1rem;
+    border-radius: .65rem;
+    margin-bottom: .2rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+    .nav-link-custom:hover {
+        background: var(--orange-soft);
+        color: var(--orange);
+    }
+
+    .nav-link-custom.active {
+        background: var(--orange-soft);
+        color: var(--orange);
+        font-weight: 600;
+    }
+
+    .nav-link-custom.logout {
+        color: #c0392b;
+        margin-top: 1.5rem;
+    }
+
+.sidebar-help {
+    background: #f1f5f9;
+    border-radius: .85rem;
+    padding: 1rem;
+    margin-top: auto;
+}
+
+    .sidebar-help h6 {
+        font-size: .82rem;
+        font-weight: 700;
+        margin-bottom: .6rem;
+    }
+
+    .sidebar-help .item {
+        font-size: .72rem;
+        color: var(--muted);
+        margin-bottom: .5rem;
+        display: flex;
+        align-items: flex-start;
+        gap: .4rem;
+    }
+
+        .sidebar-help .item strong {
+            display: block;
+            color: var(--text);
+            font-weight: 600;
+        }
+
+/* Topbar */
+.main-content {
+    margin-left: 260px;
+    padding: 2rem;
+    width: calc(100% - 260px);
+    min-height: 100vh;
+}
+
+.top-navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--orange), #facc15);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.topbar-user {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    text-align: right;
+}
+
+    .topbar-user .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #64748b;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+    }
+
+.btn-keluar-top {
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    padding: .5rem 1.1rem;
+    font-weight: 600;
+    font-size: .85rem;
+    color: #334155;
+    background: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+    .btn-keluar-top:hover {
+        border-color: var(--orange);
+        color: var(--orange);
+    }
+
+/* Banner icon di dalam room card (dashboard & rekomendasi) */
+.room-icon-banner {
+    height: 64px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0f766e, #134e4a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.6rem;
+}
+
+/* Stepper form pengajuan */
+.step-tracker {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+}
+
+    .step-tracker .step {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: .85rem;
+        white-space: nowrap;
+    }
+
+        .step-tracker .step .num {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e5e7eb;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .8rem;
+        }
+
+        .step-tracker .step.active {
+            color: var(--orange);
+        }
+
+            .step-tracker .step.active .num {
+                background: var(--orange);
+                color: #fff;
+            }
+
+    .step-tracker .line {
+        flex: 1;
+        min-width: 24px;
+        height: 2px;
+        background: #e5e7eb;
+    }
+
+/* Toolbar pencarian riwayat */
+.history-toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+    .history-toolbar .input {
+        max-width: 280px;
+    }
+
+/* Indikator ketersediaan ruang (halaman Ruangan Tersedia) */
+.circle-status {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    border: 7px solid #3db36e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+    .circle-status.busy {
+        border-color: #e2762e;
+    }
+
+    .circle-status span {
+        font-weight: 700;
+        font-size: .72rem;
+        text-align: center;
+        line-height: 1.15;
+        color: var(--text);
+    }
+
+.room-item-card-availability {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Halaman verifikasi OCR staff: dua kolom seperti referensi */
+.verification-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .verification-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.doc-preview-list {
+    display: grid;
+    gap: 10px;
+}
+
+.doc-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #fff;
+}
+
+    .doc-preview-item i {
+        font-size: 1.4rem;
+        color: var(--orange);
+    }
+
+    .doc-preview-item img {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+    }
+
+/* ==== Redesain kartu ruang (mengikuti referensi katalog) ==== */
+.room-photo-card {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15,23,42,.06);
+    border: 1px solid var(--border);
+    transition: box-shadow .2s ease, transform .2s ease;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .room-photo-card:hover {
+        box-shadow: 0 8px 24px rgba(15,23,42,.1);
+        transform: translateY(-2px);
+    }
+
+.room-photo-media {
+    position: relative;
+    height: 180px;
+    width: 100%;
+    background: linear-gradient(135deg, #0f766e, #134e4a);
+    overflow: hidden;
+}
+
+    .room-photo-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .room-photo-media .no-photo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #fff;
+        font-size: 2rem;
+    }
+
+.room-badge-status {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(29,122,70,.92);
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+    .room-badge-status.busy {
+        background: rgba(178,59,59,.92);
+    }
+
+    .room-badge-status .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fff;
+    }
+
+.room-badge-location {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255,255,255,.92);
+    color: var(--text);
+    font-size: .7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+}
+
+.room-badge-capacity {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0,0,0,.45);
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+.room-photo-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
+    .room-photo-body h4 {
+        margin: 0;
+        font-size: 1rem;
+        color: var(--text);
+    }
+
+    .room-photo-body p {
+        margin: 0;
+        font-size: .8rem;
+        color: var(--muted);
+        line-height: 1.4;
+    }
+
+.room-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .68rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+.room-photo-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.room-slot-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .75rem;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+    .room-slot-info strong {
+        color: var(--green-text);
+    }

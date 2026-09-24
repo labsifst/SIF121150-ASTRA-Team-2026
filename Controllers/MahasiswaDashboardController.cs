@@ -282,7 +282,8 @@ public class MahasiswaController : BaseDashboardController
                 capacity = room.CapacityDefault,
                 facilities = BuildFacilities(room),
                 location = room.Location ?? room.Building ?? "-",
-                notes = room.Notes ?? "-"
+                notes = room.Notes ?? "-",
+                imageUrls = room.ImageUrls
             },
             days
         });
@@ -340,20 +341,20 @@ public class MahasiswaController : BaseDashboardController
 
     [HttpPost]
     public async Task<IActionResult> SubmitReservation(
-        Guid roomId,
-        string? borrowerName,
-        string? borrowerIdentifier,
-        string? activityType,
-        IFormFile? letterDocument,
-        IFormFile? proposalDocument,
-        IFormFile? signatureDocument,
-        string activityName,
-        string? organization,
-        string? letterNumber,
-        string date,
-        string startTime,
-        string endTime,
-        int participantCount)
+    List<Guid> roomIds,
+    string? borrowerName,
+    string? borrowerIdentifier,
+    string? activityType,
+    IFormFile? letterDocument,
+    IFormFile? proposalDocument,
+    IFormFile? signatureDocument,
+    string activityName,
+    string? organization,
+    string? letterNumber,
+    string date,
+    string startTime,
+    string endTime,
+    int participantCount)
     {
         try
         {
@@ -363,8 +364,9 @@ public class MahasiswaController : BaseDashboardController
                 return Json(new { success = false, message = "Sesi pengguna tidak valid. Silakan login ulang." });
             }
 
-            if (roomId == Guid.Empty)
-                return Json(new { success = false, message = "Ruangan wajib dipilih." });
+            roomIds = (roomIds ?? new List<Guid>()).Distinct().Where(id => id != Guid.Empty).ToList();
+            if (roomIds.Count == 0)
+                return Json(new { success = false, message = "Pilih minimal satu ruangan." });
 
             if (string.IsNullOrWhiteSpace(activityName))
                 return Json(new { success = false, message = "Nama kegiatan wajib diisi." });
@@ -381,17 +383,24 @@ public class MahasiswaController : BaseDashboardController
             if (parsedEnd <= parsedStart)
                 return Json(new { success = false, message = "Waktu selesai harus lebih besar dari waktu mulai." });
 
-            var room = await _roomSvc.GetByIdAsync(roomId);
-            if (room is null)
-                return Json(new { success = false, message = "Ruangan tidak ditemukan." });
+            var rooms = new List<Room>();
+            foreach (var id in roomIds)
+            {
+                var r = await _roomSvc.GetByIdAsync(id);
+                if (r is null)
+                    return Json(new { success = false, message = "Salah satu ruangan yang dipilih tidak ditemukan." });
+                rooms.Add(r);
+            }
 
             var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(parsedDate, parsedStart, parsedEnd);
-            if (busyRoomIds.Contains(roomId))
+            var busyRooms = rooms.Where(r => busyRoomIds.Contains(r.Id)).ToList();
+            if (busyRooms.Count > 0)
             {
+                var names = string.Join(", ", busyRooms.Select(r => r.RoomName));
                 return Json(new
                 {
                     success = false,
-                    message = $"Ruang {room.RoomName} sedang dipinjam pada slot tersebut. Silakan pilih tanggal lain."
+                    message = $"Ruang berikut sedang dipinjam pada slot tersebut: {names}. Silakan ubah pilihan atau tanggal."
                 });
             }
 
@@ -399,35 +408,38 @@ public class MahasiswaController : BaseDashboardController
             var proposalPath = await SaveReservationFileAsync(proposalDocument, "proposal");
             var signaturePath = await SaveReservationFileAsync(signatureDocument, "ttd");
 
-            var notes = "";
-            var reservation = new Reservation
+            foreach (var room in rooms)
             {
-                UserId = userId,
-                RoomId = roomId,
-                Nim = borrowerIdentifier,
-                Organization = organization,
-                ActivityName = activityName,
-                ParticipantCount = participantCount,
-                ReservationDate = parsedDate,
-                StartTime = parsedStart,
-                EndTime = parsedEnd,
-                NoSurat = letterNumber,
+                var reservation = new Reservation
+                {
+                    UserId = userId,
+                    RoomId = room.Id,
+                    Nim = borrowerIdentifier,
+                    Organization = organization,
+                    ActivityName = activityName,
+                    ParticipantCount = participantCount,
+                    ReservationDate = parsedDate,
+                    StartTime = parsedStart,
+                    EndTime = parsedEnd,
+                    NoSurat = letterNumber,
 
-                DocumentPath = letterPath,
-                ProposalPath = proposalPath,
-                SignaturePath = signaturePath,
+                    DocumentPath = letterPath,
+                    ProposalPath = proposalPath,
+                    SignaturePath = signaturePath,
 
-                Notes = notes,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
+                    Notes = "",
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
 
-            await _reservationSvc.SubmitAsync(reservation);
+                await _reservationSvc.SubmitAsync(reservation);
+            }
 
+            var roomNames = string.Join(", ", rooms.Select(r => r.RoomName));
             return Json(new
             {
                 success = true,
-                message = $"Pengajuan untuk ruang {room.RoomName} berhasil dikirim."
+                message = $"Pengajuan untuk {rooms.Count} ruang ({roomNames}) berhasil dikirim."
             });
         }
         catch (Exception ex)
@@ -542,7 +554,8 @@ public class MahasiswaController : BaseDashboardController
         Facilities = BuildFacilities(room),
         Notes = room.Notes ?? "-",
         Capacity = room.CapacityDefault,
-        IsAvailable = room.IsActive
+        IsAvailable = room.IsActive,
+        ImageUrls = room.ImageUrls
     };
 
     private static string BuildFacilities(Room room)

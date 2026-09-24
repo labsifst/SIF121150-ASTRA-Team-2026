@@ -41,6 +41,7 @@ public class RoomService
         room.Description = updated.Description;
         room.Notes = updated.Notes;
         room.RequiresLabPermit = updated.RequiresLabPermit;
+        room.ImageUrls = updated.ImageUrls;
         room.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();

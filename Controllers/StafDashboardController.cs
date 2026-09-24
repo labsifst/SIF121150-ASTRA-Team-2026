@@ -235,25 +235,28 @@ public class StaffAkademikController : BaseDashboardController
             Capacity = room.CapacityDefault,
             Status = room.IsActive ? "Layak" : "Tidak Layak",
             Description = ExtractShortDescription(room.Description),
-            Notes = room.Notes ?? string.Empty
+            Notes = room.Notes ?? string.Empty,
+            ImageUrls = room.ImageUrls
         });
     }
 
     [HttpPost]
     public async Task<IActionResult> SaveRoomAdd(
-        string roomName,
-        string? location,
-        string? facilities,
-        int capacity,
-        string? status,
-        string? description,
-        string? notes)
+    string roomName,
+    string? location,
+    string? facilities,
+    int capacity,
+    string? status,
+    string? description,
+    string? notes,
+    List<IFormFile>? roomImages)
     {
         if (string.IsNullOrWhiteSpace(roomName))
         {
             return Json(new { success = false, message = "Nama ruangan wajib diisi." });
         }
 
+        var imageUrls = await SaveRoomImagesAsync(roomImages);
         var safeCapacity = Math.Max(capacity, 0);
         await _roomSvc.CreateAsync(new Room
         {
@@ -265,7 +268,8 @@ public class StaffAkademikController : BaseDashboardController
             Description = BuildRoomDescription(facilities, description),
             Notes = notes,
             RequiresLabPermit = false,
-            IsActive = IsRoomActive(status)
+            IsActive = IsRoomActive(status),
+            ImageUrls = imageUrls
         });
 
         return Json(new { success = true, message = "Ruangan berhasil ditambahkan." });
@@ -273,19 +277,29 @@ public class StaffAkademikController : BaseDashboardController
 
     [HttpPost]
     public async Task<IActionResult> SaveRoomEdit(
-        Guid id,
-        string roomName,
-        string? location,
-        string? facilities,
-        int capacity,
-        string? status,
-        string? description,
-        string? notes)
+    Guid id,
+    string roomName,
+    string? location,
+    string? facilities,
+    int capacity,
+    string? status,
+    string? description,
+    string? notes,
+    List<IFormFile>? roomImages,
+    string? keepImageUrls)
     {
         if (string.IsNullOrWhiteSpace(roomName))
         {
             return Json(new { success = false, message = "Nama ruangan wajib diisi." });
         }
+
+        // Foto lama yang tidak dihapus user di form (dikirim JS, dipisah koma)
+        var keptUrls = string.IsNullOrWhiteSpace(keepImageUrls)
+            ? new List<string>()
+            : keepImageUrls.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+        var newUrls = await SaveRoomImagesAsync(roomImages);
+        var finalUrls = keptUrls.Concat(newUrls).ToList();
 
         var safeCapacity = Math.Max(capacity, 0);
         var updated = await _roomSvc.UpdateAsync(id, new Room
@@ -297,13 +311,39 @@ public class StaffAkademikController : BaseDashboardController
             CapacityMax = safeCapacity,
             Description = BuildRoomDescription(facilities, description),
             Notes = notes,
-            RequiresLabPermit = false
+            RequiresLabPermit = false,
+            ImageUrls = finalUrls
         });
 
         if (updated is null) return Json(new { success = false, message = "Ruangan tidak ditemukan." });
 
         await _roomSvc.SetActiveAsync(id, IsRoomActive(status));
         return Json(new { success = true, message = "Ruangan berhasil diperbarui." });
+    }
+
+    private async Task<List<string>> SaveRoomImagesAsync(List<IFormFile>? files)
+    {
+        var result = new List<string>();
+        if (files is null || files.Count == 0) return result;
+
+        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "rooms");
+        Directory.CreateDirectory(uploadsFolder);
+
+        foreach (var file in files)
+        {
+            if (file is null || file.Length == 0) continue;
+
+            var extension = Path.GetExtension(file.FileName);
+            var safeFileName = $"room_{Guid.NewGuid():N}{extension}";
+            var fullPath = Path.Combine(uploadsFolder, safeFileName);
+
+            await using var stream = new FileStream(fullPath, FileMode.Create);
+            await file.CopyToAsync(stream);
+
+            result.Add($"/uploads/rooms/{safeFileName}");
+        }
+
+        return result;
     }
 
     [HttpPost]

@@ -18,6 +18,7 @@ public class RoomInventoryItemViewModel
     public string Features { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string Notes { get; set; } = string.Empty;
+    public List<string> ImageUrls { get; set; } = new();
 }
 
 public class RoomFormViewModel
@@ -30,4 +31,5 @@ public class RoomFormViewModel
     public string Status { get; set; } = "Layak";
     public string Description { get; set; } = string.Empty;
     public string Notes { get; set; } = string.Empty;
+    public List<string> ImageUrls { get; set; } = new();
 }

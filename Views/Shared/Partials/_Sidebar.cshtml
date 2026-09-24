@@ -1,19 +1,58 @@
-@model IEnumerable<Astra.Mvc.ViewModels.Common.SidebarItemViewModel>
+@model IEnumerable<SidebarItemViewModel>
+@{
+    var items = Model ?? Enumerable.Empty<SidebarItemViewModel>();
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
 
-<div class="sidebar-brand">
-    <div class="brand-mark">A</div>
-    <div>
-        <strong>ASTRA</strong>
-        <span>Allocator of Smart Space</span>
+<aside class="sidebar">
+    <div class="d-flex align-items-center mb-4 text-white">
+        <img src="~/favicon.ico" alt="Logo" height="36" class="me-2 bg-white rounded p-1 shadow-sm">
+        <div>
+            <h6 class="mb-0 fw-bold fs-6" style="line-height: 1.2;">FST UIN</h6>
+            <small style="font-size: 0.7rem; opacity: 0.8;">Sunan Ampel Surabaya</small>
+        </div>
     </div>
-</div>
 
-<nav class="sidebar-nav">
-    @foreach (var item in Model)
+    <nav class="nav flex-column mt-2">
+        @foreach (var item in items)
+        {
+            <a class="nav-link-custom @(item.IsActive ? "active" : "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                <i class="bi @IconFor(item.Action) fs-5"></i> @item.Label
+            </a>
+        }
+    </nav>
+
+    <div class="mt-auto">
+        <!-- Bantuan Box -->
+        <div class="help-box mb-3">
+            <h6 class="fw-bold" style="font-size: 0.85rem;">Butuh bantuan?</h6>
+            <div class="mb-2" style="font-size: 0.75rem; opacity: 0.9;"><i class="bi bi-whatsapp"></i> WhatsApp<br><span class="fw-bold">0812-3456-7890</span></div>
+            <div style="font-size: 0.75rem; opacity: 0.9;"><i class="bi bi-envelope"></i> Email<br><span class="fw-bold">admin.astra@uinsby.ac.id</span></div>
+        </div>
+
+        <!-- Logout: wajib ada AntiForgeryToken karena HomeController.Logout pakai [ValidateAntiForgeryToken] -->
+        <form asp-controller="Home" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="nav-link-custom logout w-100 text-start" style="cursor: pointer;">
+                <i class="bi bi-box-arrow-left fs-5"></i> Keluar
+            </button>
+        </form>
+    </div>
+</aside>
+
+@functions {
+    string IconFor(string action) => action switch
     {
-        <a asp-controller="@item.Controller" asp-action="@item.Action" class="nav-item @(item.IsActive ? "active" : "")">
-            <span class="nav-icon">@item.Icon</span>
-            <span>@item.Label</span>
-        </a>
-    }
-</nav>
+        "Index" => "bi-house-door",
+        "Calendar" => "bi-calendar3",
+        "Recommendation" => "bi-star",
+        "Submission" => "bi-file-earmark-text",
+        "History" => "bi-clock-history",
+        "Profile" => "bi-person",
+        "Verification" => "bi-clipboard-check",
+        "Rooms" => "bi-door-open",
+        "Approval" => "bi-check2-square",
+        "Reports" => "bi-bar-chart",
+        _ => "bi-dot"
+    };
+}

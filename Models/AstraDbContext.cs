@@ -198,6 +198,9 @@ public partial class AstraDbContext : DbContext
                 .HasColumnName("created_at");
             entity.Property(e => e.Description).HasColumnName("description");
             entity.Property(e => e.Floor).HasColumnName("floor");
+            entity.Property(e => e.ImageUrls)
+                .HasColumnType("text[]")
+                .HasColumnName("image_urls");
             entity.Property(e => e.IsActive)
                 .HasDefaultValue(true)
                 .HasColumnName("is_active");

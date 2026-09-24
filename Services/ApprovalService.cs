@@ -188,6 +188,7 @@ public class ApprovalService
             Id = Guid.NewGuid(),
             ReservationId = reservationId,
             ApproverId = approverId,
+            Status = "ditolak",
             Notes = reason,
             ActionDate = DateTime.UtcNow
         });
