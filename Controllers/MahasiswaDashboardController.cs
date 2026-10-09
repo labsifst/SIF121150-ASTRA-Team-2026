@@ -191,7 +191,7 @@ public class MahasiswaController : BaseDashboardController
         var vm = new SubmissionViewModel
         {
             BorrowerName = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? string.Empty,
-            BorrowerIdentifier = HttpContext.Session.GetString(AuthService.SessionUsernameKey) ?? string.Empty,
+            BorrowerIdentifier = HttpContext.Session.GetString(AuthService.SessionNimKey) ?? string.Empty,
             EventDate = eventDate,
             StartTime = eventStart,
             EndTime = eventEnd,

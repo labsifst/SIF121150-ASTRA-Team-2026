@@ -5,17 +5,18 @@ namespace ASTRA.Services;
 
 public class AuthService
 {
-    public const string SessionTokenKey       = "Auth.Token";
-    public const string SessionUserIdKey      = "Auth.UserId";
-    public const string SessionRoleKey        = "Auth.RoleKey";
-    public const string SessionRoleNameKey    = "Auth.RoleName";      // nilai enum asli: mahasiswa | dosen | kaprodi | dst
+    public const string SessionTokenKey = "Auth.Token";
+    public const string SessionUserIdKey = "Auth.UserId";
+    public const string SessionRoleKey = "Auth.RoleKey";
+    public const string SessionRoleNameKey = "Auth.RoleName";      // nilai enum asli: mahasiswa | dosen | kaprodi | dst
     public const string SessionRoleDisplayKey = "Auth.RoleDisplayName";
-    public const string SessionUnitNameKey    = "Auth.UnitName";
-    public const string SessionAvatarTextKey  = "Auth.AvatarText";
-    public const string SessionFullNameKey    = "Auth.FullName";
-    public const string SessionUsernameKey    = "Auth.Username";
-    public const string SessionEmailKey       = "Auth.Email";
-    public const string SessionPhoneKey       = "Auth.PhoneNumber";
+    public const string SessionUnitNameKey = "Auth.UnitName";
+    public const string SessionAvatarTextKey = "Auth.AvatarText";
+    public const string SessionFullNameKey = "Auth.FullName";
+    public const string SessionUsernameKey = "Auth.Username";
+    public const string SessionEmailKey = "Auth.Email";
+    public const string SessionPhoneKey = "Auth.PhoneNumber";
+    public const string SessionNimKey = "Auth.Nim";
 
     private readonly AstraDbContext _db;
 
@@ -35,9 +36,9 @@ public class AuthService
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.IsActive &&
                     (u.Username == campusId ||
-                     u.Email    == campusId ||
-                     u.Nim      == campusId ||
-                     u.Nip      == campusId));
+                     u.Email == campusId ||
+                     u.Nim == campusId ||
+                     u.Nip == campusId));
 
             if (user is null)
                 return AuthLoginResult.Fail("Akun tidak ditemukan. Periksa kembali NIM / NIP Anda.");
@@ -46,13 +47,13 @@ public class AuthService
                 return AuthLoginResult.Fail("Password yang Anda masukkan tidak sesuai.");
 
             var roleKey = ResolveRoleKey(user);
-            var token   = Guid.NewGuid().ToString("N");
+            var token = Guid.NewGuid().ToString("N");
 
             _db.Sessions.Add(new Session
             {
-                Id        = Guid.NewGuid(),
-                UserId    = user.Id,
-                Token     = token,
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Token = token,
                 ExpiresAt = DateTime.UtcNow.AddHours(8),
                 CreatedAt = DateTime.UtcNow
             });
@@ -113,7 +114,8 @@ public class AuthService
         var roleName = user.Role?.RoleName.ToString() ?? string.Empty;
         return new AuthenticatedUser(
             user.Id, roleKey, roleName, rp.DisplayName, rp.UnitName, rp.AvatarText,
-            user.FullName, user.Username, user.Email, user.PhoneNumber);
+            // TAMBAHKAN user.Nim DI BAGIAN AKHIR INI:
+            user.FullName, user.Username, user.Email, user.PhoneNumber, user.Nim);
     }
 
     /// <summary>
@@ -127,13 +129,13 @@ public class AuthService
         {
             return user.Role.RoleName switch
             {
-                UserRole.mahasiswa     => "Mahasiswa",
+                UserRole.mahasiswa => "Mahasiswa",
                 UserRole.staf_akademik => "StaffAkademik",
                 UserRole.kepala_bagian => "Kabag",
-                UserRole.wakil_dekan   => "Wadek3",
-                UserRole.dosen         => "Mahasiswa",
-                UserRole.kaprodi       => "Mahasiswa",
-                _                      => string.Empty
+                UserRole.wakil_dekan => "Wadek3",
+                UserRole.dosen => "Mahasiswa",
+                UserRole.kaprodi => "Mahasiswa",
+                _ => string.Empty
             };
         }
 
@@ -150,11 +152,11 @@ public class AuthService
 
     private static RoleProfile GetRoleProfile(string roleKey) => roleKey switch
     {
-        "Mahasiswa"     => new("Mahasiswa",     "FST UIN Sunan Ampel Surabaya", "M",  "Mahasiswa"),
+        "Mahasiswa" => new("Mahasiswa", "FST UIN Sunan Ampel Surabaya", "M", "Mahasiswa"),
         "StaffAkademik" => new("Staf Akademik", "FST UIN Sunan Ampel Surabaya", "SA", "Staf Akademik"),
-        "Wadek3"        => new("Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", "Wakil Dekan 3"),
-        "Kabag"         => new("Kepala Bagian", "FST UIN Sunan Ampel Surabaya", "K",  "Kepala Bagian"),
-        _               => new("Pengguna",      "FST UIN Sunan Ampel Surabaya", "A",  "Pengguna")
+        "Wadek3" => new("Wakil Dekan 3", "FST UIN Sunan Ampel Surabaya", "W3", "Wakil Dekan 3"),
+        "Kabag" => new("Kepala Bagian", "FST UIN Sunan Ampel Surabaya", "K", "Kepala Bagian"),
+        _ => new("Pengguna", "FST UIN Sunan Ampel Surabaya", "A", "Pengguna")
     };
 
     private sealed record RoleProfile(
@@ -164,16 +166,17 @@ public class AuthService
 // ── Value objects ─────────────────────────────────────────────────────────────
 
 public sealed record AuthenticatedUser(
-    Guid?   UserId,
-    string  RoleKey,
-    string  RoleName,
-    string  RoleDisplayName,
-    string  UnitName,
-    string  AvatarText,
-    string  FullName,
-    string  Username,
-    string  Email,
-    string? PhoneNumber
+    Guid? UserId,
+    string RoleKey,
+    string RoleName,
+    string RoleDisplayName,
+    string UnitName,
+    string AvatarText,
+    string FullName,
+    string Username,
+    string Email,
+    string? PhoneNumber,
+    string? Nim
 );
 
 public sealed record AuthLoginResult(bool IsSuccess, string Message, string Token, AuthenticatedUser? User)

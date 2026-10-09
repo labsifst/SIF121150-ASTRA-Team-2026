@@ -360,62 +360,43 @@ public class OcrService
 
     private static string? ExtractActivityName(string text)
     {
-        text = text.Replace("\r", " ");
+        text = Regex.Replace(text, @"\r\n?|\n", " ");
 
         var patterns = new[]
         {
-        @"acara\s+[“""']?(.+?)[”""']?\s+guna",
+            @"(?:acara|kegiatan)\s+[“""']([^""“”]+?)[”""']",
 
-        @"acara\s+[“""']?(.+?)[”""']?\s+maka",
-
-        @"acara\s+[“""']?(.+?)[”""']?\s+yang\s+akan",
-
-        @"acara\s+(.+?)\s+(?:guna|untuk|yang\s+akan|maka)",
-
-        @"kegiatan\s+[“""']?(.+?)[”""']?\s+(?:yang|guna|untuk|maka)",
-
-        @"perihal\s*:?\s*(.+)"
-    };
+            @"(?:acara|kegiatan)\s+(?!izin\b)(.{1,100}?)\s+(?:oleh|guna|untuk|yang\s+akan|maka|akan\s+dilaksanakan)"
+        };
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(
-                text,
-                pattern,
-                RegexOptions.IgnoreCase |
-                RegexOptions.Singleline);
+            var match = Regex.Match(text, pattern, RegexOptions.IgnoreCase); 
 
             if (match.Success)
             {
                 var activity = match.Groups[1].Value;
 
-                activity = Regex.Replace(
-                    activity,
-                    @"\s+",
-                    " ").Trim();
+                activity = Regex.Replace(activity, @"\s+", " ").Trim();
+                
+                activity = activity.Trim('"', '“', '”', '\'', '.', ',', ':', ';');
 
-                activity = activity.Trim(
-                    '"', '“', '”', '\'', '.', ',', ':', ';');
-
-                Console.WriteLine(
-                    $"ACTIVITY FOUND => {activity}");
-
+                Console.WriteLine($"ACTIVITY FOUND => {activity}");
                 return activity;
             }
         }
 
-        Console.WriteLine(
-            "ACTIVITY NOT FOUND");
-
+        Console.WriteLine("ACTIVITY NOT FOUND");
         return null;
     }
+
     private static string ExtractOrganization(string text)
     {
-        text = text.Replace("\r", "");
+        text = Regex.Replace(text, @"\r\n?|\n", " ");
 
         var match = Regex.Match(
             text,
-            @"HIMPUNAN\s+MAHASISWA\s+PROGRAM\s+STUDI\s+[A-Z\s]+",
+            @"HIMPUNAN\s+MAHASISWA\s+(?:PROGRAM\s+STUDI\s+)?[A-Za-z\s\(\)]+",
             RegexOptions.IgnoreCase);
 
         if (!match.Success)
@@ -423,23 +404,11 @@ public class OcrService
 
         var result = match.Value;
 
-        result = Regex.Replace(
-            result,
-            @"FAKULTAS.*",
-            "",
-            RegexOptions.IgnoreCase);
-
+        result = Regex.Split(result, @"\s+(?:FAKULTAS|UNIVERSITAS|UIN|DARI|YANG|NOMOR)", RegexOptions.IgnoreCase)[0];
+        
         result = Regex.Replace(result, @"\s+", " ").Trim();
 
-        var words = result
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .ToList();
-
-        if (words.Count > 0 && words.Last().Length == 1)
-        {
-            words.RemoveAt(words.Count - 1);
-        }
-        return string.Join(" ", words).ToUpper();
+        return result.ToUpper();
     }
 
     private static string? ExtractActivityDate(

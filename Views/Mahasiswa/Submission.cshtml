@@ -49,8 +49,8 @@
 
             <div class="form-group">
                 <label>NIM / NIP</label>
-                <input id="borrowerIdentifier" name="borrowerIdentifier" class="input"
-                       value="@Model.BorrowerIdentifier" />
+                <input id="borrowerIdentifier" name="borrowerIdentifier" class="input" value="@Model.BorrowerIdentifier"
+                       readonly style="background-color: #f1f5f9; cursor: not-allowed;" />
             </div>
 
             <div class="form-group">
@@ -61,11 +61,14 @@
 
             <div class="form-group">
                 <label>Ruangan (bisa pilih lebih dari satu)</label>
-                <input class="input" id="roomSearchBox" placeholder="Cari nama ruangan..." onkeyup="fnFilterRoomCheckbox()" style="margin-bottom:8px;" />
-                <div id="roomCheckboxList" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;">
+                <input class="input" id="roomSearchBox" placeholder="Cari nama ruangan..."
+                       onkeyup="fnFilterRoomCheckbox()" style="margin-bottom:8px;" />
+                <div id="roomCheckboxList"
+                     style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;">
                     @foreach (var room in Model.RoomOptions)
                     {
-                        <label class="room-checkbox-item" data-room-name="@room.Text.ToLower()" style="display:flex;align-items:center;gap:8px;font-size:.85rem;">
+                        <label class="room-checkbox-item" data-room-name="@room.Text.ToLower()"
+                               style="display:flex;align-items:center;gap:8px;font-size:.85rem;">
                             <input type="checkbox" name="roomIds" value="@room.Value" @(room.Selected ? "checked" : "") />
                             <span>@room.Text</span>
                         </label>
@@ -89,12 +92,14 @@
 
             <div class="form-group">
                 <label>Proposal kegiatan</label>
-                <input type="file" id="proposalDocument" name="proposalDocument" class="input" accept=".pdf,.doc,.docx" />
+                <input type="file" id="proposalDocument" name="proposalDocument" class="input"
+                       accept=".pdf,.doc,.docx" />
             </div>
 
             <div class="form-group">
                 <label>TTD peminjam</label>
-                <input type="file" id="signatureDocument" name="signatureDocument" class="input" accept=".jpg,.jpeg,.png,.pdf" />
+                <input type="file" id="signatureDocument" name="signatureDocument" class="input"
+                       accept=".jpg,.jpeg,.png,.pdf" />
             </div>
 
             <div class="actions-between compact-actions">

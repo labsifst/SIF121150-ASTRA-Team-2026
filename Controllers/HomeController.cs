@@ -71,6 +71,7 @@ public class HomeController : Controller
         HttpContext.Session.SetString(AuthService.SessionUsernameKey,    user.Username);
         HttpContext.Session.SetString(AuthService.SessionEmailKey,       user.Email);
         HttpContext.Session.SetString(AuthService.SessionPhoneKey,       user.PhoneNumber ?? string.Empty);
+        HttpContext.Session.SetString(AuthService.SessionNimKey, user.Nim ?? string.Empty);
 
         if (user.UserId.HasValue)
             HttpContext.Session.SetString(AuthService.SessionUserIdKey, user.UserId.Value.ToString());
