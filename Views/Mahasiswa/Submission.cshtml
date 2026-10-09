@@ -104,7 +104,7 @@
 
             <div class="actions-between compact-actions">
                 <p class="muted">Klik tombol OCR setelah surat peminjaman ruang diunggah.</p>
-                <button type="button" id="btnOcr" class="btn btn-primary" onclick="fnExtractOcr()">
+                <button type="button" id="btnOcr" class="btn btn-primary" onclick="fnExtractOcr(event)">
                     Baca Surat Otomatis
                 </button>
             </div>
@@ -184,16 +184,25 @@
             $('#participants').val(data.participantCount || $('#participants').val());
         }
 
-        function fnExtractOcr() {
-            var file = $('#letterDocument')[0].files[0];
+        function fnExtractOcr(event) {
+            if (event) {
+                event.preventDefault(); 
+            }
+
+            var fileInput = $('#letterDocument')[0];
+            var file = fileInput ? fileInput.files[0] : null;
 
             if (!file) {
-                fnToast('Unggah surat terlebih dahulu.', 'error');
+                fnToast('Unggah Dokumen Surat Peminjaman Ruang terlebih dahulu.', 'error');
                 return;
             }
 
             var fd = new FormData();
             fd.append('letterDocument', file);
+
+            var $btn = $('#btnOcr'); 
+            var originalText = $btn.text() || 'Baca Surat Otomatis';
+            $btn.text('Sedang memindai...').prop('disabled', true);
 
             $.ajax({
                 type: 'POST',
@@ -202,6 +211,8 @@
                 processData: false,
                 contentType: false,
                 success: function (res) {
+                    $btn.text(originalText).prop('disabled', false);
+
                     if (!res.success) {
                         fnToast(res.message, 'error');
                         return;
@@ -211,7 +222,8 @@
                     fnToast(res.message || 'OCR berhasil membaca surat.', 'success');
                 },
                 error: function () {
-                    fnToast('Terjadi kesalahan saat OCR.', 'error');
+                    $btn.text(originalText).prop('disabled', false);
+                    fnToast('Terjadi kesalahan saat memproses OCR.', 'error');
                 }
             });
         }

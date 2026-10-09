@@ -143,15 +143,17 @@ public class ApprovalService
         });
 
         await _db.SaveChangesAsync();
-        try
-        {
-            Console.WriteLine(
-                   $"Mengirim email ke {reservation.User?.Email}");
 
-            await _emailService.SendAsync(
-                reservation.User!.Email,
-                "Pengajuan Peminjaman Ruangan Disetujui",
-                $@"Halo {reservation.User.FullName},
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                Console.WriteLine($"Mengirim email ke {reservation.User?.Email}");
+
+                await _emailService.SendAsync(
+                    reservation.User!.Email,
+                    "Pengajuan Peminjaman Ruangan Disetujui",
+                    $@"Halo {reservation.User.FullName},
 
         Pengajuan peminjaman ruangan untuk kegiatan
         {reservation.ActivityName}
@@ -161,16 +163,16 @@ public class ApprovalService
         Silakan melihat detail pengajuan pada sistem ASTRA.
 
         Terima kasih."
-            );
+                );
 
-            Console.WriteLine(
-                   "Email berhasil dikirim");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(
-                $"Gagal kirim email: {ex.Message}");
-        }
+                Console.WriteLine("Email berhasil dikirim");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Gagal kirim email: {ex.Message}");
+            }
+        });
+
         return true;
     }
 

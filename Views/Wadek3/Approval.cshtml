@@ -9,7 +9,8 @@
         <div class="panel-header">
             <div>
                 <h3>Detail pengajuan</h3>
-                <p>@(!string.IsNullOrWhiteSpace(Model.Activity) ? Model.Activity : "Belum ada pengajuan yang dipilih.")</p>
+                <p>@(!string.IsNullOrWhiteSpace(Model.Activity) ? Model.Activity : "Belum ada pengajuan yang dipilih.")
+                </p>
             </div>
         </div>
 
@@ -34,11 +35,13 @@
 
         <div class="form-group wadek-note-area">
             <label>Catatan persetujuan</label>
-            <textarea class="input textarea" id="approvalNotes" placeholder="Tuliskan catatan persetujuan jika diperlukan."></textarea>
+            <textarea class="input textarea" id="approvalNotes"
+                      placeholder="Tuliskan catatan persetujuan jika diperlukan."></textarea>
         </div>
 
         <div class="form-actions-left">
-            <button class="btn btn-primary" onclick="fnSetujui()" @(string.IsNullOrWhiteSpace(Model.ReservationId) ? "disabled" : "")>Setuju</button>
+            <button id="btnSetuju" class="btn btn-primary" onclick="fnSetujui()"
+            @(string.IsNullOrWhiteSpace(Model.ReservationId) ? "disabled" : "")>Setuju</button>
         </div>
     </section>
 </section>
@@ -54,10 +57,16 @@
                 return;
             }
 
+            var $btn = $('#btnSetuju');
+            $btn.html('<i class="fa fa-spinner fa-spin"></i> Memproses...');
+            $btn.prop('disabled', true);
+
             fnPost(
                 '@Url.Action("Approve", "Wadek3")',
                 { id: reservationId, notes: notes },
-                function() { location.reload(); }
+                function () {
+                    location.reload();
+                }
             );
         }
     </script>
