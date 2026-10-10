@@ -27,8 +27,8 @@
             <div class="callout success">
                 <strong>Ruangan terpilih</strong>
                 <p>
-                    @Model.SelectedRoomName pada tanggal @Model.EventDate.ToString("dd MMM yyyy") pukul
-                    @Model.StartTime.ToString(@"hh\:mm")-@Model.EndTime.ToString(@"hh\:mm").
+                    @Model.SelectedRoomName pada tanggal @(Model.EventDate?.ToString("dd MMM yyyy")) pukul
+                    @(Model.StartTime?.ToString(@"hh\:mm")) - @(Model.EndTime?.ToString(@"hh\:mm")).
                 </p>
             </div>
         }
@@ -86,7 +86,13 @@
             </div>
 
             <div class="form-group">
-                <label>Dokumen surat peminjaman ruang</label>
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
+                    <label style="margin-bottom: 0;">Dokumen surat peminjaman ruang (format PDF)</label>
+                    <a href="/templates/Template_Surat_Peminjaman.docx" download class="text-primary"
+                       style="font-size: 0.85em; text-decoration: none; font-weight: 500;">
+                        <i class="fa fa-download"></i> Unduh Template Surat
+                    </a>
+                </div>
                 <input type="file" id="letterDocument" name="letterDocument" class="input" accept=".pdf" />
             </div>
 
@@ -135,19 +141,19 @@
             <div class="form-group">
                 <label>Tanggal</label>
                 <input type="date" id="eventDate" name="date" class="input"
-                       value="@(Model.EventDate.ToString("yyyy-MM-dd"))" />
+                       value="@(Model.EventDate?.ToString("yyyy-MM-dd"))" />
             </div>
 
             <div class="form-group">
                 <label>Jam mulai</label>
                 <input type="time" id="startTime" name="startTime" class="input"
-                       value="@(Model.StartTime.ToString(@"hh\:mm"))" />
+                       value="@(Model.StartTime?.ToString(@"hh\:mm"))" />
             </div>
 
             <div class="form-group">
                 <label>Jam selesai</label>
                 <input type="time" id="endTime" name="endTime" class="input"
-                       value="@(Model.EndTime.ToString(@"hh\:mm"))" />
+                       value="@(Model.EndTime?.ToString(@"hh\:mm"))" />
             </div>
 
             <div class="form-group">
@@ -186,7 +192,7 @@
 
         function fnExtractOcr(event) {
             if (event) {
-                event.preventDefault(); 
+                event.preventDefault();
             }
 
             var fileInput = $('#letterDocument')[0];
@@ -200,7 +206,7 @@
             var fd = new FormData();
             fd.append('letterDocument', file);
 
-            var $btn = $('#btnOcr'); 
+            var $btn = $('#btnOcr');
             var originalText = $btn.text() || 'Baca Surat Otomatis';
             $btn.text('Sedang memindai...').prop('disabled', true);
 

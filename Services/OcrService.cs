@@ -311,18 +311,17 @@ public class OcrService
         return null;
     }
 
-    private static string? ExtractParticipantCount(
-    List<string> lines)
+    private static string? ExtractParticipantCount(List<string> lines)
     {
         foreach (var line in lines)
         {
-            var match = Regex.Match(
-                line,
-                @"(\d+)\s*orang",
-                RegexOptions.IgnoreCase);
+            var matchNew = Regex.Match(line, @"Jumlah\s+Peserta\s*:\s*(\d+)", RegexOptions.IgnoreCase);
+            if (matchNew.Success)
+                return matchNew.Groups[1].Value;
 
-            if (match.Success)
-                return match.Groups[1].Value;
+            var matchOld = Regex.Match(line, @"(\d+)\s*orang", RegexOptions.IgnoreCase);
+            if (matchOld.Success)
+                return matchOld.Groups[1].Value;
         }
 
         return null;

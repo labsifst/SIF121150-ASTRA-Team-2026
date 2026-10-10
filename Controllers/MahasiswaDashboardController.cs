@@ -176,15 +176,15 @@ public class MahasiswaController : BaseDashboardController
             selectedRoomName = activeRooms.FirstOrDefault(r => r.Id == parsedRoomId)?.RoomName ?? string.Empty;
         }
 
-        var eventDate = DateTime.Today;
+        DateTime? eventDate = null;
         if (!string.IsNullOrWhiteSpace(date) && DateTime.TryParse(date, out var parsedDate))
             eventDate = parsedDate;
 
-        var eventStart = new TimeSpan(8, 0, 0);
+        TimeSpan? eventStart = null;
         if (!string.IsNullOrWhiteSpace(startTime) && TimeSpan.TryParse(startTime, out var parsedStart))
             eventStart = parsedStart;
 
-        var eventEnd = new TimeSpan(16, 0, 0);
+        TimeSpan? eventEnd = null;
         if (!string.IsNullOrWhiteSpace(endTime) && TimeSpan.TryParse(endTime, out var parsedEnd))
             eventEnd = parsedEnd;
 
@@ -327,11 +327,11 @@ public class MahasiswaController : BaseDashboardController
                     r.Approvals
                         .OrderByDescending(a => a.ActionDate)
                         .FirstOrDefault()?.Status switch
-                   {
+                    {
                         "diverifikasi" => "Diverifikasi",
                         "disetujui" => "Disetujui",
                         "ditolak" => "Ditolak",
-                         _ => "Diajukan"
+                        _ => "Diajukan"
                     },
                 Actor = string.Empty,
                 Note = r.RejectionReason ?? string.Empty,
@@ -472,22 +472,22 @@ public class MahasiswaController : BaseDashboardController
         var user = await _db.Users.FindAsync(userId);
         if (user != null)
         {
-            user.FullName = model.FullName; 
+            user.FullName = model.FullName;
             user.Email = model.Email;
             user.PhoneNumber = model.PhoneNumber;
 
             if (!string.IsNullOrWhiteSpace(model.NewPassword))
             {
-                user.Password = model.NewPassword; 
+                user.Password = model.NewPassword;
             }
 
             _db.Users.Update(user);
-            await _db.SaveChangesAsync(); 
+            await _db.SaveChangesAsync();
 
             HttpContext.Session.SetString(AuthService.SessionFullNameKey, model.FullName ?? string.Empty);
             HttpContext.Session.SetString(AuthService.SessionEmailKey, model.Email ?? string.Empty);
             HttpContext.Session.SetString(AuthService.SessionPhoneKey, model.PhoneNumber ?? string.Empty);
-            
+
             TempData["SuccessMessage"] = "Profil berhasil diperbarui!";
         }
 

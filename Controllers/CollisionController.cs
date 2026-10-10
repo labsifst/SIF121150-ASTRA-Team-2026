@@ -19,8 +19,8 @@ namespace ASTRA.Controllers
         {
             var client = new HttpClient();
 
-            int startA = (int)form.StartTime.TotalMinutes;
-            int endA = (int)form.EndTime.TotalMinutes;
+            int startA = (int)form.StartTime.GetValueOrDefault().TotalMinutes;
+            int endA = (int)form.EndTime.GetValueOrDefault().TotalMinutes;
 
             var existingSchedules = new List<dynamic>
     {
@@ -44,7 +44,7 @@ namespace ASTRA.Controllers
                     earlier_start = Math.Min(startA, startB),
                     later_end = Math.Max(endA, endB),
                     span_min = Math.Max(endA, endB) - Math.Min(startA, startB),
-                    day_of_week = (int)form.EventDate.DayOfWeek
+                    day_of_week = (int)form.EventDate.GetValueOrDefault().DayOfWeek
                 };
 
                 var json = JsonConvert.SerializeObject(data);

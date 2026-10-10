@@ -162,9 +162,9 @@ public class StaffAkademikController : BaseDashboardController
             Participants = first.ParticipantCount,
             Documents = new List<string>()
             {
-                first.DocumentPath,
-                first.ProposalPath,
-                first.SignaturePath
+                first.DocumentPath ?? "",
+                first.ProposalPath ?? "",
+                first.SignaturePath ?? ""
             }
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .ToList()
