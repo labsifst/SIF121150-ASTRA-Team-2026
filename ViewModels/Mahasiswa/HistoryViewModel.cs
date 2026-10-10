@@ -17,5 +17,6 @@ public class HistoryItemViewModel
     public string Status { get; set; } = string.Empty;
     public string Actor { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
+    public string NodinPath { get; set; } = string.Empty;
     public List<string> Attachments { get; set; } = [];
 }

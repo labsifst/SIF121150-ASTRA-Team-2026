@@ -62,7 +62,7 @@ public abstract class BaseDashboardController : Controller
     protected ProfileViewModel BuildCurrentProfile(ProfileViewModel fallback) => new()
     {
         FullName = HttpContext.Session.GetString(AuthService.SessionFullNameKey) ?? fallback.FullName,
-        Username = HttpContext.Session.GetString(AuthService.SessionUsernameKey) ?? fallback.Username,
+        Username = HttpContext.Session.GetString(AuthService.SessionNimKey) ?? fallback.Username,
         Email = HttpContext.Session.GetString(AuthService.SessionEmailKey) ?? fallback.Email,
         PhoneNumber = HttpContext.Session.GetString(AuthService.SessionPhoneKey) ?? fallback.PhoneNumber
     };

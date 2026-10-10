@@ -16,7 +16,8 @@
         </div>
 
         <div class="history-toolbar">
-            <input class="input" id="historySearch" placeholder="Cari kegiatan atau ruang..." onkeyup="fnFilterHistory()" />
+            <input class="input" id="historySearch" placeholder="Cari kegiatan atau ruang..."
+                   onkeyup="fnFilterHistory()" />
             <select class="input" id="historyStatusFilter" style="max-width:200px;" onchange="fnFilterHistory()">
                 <option value="">Semua status</option>
                 <option value="Disetujui">Disetujui</option>
@@ -40,17 +41,16 @@
                 <tbody>
                     @foreach (var item in Model.Items)
                     {
-                        <tr style="cursor:pointer;"
-                            data-search="@($"{item.Activity} {item.Room}".ToLower())"
-                            data-status="@item.Status"
-                            onclick="fnDetailHistory(
+                        <tr style="cursor:pointer;" data-search="@($"{item.Activity} {item.Room}".ToLower())"
+                            data-status="@item.Status" onclick="fnDetailHistory(
                             '@item.Activity',
                             '@item.Date',
                             '@item.Room',
                             '@item.Status',
-                            '@(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)'
+                            '@(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)',
+                            '@item.NodinPath' 
                             )">
-
+                            
                             <td>@item.Activity</td>
                             <td>@item.Date</td>
                             <td>@item.Room</td>
@@ -60,18 +60,17 @@
                                 </span>
                             </td>
                             <td>
-                                @(string.IsNullOrWhiteSpace(item.Note)
-                                    ? "Tidak ada catatan"
-                                    : item.Note)
+                                @(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-            <p class="muted" id="historyEmptyState" style="display:none;">Tidak ada pengajuan yang cocok dengan pencarian.</p>
-        </div>
+            <p class="muted" id="historyEmptyState" style="display:none;">Tidak ada pengajuan yang cocok dengan
+                pencarian.</p>
+            </div>
+        </section>
     </section>
-</section>
 
 @functions {
     private string HistoryBadge(string status) => status switch
@@ -117,6 +116,33 @@
                 '<p><strong>Ruang :</strong> ' + room + '</p>' +
                 '<p><strong>Status :</strong> ' + status + '</p>' +
                 '<p><strong>Catatan :</strong> ' + note + '</p>' +
+                '</div>'
+            );
+        }
+
+        function fnDetailHistory(activity, date, room, status, note, nodinPath) {
+            fnOpenModal(
+                'Detail Pengajuan',
+                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
+            );
+
+            var downloadBtn = '';
+            
+            if (status === 'Disetujui' && nodinPath && nodinPath !== '') {
+                downloadBtn = '<div style="margin-top: 15px;">' +
+                    '<a href="' + nodinPath + '" target="_blank" download class="btn btn-warning">' +
+                    '<i class="fa fa-download"></i> Unduh Nota Dinas</a>' +
+                    '</div>';
+            }
+
+            $('#astraModalBody').html(
+                '<div class="details-card">' +
+                '<p><strong>Kegiatan :</strong> ' + activity + '</p>' +
+                '<p><strong>Tanggal Pengajuan :</strong> ' + date + '</p>' +
+                '<p><strong>Ruang :</strong> ' + room + '</p>' +
+                '<p><strong>Status :</strong> ' + status + '</p>' +
+                '<p><strong>Catatan :</strong> ' + note + '</p>' +
+                downloadBtn + 
                 '</div>'
             );
         }

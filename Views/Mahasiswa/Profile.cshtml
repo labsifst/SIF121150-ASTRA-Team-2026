@@ -13,22 +13,26 @@
             </div>
         </div>
 
-        <form class="form-stack">
+        <form id="profileForm" asp-controller="Mahasiswa" asp-action="Profile" method="post" class="form-stack">
+    
             <div class="form-group">
                 <label>Nama</label>
-                <input class="input" id="profileFullName" value="@Model.FullName" />
+                <input class="input" id="profileFullName" name="FullName" value="@Model.FullName" />
             </div>
+    
             <div class="form-group">
                 <label>NIM / NIP</label>
-                <input class="input" value="@Model.Username" />
+                <input class="input" value="@Model.Username" readonly style="background-color: #f1f5f9;" />
             </div>
+    
             <div class="form-group">
                 <label>Email</label>
-                <input class="input" id="profileEmail" value="@Model.Email" />
+                <input class="input" id="profileEmail" name="Email" value="@Model.Email" />
             </div>
+    
             <div class="form-group">
                 <label>Phone Number</label>
-                <input class="input" id="profilePhone" value="@Model.PhoneNumber" />
+                <input class="input" id="profilePhone" name="PhoneNumber" value="@Model.PhoneNumber" />
             </div>
 
             <div class="panel-separator"></div>
@@ -86,7 +90,7 @@
         }
 
         function fnKonfirmasiSimpan() {
-            fnToast('Profil berhasil diperbarui.', 'success');
+            $('#profileForm').submit();
             fnCloseModal();
         }
     </script>

@@ -38,7 +38,7 @@ public partial class Reservation
     public string? DocumentPath { get; set; }
 
     public string? ProposalPath { get; set; }
-    
+
     public string? SignaturePath { get; set; }
 
     public decimal? SawScore { get; set; }
@@ -60,4 +60,6 @@ public partial class Reservation
     public virtual ICollection<Schedule> Schedules { get; set; } = new List<Schedule>();
 
     public virtual User User { get; set; } = null!;
+    public string? NodinNumber { get; set; }
+    public string? NodinPath { get; set; }
 }

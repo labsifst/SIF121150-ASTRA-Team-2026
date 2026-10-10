@@ -408,7 +408,11 @@ public class OcrService
         
         result = Regex.Replace(result, @"\s+", " ").Trim();
 
-        return result.ToUpper();
+        result = result.ToUpper();
+
+        result = Regex.Replace(result, @"\s+[A-Z]$", "").Trim();
+
+        return result;
     }
 
     private static string? ExtractActivityDate(

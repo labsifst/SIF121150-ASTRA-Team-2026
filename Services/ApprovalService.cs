@@ -7,13 +7,16 @@ public class ApprovalService
 {
     private readonly AstraDbContext _db;
     private readonly EmailService _emailService;
+    private readonly PdfService _pdfService;
 
     public ApprovalService(
         AstraDbContext db,
-        EmailService emailService)
+        EmailService emailService,
+        PdfService pdfService)
     {
         _db = db;
         _emailService = emailService;
+        _pdfService = pdfService;
     }
 
     public async Task<List<Reservation>> GetPendingVerificationAsync()
@@ -127,6 +130,7 @@ public class ApprovalService
         Console.WriteLine(approverId);
         var reservation = await _db.Reservations
             .Include(r => r.User)
+            .Include(r => r.Room)
             .FirstOrDefaultAsync(r => r.Id == reservationId);
         if (reservation is null) return false;
 
@@ -142,35 +146,56 @@ public class ApprovalService
             ActionDate = DateTime.UtcNow
         });
 
-        await _db.SaveChangesAsync();
+        var bulan = DateTime.Now.Month.ToString("D2");
+        var tahun = DateTime.Now.Year;                
+
+        var lastReservation = await _db.Reservations
+            .Where(r => r.NodinNumber != null && r.NodinNumber.Contains($"/{bulan}/{tahun}"))
+            .OrderByDescending(r => r.NodinNumber)
+            .FirstOrDefaultAsync();
+
+        int urutanBaru = 3400; 
+        if (lastReservation != null && !string.IsNullOrEmpty(lastReservation.NodinNumber))
+        {
+            var parts = lastReservation.NodinNumber.Split('/');
+            if (parts.Length > 0)
+            {
+                var angkaString = parts[0].Replace("B-", "");
+                if (int.TryParse(angkaString, out int urutanLama))
+                {
+                    urutanBaru = urutanLama + 1; 
+                }
+            }
+        }
+
+        var newNodinNumber = $"B-{urutanBaru}/Un.07/07/D/PP.00.9/{bulan}/{tahun}";
+
+        reservation.NodinNumber = newNodinNumber;
+
+        reservation.NodinPath = _pdfService.GenerateNodinPdf(reservation, newNodinNumber);
+
+        reservation.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(); 
 
         _ = Task.Run(async () =>
         {
             try
             {
-                Console.WriteLine($"Mengirim email ke {reservation.User?.Email}");
-
                 await _emailService.SendAsync(
                     reservation.User!.Email,
                     "Pengajuan Peminjaman Ruangan Disetujui",
                     $@"Halo {reservation.User.FullName},
 
-        Pengajuan peminjaman ruangan untuk kegiatan
-        {reservation.ActivityName}
+        Pengajuan peminjaman ruangan untuk kegiatan {reservation.ActivityName} telah DISETUJUI oleh Wakil Dekan 3.
 
-        telah DISETUJUI oleh Wakil Dekan 3.
-
-        Silakan melihat detail pengajuan pada sistem ASTRA.
+        Nota Dinas untuk kegiatan Anda telah diterbitkan dengan Nomor: {newNodinNumber}.
+        Silakan login ke sistem ASTRA dan buka menu 'Riwayat' untuk mengunduh Nota Dinas (PDF) tersebut.
 
         Terima kasih."
                 );
-
-                Console.WriteLine("Email berhasil dikirim");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Gagal kirim email: {ex.Message}");
-            }
+            catch (Exception ex) { Console.WriteLine(ex.Message); }
         });
 
         return true;

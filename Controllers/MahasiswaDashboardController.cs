@@ -18,17 +18,20 @@ public class MahasiswaController : BaseDashboardController
     private readonly RoomService _roomSvc;
     private readonly ModelPredictionService _modelPredictionSvc;
     private readonly OcrService _ocrSvc;
+    private readonly AstraDbContext _db;
 
     public MahasiswaController(
         ReservationService reservationSvc,
         RoomService roomSvc,
         ModelPredictionService modelPredictionSvc,
-        OcrService ocrSvc)
+        OcrService ocrSvc,
+        AstraDbContext db)
     {
         _reservationSvc = reservationSvc;
         _roomSvc = roomSvc;
         _modelPredictionSvc = modelPredictionSvc;
         _ocrSvc = ocrSvc;
+        _db = db;
     }
 
     public async Task<IActionResult> Index()
@@ -332,7 +335,8 @@ public class MahasiswaController : BaseDashboardController
                     },
                 Actor = string.Empty,
                 Note = r.RejectionReason ?? string.Empty,
-                Attachments = string.IsNullOrWhiteSpace(r.DocumentPath) ? [] : [r.DocumentPath]
+                Attachments = string.IsNullOrWhiteSpace(r.DocumentPath) ? [] : [r.DocumentPath],
+                NodinPath = r.NodinPath ?? string.Empty
             }).ToList()
         };
 
@@ -456,6 +460,32 @@ public class MahasiswaController : BaseDashboardController
     {
         ConfigureShell("Mahasiswa", nameof(Profile));
         return View(BuildCurrentProfile(new ProfileViewModel()));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Profile(ProfileViewModel model)
+    {
+        var userIdString = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
+        if (!Guid.TryParse(userIdString, out var userId))
+            return RedirectToAction("Index", "Home");
+
+        var user = await _db.Users.FindAsync(userId);
+        if (user != null)
+        {
+            user.Email = model.Email;
+            user.PhoneNumber = model.PhoneNumber;
+
+            _db.Users.Update(user);
+            await _db.SaveChangesAsync(); 
+
+            HttpContext.Session.SetString(AuthService.SessionEmailKey, model.Email ?? string.Empty);
+            HttpContext.Session.SetString(AuthService.SessionPhoneKey, model.PhoneNumber ?? string.Empty);
+            
+            TempData["SuccessMessage"] = "Profil berhasil diperbarui!";
+        }
+
+        ConfigureShell("Mahasiswa", nameof(Profile));
+        return View(BuildCurrentProfile(model));
     }
 
     private async Task<List<RecommendedRoomViewModel>> BuildRecommendationResultsAsync(
