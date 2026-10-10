@@ -472,12 +472,19 @@ public class MahasiswaController : BaseDashboardController
         var user = await _db.Users.FindAsync(userId);
         if (user != null)
         {
+            user.FullName = model.FullName; 
             user.Email = model.Email;
             user.PhoneNumber = model.PhoneNumber;
+
+            if (!string.IsNullOrWhiteSpace(model.NewPassword))
+            {
+                user.Password = model.NewPassword; 
+            }
 
             _db.Users.Update(user);
             await _db.SaveChangesAsync(); 
 
+            HttpContext.Session.SetString(AuthService.SessionFullNameKey, model.FullName ?? string.Empty);
             HttpContext.Session.SetString(AuthService.SessionEmailKey, model.Email ?? string.Empty);
             HttpContext.Session.SetString(AuthService.SessionPhoneKey, model.PhoneNumber ?? string.Empty);
             
