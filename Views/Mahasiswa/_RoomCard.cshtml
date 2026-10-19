@@ -1,0 +1,43 @@
+@model RoomAvailabilityItemViewModel
+@{
+    var thumb = Model.ImageUrls.FirstOrDefault();
+    var pills = Model.Facilities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var searchText = (Model.Name + " " + Model.Location + " " + Model.Facilities).ToLowerInvariant();
+}
+
+<button type="button" data-room-card data-search="@searchText" onclick="fnOpenRoomDetail('@Model.Id')"
+        class="group text-left bg-surface-container-low rounded-xl overflow-hidden shadow-sm hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all flex flex-col w-full">
+    <div class="relative h-44 w-full overflow-hidden bg-surface-variant">
+        @if (!string.IsNullOrWhiteSpace(thumb))
+        {
+            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="@thumb" alt="Foto @Model.Name" loading="lazy" />
+        }
+        else
+        {
+            <div class="w-full h-full flex items-center justify-center text-outline bg-surface-container-high">
+                <span class="material-symbols-outlined text-[48px]">apartment</span>
+            </div>
+        }
+        <span class="absolute bottom-3 left-3 bg-inverse-surface/80 backdrop-blur-md text-inverse-on-surface font-label-sm text-label-sm px-2 py-0.5 rounded flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">groups</span>
+            @Model.Capacity orang
+        </span>
+    </div>
+
+    <div class="p-space-md flex flex-col flex-1 justify-between gap-space-sm w-full">
+        <div class="flex flex-col gap-1 min-w-0">
+            <span class="font-label-sm text-label-sm text-primary font-bold truncate">@Model.Location</span>
+            <h3 class="font-headline-sm text-headline-sm text-on-surface line-clamp-2">@Model.Name</h3>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+            @foreach (var pill in pills.Take(3))
+            {
+                <span class="bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full shadow-sm max-w-full truncate">@pill</span>
+            }
+        </div>
+        <span class="mt-1 w-full py-2 bg-surface-container-lowest group-hover:bg-primary group-hover:text-on-primary text-primary font-label-sm text-label-sm rounded-lg shadow-sm transition-colors flex items-center justify-center gap-1.5 font-bold">
+            <span class="material-symbols-outlined text-[16px]">calendar_month</span>
+            Lihat jadwal &amp; ajukan
+        </span>
+    </div>
+</button>
