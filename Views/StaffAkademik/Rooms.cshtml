@@ -9,11 +9,10 @@
     @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
 
     <section class="panel">
-        <div class="panel-header align-center">
-            <div>
-                <h3>Inventaris ruang</h3>
-                <p>Data ruang beserta kapasitas dan status terkini.</p>
-            </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" type="button" onclick="fnOpenLectureSchedule()">
+                <i class="bi bi-calendar-week"></i> Jadwal kuliah
+            </button>
             <button class="btn btn-primary" type="button" onclick="fnAdd()">Tambah ruangan</button>
         </div>
 
@@ -44,7 +43,25 @@
                             <td>@room.Name</td>
                             <td>@room.Location</td>
                             <td>@room.Capacity</td>
-                            <td>@room.Features</td>
+                            <td>
+                                @if (room.FacilityItems.Count == 0)
+                                {
+                                    <span class="facility-chip empty">Belum diisi</span>
+                                }
+                                else
+                                {
+                                    <div class="facility-row">
+                                        @foreach (var f in room.FacilityItems.Take(4))
+                                        {
+                                            <span class="facility-chip"><i class="bi @f.Icon"></i>@f.Name</span>
+                                        }
+                                        @if (room.FacilityItems.Count > 4)
+                                        {
+                                            <span class="facility-chip more">+@(room.FacilityItems.Count - 4) lagi</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
                             <td><span class="badge @(RoomStatusClass(room.Status))">@room.Status</span></td>
                             <td>@(string.IsNullOrWhiteSpace(room.Notes) ? "-" : room.Notes)</td>
                             <td>
@@ -157,6 +174,7 @@
         fd.append('location', $('#modalLocation').val());
         fd.append('facilities', $('#modalFacilities').val());
         fd.append('capacity', $('#modalCapacity').val());
+        fd.append('requiresLabPermit', $('#modalLabPermit').is(':checked'));
         fd.append('status', $('#modalStatus').val());
         fd.append('description', $('#modalDescription').val());
         fd.append('notes', $('#modalNotes').val());
@@ -230,6 +248,116 @@
             document.getElementById('modalRoomImages').files = dataTransfer.files;
 
             fnRenderNewPhotoPreview();
+        });
+
+        // ---------- Pilihan cepat fasilitas di form ruangan ----------
+                function fnFacilityList() {
+                return ($('#modalFacilities').val() || '').split(',')
+                    .map(function (s) { return s.trim(); })
+                    .filter(function (s) { return s && s !== '-'; });
+            }
+
+                function fnToggleFacility(cb) {
+                var list = fnFacilityList();
+                var idx = list.findIndex(function (x) { return x.toLowerCase() === cb.value.toLowerCase(); });
+                if (cb.checked && idx === -1) list.push(cb.value);
+                if (!cb.checked && idx !== -1) list.splice(idx, 1);
+                $('#modalFacilities').val(list.join(', '));
+            }
+
+                function fnSyncFacilityChecks() {
+                var list = fnFacilityList().map(function (x) { return x.toLowerCase(); });
+                $('#facilityQuickPick input').each(function () {
+                    $(this).prop('checked', list.indexOf(this.value.toLowerCase()) !== -1);
+                });
+            }
+
+                $(document).on('input', '#modalFacilities', fnSyncFacilityChecks);
+
+        // ---------- Jadwal kuliah (jam pembelajaran) ----------
+        var lectureDayNames = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+        function fnEsc(v) {
+            return $('<div/>').text(v === null || v === undefined ? '' : String(v)).html();
+        }
+
+        function fnOpenLectureSchedule() {
+            fnOpenModal('Jadwal Kuliah (Jam Pembelajaran)',
+                '<button class="btn btn-secondary" onclick="fnCloseModal()">Tutup</button>');
+            $('#astraModalBody').html('<p>Memuat jadwal kuliah...</p>');
+            fnLoadLectureSchedules();
+        }
+
+        function fnLoadLectureSchedules() {
+            $.get('@Url.Action("LectureSchedules", "StaffAkademik")')
+                .done(function (res) { fnRenderLectureSchedules(res); })
+                .fail(function () {
+                    $('#astraModalBody').html('<p class="field-error">Gagal memuat jadwal kuliah.</p>');
+                });
+        }
+
+        function fnRenderLectureSchedules(res) {
+            var roomOptions = (res.rooms || []).map(function (r) {
+                return '<option value="' + fnEsc(r.id) + '">' + fnEsc(r.name) + '</option>';
+            }).join('');
+
+            var dayOptions = [1, 2, 3, 4, 5, 6, 7].map(function (d) {
+                return '<option value="' + d + '">' + lectureDayNames[d] + '</option>';
+            }).join('');
+
+            var rows = (res.groups || []).map(function (g) {
+                return '<tr>' +
+                    '<td>' + fnEsc(g.roomName) + '</td>' +
+                    '<td>' + fnEsc(g.dayName) + '</td>' +
+                    '<td>' + fnEsc(g.startTime) + ' - ' + fnEsc(g.endTime) + '</td>' +
+                    '<td>' + fnEsc(g.fromDate) + ' s/d ' + fnEsc(g.toDate) + '<br /><small class="muted">' + g.total + ' pertemuan</small></td>' +
+                    '<td><button type="button" class="btn btn-danger btn-table lecture-del" ' +
+                    'data-room="' + fnEsc(g.roomId) + '" data-day="' + g.weekday + '" ' +
+                    'data-start="' + fnEsc(g.startTime) + '" data-end="' + fnEsc(g.endTime) + '">Hapus</button></td>' +
+                    '</tr>';
+            }).join('');
+
+            var table = rows
+                ? '<div class="table-responsive"><table class="app-table"><thead><tr><th>Ruang</th><th>Hari</th><th>Jam</th><th>Periode</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+                : '<p class="muted">Belum ada jadwal kuliah. Ruangan belum dianggap bentrok dengan jam kuliah mana pun.</p>';
+
+            $('#astraModalBody').html(
+                '<p class="muted">Ruangan yang dipakai kuliah <strong>tidak bisa dipinjam</strong> pada hari dan jam tersebut. Isi sekali per ruang, hari, dan jam; sistem membuat jadwalnya untuk seluruh semester.</p>' +
+                '<div class="form-stack">' +
+                '<div class="form-group"><label>Ruangan</label><select class="input" id="lecRoom">' + roomOptions + '</select></div>' +
+                '<div class="form-group"><label>Hari kuliah</label><select class="input" id="lecDay">' + dayOptions + '</select></div>' +
+                '<div class="form-group"><label>Jam mulai</label><input type="time" class="input" id="lecStart" value="08:00" /></div>' +
+                '<div class="form-group"><label>Jam selesai</label><input type="time" class="input" id="lecEnd" value="10:00" /></div>' +
+                '<div class="form-group"><label>Awal semester</label><input type="date" class="input" id="lecFrom" /></div>' +
+                '<div class="form-group"><label>Akhir semester</label><input type="date" class="input" id="lecTo" /></div>' +
+                '<div class="form-group"><label>Keterangan (opsional)</label><input class="input" id="lecLabel" placeholder="Contoh: Kuliah Basis Data" /></div>' +
+                '<div><button type="button" class="btn btn-primary" onclick="fnSaveLecture()">Tambah jadwal kuliah</button></div>' +
+                '</div>' +
+                '<div class="panel-separator"></div>' +
+                '<h4 style="margin:0 0 8px;">Jadwal kuliah yang tersimpan</h4>' + table
+            );
+        }
+
+        function fnSaveLecture() {
+            fnPost('@Url.Action("SaveLectureSchedule", "StaffAkademik")', {
+                roomId: $('#lecRoom').val(),
+                weekday: $('#lecDay').val(),
+                startTime: $('#lecStart').val(),
+                endTime: $('#lecEnd').val(),
+                fromDate: $('#lecFrom').val(),
+                toDate: $('#lecTo').val(),
+                label: $('#lecLabel').val()
+            }, fnLoadLectureSchedules);
+        }
+
+        $(document).on('click', '.lecture-del', function () {
+            var $b = $(this);
+            fnPost('@Url.Action("DeleteLectureSchedule", "StaffAkademik")', {
+                roomId: $b.attr('data-room'),
+                weekday: $b.attr('data-day'),
+                startTime: $b.attr('data-start'),
+                endTime: $b.attr('data-end')
+            }, fnLoadLectureSchedules);
         });
 
         var pendingRoomStatus = null;

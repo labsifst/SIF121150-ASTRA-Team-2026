@@ -14,6 +14,12 @@ namespace Astra.Mvc.Mahasiswa.Controllers;
 
 public class MahasiswaController : BaseDashboardController
 {
+    // Bobot skor rekomendasi (sama dengan notebook SAW). Total 1.00
+    private const double WeightAvailability = 0.40;
+    private const double WeightFeasibility = 0.20;
+    private const double WeightCapacity = 0.20;
+    private const double WeightHistory = 0.20;
+
     private readonly ReservationService _reservationSvc;
     private readonly RoomService _roomSvc;
     private readonly ModelPredictionService _modelPredictionSvc;
@@ -34,6 +40,9 @@ public class MahasiswaController : BaseDashboardController
         _db = db;
     }
 
+    // =====================================================================
+    // DASHBOARD (halaman "Ruangan Tersedia" / Calendar sudah digabung ke sini)
+    // =====================================================================
     public async Task<IActionResult> Index()
     {
         ConfigureShell("Mahasiswa", nameof(Index));
@@ -64,6 +73,9 @@ public class MahasiswaController : BaseDashboardController
         return View(vm);
     }
 
+    // Dipertahankan supaya link lama /Mahasiswa/Calendar tidak error
+    public IActionResult Calendar() => RedirectToAction(nameof(Index));
+
     [HttpPost]
     public async Task<IActionResult> ExtractOcrDraft(
     IFormFile? letterDocument)
@@ -90,91 +102,113 @@ public class MahasiswaController : BaseDashboardController
         return Json(result);
     }
 
-    public async Task<IActionResult> Calendar()
+    // =====================================================================
+    // REKOMENDASI RUANG -> filter biasa + skor probabilitas per ruangan
+    // =====================================================================
+    public async Task<IActionResult> Recommendation(
+        string? date,
+        string? startTime,
+        string? endTime,
+        int? capacity,
+        string? keyword,
+        string[]? facilities)
     {
-        ConfigureShell("Mahasiswa", nameof(Calendar));
+        ConfigureShell("Mahasiswa", nameof(Index));
 
-        var rooms = await _roomSvc.GetAllAsync();
-        var activeRooms = rooms.Where(r => r.IsActive).ToList();
+        var allRooms = (await _roomSvc.GetAllAsync()).Where(r => r.IsActive).ToList();
+        var selectedFacilities = (facilities ?? Array.Empty<string>())
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-        var vm = new CalendarViewModel
-        {
-            MonthLabel = DateTime.Today.ToString("MMMM yyyy"),
-            RoomType = string.Empty,
-            Building = string.Empty,
-            SearchKeyword = string.Empty,
-            SelectedRoom = string.Empty,
-            SelectedFacilities = string.Empty,
-            SelectedLocation = string.Empty,
-            Rooms = activeRooms.Select(BuildRoomItem).ToList()
-        };
-
-        return View(vm);
-    }
-
-    public async Task<IActionResult> Recommendation(string? date, string? startTime, string? endTime, int? capacity, string? selectedRoomId)
-    {
-        ConfigureShell("Mahasiswa", nameof(Recommendation));
-
-        var defaultDate = DateOnly.FromDateTime(DateTime.Today);
-        var parsedDate = defaultDate;
-        var parsedStart = new TimeOnly(8, 0);
-        var parsedEnd = new TimeOnly(16, 0);
-        var parsedCapacity = capacity.GetValueOrDefault();
-        Room? selectedRoom = null;
+        var parsedDate = DateOnly.FromDateTime(DateTime.Today);
 
         var hasSearch = !string.IsNullOrWhiteSpace(date)
             || !string.IsNullOrWhiteSpace(startTime)
             || !string.IsNullOrWhiteSpace(endTime)
-            || capacity.HasValue;
+            || capacity.HasValue
+            || !string.IsNullOrWhiteSpace(keyword)
+            || selectedFacilities.Count > 0;
 
         if (!string.IsNullOrWhiteSpace(date) && DateOnly.TryParse(date, out var dateValue))
             parsedDate = dateValue;
 
+        // Jam bawaan = jendela jam peminjaman pada tanggal tersebut
+        var bookingWindow = BookingHoursPolicy.WindowFor(parsedDate);
+        var parsedStart = bookingWindow.Start;
+        var parsedEnd = bookingWindow.End;
+
         if (!string.IsNullOrWhiteSpace(startTime) && TimeOnly.TryParse(startTime, out var startValue))
             parsedStart = startValue;
-
         if (!string.IsNullOrWhiteSpace(endTime) && TimeOnly.TryParse(endTime, out var endValue))
             parsedEnd = endValue;
 
-        if (!string.IsNullOrWhiteSpace(selectedRoomId) && Guid.TryParse(selectedRoomId, out var selectedRoomGuid))
-        {
-            selectedRoom = await _roomSvc.GetByIdAsync(selectedRoomGuid);
-            parsedCapacity = parsedCapacity > 0 ? parsedCapacity : selectedRoom?.CapacityDefault ?? parsedCapacity;
-        }
+        var participantCount = Math.Max(capacity.GetValueOrDefault(), 0);
 
         var vm = new RecommendationViewModel
         {
             Date = parsedDate.ToString("yyyy-MM-dd"),
             StartTime = parsedStart.ToString("HH:mm"),
             EndTime = parsedEnd.ToString("HH:mm"),
-            Capacity = parsedCapacity,
-            SelectedRoomId = selectedRoom?.Id.ToString() ?? selectedRoomId ?? string.Empty,
-            SelectedRoomName = selectedRoom?.RoomName ?? string.Empty,
-            SelectedRoomLocation = selectedRoom?.Location ?? selectedRoom?.Building ?? string.Empty,
-            SelectedRoomFacilities = selectedRoom is null ? string.Empty : BuildFacilities(selectedRoom),
-            HasSearch = hasSearch
+            Capacity = participantCount,
+            Keyword = keyword?.Trim() ?? string.Empty,
+            SelectedFacilities = selectedFacilities,
+            FacilityOptions = allRooms
+                .SelectMany(r => RoomFacilityHelper.GetFacilities(r))
+                .Where(f => !string.IsNullOrWhiteSpace(f.Tag))
+                .Select(f => f.Tag)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(t => t)
+                .ToList(),
+            HasSearch = hasSearch,
+            WeightAvailability = WeightAvailability,
+            WeightFeasibility = WeightFeasibility,
+            WeightCapacity = WeightCapacity,
+            WeightHistory = WeightHistory
         };
 
-        if (hasSearch && parsedEnd > parsedStart)
+        if (!hasSearch)
+            return View(vm);
+
+        if (parsedEnd <= parsedStart)
         {
-            vm.Results = await BuildRecommendationResultsAsync(parsedDate, parsedStart, parsedEnd, parsedCapacity, selectedRoom);
+            vm.Notice = "Jam selesai harus lebih besar dari jam mulai.";
+            return View(vm);
         }
+
+        if (!BookingHoursPolicy.IsWithin(parsedDate, parsedStart, parsedEnd))
+        {
+            vm.Notice = BookingHoursPolicy.Message(parsedDate);
+            return View(vm);
+        }
+
+        var blocked = await _reservationSvc.GetBlockedRoomsAsync(parsedDate, parsedStart, parsedEnd);
+        vm.HiddenBusyCount = allRooms.Count(r => blocked.Busy.Contains(r.Id));
+        vm.HiddenLectureCount = allRooms.Count(r => !blocked.Busy.Contains(r.Id) && blocked.Lecture.Contains(r.Id));
+
+        var candidates = allRooms
+            .Where(r => !blocked.IsBlocked(r.Id))
+            .Where(r => r.CapacityMax >= participantCount)
+            .Where(r => MatchesKeyword(r, vm.Keyword))
+            .Where(r => MatchesFacilities(r, selectedFacilities))
+            .ToList();
+
+        var approvalStats = await _reservationSvc.GetRoomApprovalStatsAsync();
+        vm.Results = BuildRecommendedRooms(candidates, participantCount, approvalStats);
 
         return View(vm);
     }
+
+    // =====================================================================
+    // FORM PEMINJAMAN
+    // =====================================================================
     public async Task<IActionResult> Submission(string? roomId, string? date, string? startTime, string? endTime)
     {
-        ConfigureShell("Mahasiswa", nameof(Submission));
+        ConfigureShell("Mahasiswa", nameof(Index));
 
         var rooms = await _roomSvc.GetAllAsync();
         var activeRooms = rooms.Where(r => r.IsActive).ToList();
-
-        var selectedRoomName = string.Empty;
-        if (!string.IsNullOrWhiteSpace(roomId) && Guid.TryParse(roomId, out var parsedRoomId))
-        {
-            selectedRoomName = activeRooms.FirstOrDefault(r => r.Id == parsedRoomId)?.RoomName ?? string.Empty;
-        }
 
         DateTime? eventDate = null;
         if (!string.IsNullOrWhiteSpace(date) && DateTime.TryParse(date, out var parsedDate))
@@ -188,8 +222,40 @@ public class MahasiswaController : BaseDashboardController
         if (!string.IsNullOrWhiteSpace(endTime) && TimeSpan.TryParse(endTime, out var parsedEnd))
             eventEnd = parsedEnd;
 
-        var roleName = HttpContext.Session.GetString(AuthService.SessionRoleNameKey) ?? string.Empty;
-        var defaultOrganization = roleName is "dosen" or "kaprodi" ? roleName : string.Empty;
+        // Kalau tanggal + jam sudah diketahui, tampilkan HANYA ruangan yang masih kosong
+        var notice = string.Empty;
+        var visibleRooms = activeRooms;
+        if (eventDate.HasValue && eventStart.HasValue && eventEnd.HasValue && eventEnd > eventStart)
+        {
+            var slotDate = DateOnly.FromDateTime(eventDate.Value);
+            var slotStart = TimeOnly.FromTimeSpan(eventStart.Value);
+            var slotEnd = TimeOnly.FromTimeSpan(eventEnd.Value);
+
+            var blocked = await _reservationSvc.GetBlockedRoomsAsync(slotDate, slotStart, slotEnd);
+            visibleRooms = activeRooms.Where(r => !blocked.IsBlocked(r.Id)).ToList();
+
+            if (Guid.TryParse(roomId, out var wantedId) && blocked.IsBlocked(wantedId))
+            {
+                var wantedName = activeRooms.FirstOrDefault(r => r.Id == wantedId)?.RoomName ?? "Ruangan pilihan";
+                var reason = blocked.Busy.Contains(wantedId) ? "sudah dipinjam" : "dipakai untuk jam pembelajaran";
+                notice = $"{wantedName} {reason} pada jadwal tersebut. Ubah jam kegiatan atau pilih ruangan lain yang masih kosong.";
+            }
+        }
+
+        if (string.IsNullOrEmpty(notice) && eventDate.HasValue && eventStart.HasValue && eventEnd.HasValue
+    && !BookingHoursPolicy.IsWithin(
+        DateOnly.FromDateTime(eventDate.Value),
+        TimeOnly.FromTimeSpan(eventStart.Value),
+        TimeOnly.FromTimeSpan(eventEnd.Value)))
+        {
+            notice = BookingHoursPolicy.Message(DateOnly.FromDateTime(eventDate.Value));
+        }
+
+        var selectedRoomName = string.Empty;
+        if (!string.IsNullOrWhiteSpace(roomId) && Guid.TryParse(roomId, out var parsedRoomId))
+        {
+            selectedRoomName = visibleRooms.FirstOrDefault(r => r.Id == parsedRoomId)?.RoomName ?? string.Empty;
+        }
 
         var vm = new SubmissionViewModel
         {
@@ -198,18 +264,48 @@ public class MahasiswaController : BaseDashboardController
             EventDate = eventDate,
             StartTime = eventStart,
             EndTime = eventEnd,
-            SelectedRoomId = roomId,
+            SelectedRoomId = Guid.TryParse(roomId, out var safeRoomId) ? safeRoomId.ToString() : null,
             SelectedRoomName = selectedRoomName,
-            RoomOptions = activeRooms
-                .Select(r => new SelectListItem
-                {
-                    Value = r.Id.ToString(),
-                    Text = $"{r.RoomName} - {r.CapacityDefault} orang",
-                    Selected = string.Equals(r.Id.ToString(), roomId, StringComparison.OrdinalIgnoreCase)
-                })
-                .ToList()
+            Notice = notice,
+            RoomOptions = visibleRooms.Select(BuildRoomItem).ToList()
         };
         return View(vm);
+    }
+
+    // Dipanggil JavaScript di form setiap tanggal / jam berubah
+    [HttpGet]
+    public async Task<IActionResult> AvailableRooms(string? date, string? startTime, string? endTime)
+    {
+        var activeRooms = (await _roomSvc.GetAllAsync()).Where(r => r.IsActive).ToList();
+
+        if (!TryParseSlot(date, startTime, endTime, out var slotDate, out var slotStart, out var slotEnd))
+        {
+            return Json(new
+            {
+                success = true,
+                filtered = false,
+                hiddenBusy = 0,
+                hiddenLecture = 0,
+                rooms = activeRooms.Select(BuildRoomItem).ToList()
+            });
+        }
+
+        if (slotEnd <= slotStart)
+            return Json(new { success = false, message = "Jam selesai harus lebih besar dari jam mulai." });
+
+        if (!BookingHoursPolicy.IsWithin(slotDate, slotStart, slotEnd))
+            return Json(new { success = false, message = BookingHoursPolicy.Message(slotDate) });
+
+        var blocked = await _reservationSvc.GetBlockedRoomsAsync(slotDate, slotStart, slotEnd);
+
+        return Json(new
+        {
+            success = true,
+            filtered = true,
+            hiddenBusy = activeRooms.Count(r => blocked.Busy.Contains(r.Id)),
+            hiddenLecture = activeRooms.Count(r => !blocked.Busy.Contains(r.Id) && blocked.Lecture.Contains(r.Id)),
+            rooms = activeRooms.Where(r => !blocked.IsBlocked(r.Id)).Select(BuildRoomItem).ToList()
+        });
     }
 
     [HttpGet]
@@ -238,7 +334,11 @@ public class MahasiswaController : BaseDashboardController
 
         var firstDate = new DateOnly(calendarYear, calendarMonth, 1);
         var totalDays = DateTime.DaysInMonth(calendarYear, calendarMonth);
+        var lastDate = new DateOnly(calendarYear, calendarMonth, totalDays);
         var days = new List<object>();
+
+        // Jadwal kuliah satu bulan penuh (1 query)
+        var lectureSlots = await _reservationSvc.GetLectureSlotsAsync(room.Id, firstDate, lastDate);
 
         for (var day = 1; day <= totalDays; day++)
         {
@@ -247,6 +347,28 @@ public class MahasiswaController : BaseDashboardController
             var isBooked = reservations.Count > 0;
             var isPast = slotDate < today;
             var isAvailable = !isBooked && !isPast;
+
+            var bookedSlots = reservations
+                .Select(r => new
+                {
+                    activity = r.ActivityName,
+                    startTime = r.StartTime.ToString("HH:mm"),
+                    endTime = r.EndTime.ToString("HH:mm"),
+                    isLecture = false
+                })
+                .Concat(lectureSlots
+                    .Where(l => l.SlotDate == slotDate)
+                    .Select(l => new
+                    {
+                        activity = string.IsNullOrWhiteSpace(l.Label) ? "Jam kuliah" : l.Label!,
+                        startTime = l.StartTime.ToString("HH:mm"),
+                        endTime = l.EndTime.ToString("HH:mm"),
+                        isLecture = true
+                    }))
+                .OrderBy(x => x.startTime)
+                .ToList();
+
+            var bookingWindow = BookingHoursPolicy.WindowFor(slotDate);
 
             days.Add(new
             {
@@ -257,14 +379,9 @@ public class MahasiswaController : BaseDashboardController
                 isAvailable,
                 isPast,
                 isBooked,
-                startTime = "08:00",
-                endTime = "16:00",
-                bookedSlots = reservations.Select(r => new
-                {
-                    activity = r.ActivityName,
-                    startTime = r.StartTime.ToString("HH:mm"),
-                    endTime = r.EndTime.ToString("HH:mm")
-                }).ToList()
+                startTime = bookingWindow.Start.ToString("HH:mm"),
+                endTime = bookingWindow.End.ToString("HH:mm"),
+                bookedSlots
             });
         }
 
@@ -278,16 +395,7 @@ public class MahasiswaController : BaseDashboardController
                 monthLabel = firstDate.ToString("MMMM yyyy", new CultureInfo("id-ID")),
                 firstDayOffset = ((int)new DateTime(calendarYear, calendarMonth, 1).DayOfWeek + 6) % 7
             },
-            room = new
-            {
-                id = room.Id,
-                name = room.RoomName,
-                capacity = room.CapacityDefault,
-                facilities = BuildFacilities(room),
-                location = room.Location ?? room.Building ?? "-",
-                notes = room.Notes ?? "-",
-                imageUrls = room.ImageUrls
-            },
+            room = BuildRoomItem(room),
             days
         });
     }
@@ -348,7 +456,6 @@ public class MahasiswaController : BaseDashboardController
     List<Guid> roomIds,
     string? borrowerName,
     string? borrowerIdentifier,
-    string? activityType,
     IFormFile? letterDocument,
     IFormFile? proposalDocument,
     IFormFile? signatureDocument,
@@ -387,6 +494,9 @@ public class MahasiswaController : BaseDashboardController
             if (parsedEnd <= parsedStart)
                 return Json(new { success = false, message = "Waktu selesai harus lebih besar dari waktu mulai." });
 
+            if (!BookingHoursPolicy.IsWithin(parsedDate, parsedStart, parsedEnd))
+                return Json(new { success = false, message = BookingHoursPolicy.Message(parsedDate) });
+
             var rooms = new List<Room>();
             foreach (var id in roomIds)
             {
@@ -396,8 +506,10 @@ public class MahasiswaController : BaseDashboardController
                 rooms.Add(r);
             }
 
-            var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(parsedDate, parsedStart, parsedEnd);
-            var busyRooms = rooms.Where(r => busyRoomIds.Contains(r.Id)).ToList();
+            // Cek di server: ruangan sudah dipinjam / bentrok jam kuliah
+            var blocked = await _reservationSvc.GetBlockedRoomsAsync(parsedDate, parsedStart, parsedEnd);
+
+            var busyRooms = rooms.Where(r => blocked.Busy.Contains(r.Id)).ToList();
             if (busyRooms.Count > 0)
             {
                 var names = string.Join(", ", busyRooms.Select(r => r.RoomName));
@@ -405,6 +517,17 @@ public class MahasiswaController : BaseDashboardController
                 {
                     success = false,
                     message = $"Ruang berikut sedang dipinjam pada slot tersebut: {names}. Silakan ubah pilihan atau tanggal."
+                });
+            }
+
+            var lectureRooms = rooms.Where(r => blocked.Lecture.Contains(r.Id)).ToList();
+            if (lectureRooms.Count > 0)
+            {
+                var names = string.Join(", ", lectureRooms.Select(r => r.RoomName));
+                return Json(new
+                {
+                    success = false,
+                    message = $"Ruang berikut dipakai untuk jam pembelajaran (kuliah) pada slot tersebut dan tidak bisa dipinjam: {names}. Silakan pilih jam atau ruangan lain."
                 });
             }
 
@@ -495,74 +618,113 @@ public class MahasiswaController : BaseDashboardController
         return View(BuildCurrentProfile(model));
     }
 
-    private async Task<List<RecommendedRoomViewModel>> BuildRecommendationResultsAsync(
-        DateOnly date,
-        TimeOnly start,
-        TimeOnly end,
-        int participantCount,
-        Room? selectedRoom)
+    // =====================================================================
+    // HELPER
+    // =====================================================================
+
+    private static bool TryParseSlot(
+        string? date, string? startTime, string? endTime,
+        out DateOnly slotDate, out TimeOnly slotStart, out TimeOnly slotEnd)
     {
-        var rooms = await _roomSvc.GetAllAsync();
-        var busyRoomIds = await _reservationSvc.GetBusyRoomIdsAsync(date, start, end);
-        var activeRooms = rooms
-            .Where(r => r.IsActive && !busyRoomIds.Contains(r.Id) && r.CapacityMax >= participantCount)
-            .ToList();
+        slotDate = default;
+        slotStart = default;
+        slotEnd = default;
 
-        if (!activeRooms.Any())
-            return [];
-
-        var maxCapacity = Math.Max(1, activeRooms.Max(r => r.CapacityMax));
-        var scoredRooms = activeRooms.Select(room =>
-        {
-            double capacityScore = participantCount > 0
-                ? 1.0 - Math.Abs(room.CapacityDefault - participantCount) / (double)maxCapacity
-                : room.CapacityDefault / (double)maxCapacity;
-            capacityScore = Math.Max(0, capacityScore);
-
-            double facilityScore = room.RequiresLabPermit ? 0.70 : 1.00;
-            double similarityScore = selectedRoom is null ? 1.00 : CalculateRoomSimilarity(room, selectedRoom);
-            double selectedRoomBonus = selectedRoom is not null && room.Id == selectedRoom.Id ? 0.08 : 0.00;
-
-            var score = ((capacityScore * 0.40) + (facilityScore * 0.20) + (similarityScore * 0.40) + selectedRoomBonus) * 100;
-            return (Room: room, Score: Math.Min(100, Math.Round(score, 2)));
-        })
-        .OrderByDescending(x => x.Score)
-        .ThenBy(x => x.Room.CapacityDefault)
-        .Take(5)
-        .ToList();
-
-        return scoredRooms.Select(x => new RecommendedRoomViewModel
-        {
-            RoomId = x.Room.Id.ToString(),
-            Name = x.Room.RoomName,
-            Location = x.Room.Location ?? x.Room.Building ?? "-",
-            Facilities = BuildFacilities(x.Room),
-            Capacity = x.Room.CapacityDefault,
-            Score = (int)Math.Round(x.Score)
-        }).ToList();
+        return !string.IsNullOrWhiteSpace(date) && DateOnly.TryParse(date, out slotDate)
+            && !string.IsNullOrWhiteSpace(startTime) && TimeOnly.TryParse(startTime, out slotStart)
+            && !string.IsNullOrWhiteSpace(endTime) && TimeOnly.TryParse(endTime, out slotEnd);
     }
 
-    private static double CalculateRoomSimilarity(Room candidate, Room selectedRoom)
+    private static bool MatchesKeyword(Room room, string keyword)
     {
-        if (candidate.Id == selectedRoom.Id)
-            return 1.00;
+        if (string.IsNullOrWhiteSpace(keyword)) return true;
 
-        var score = 0.35;
+        var haystack = string.Join(" ",
+            room.RoomName,
+            room.Location ?? string.Empty,
+            room.Building ?? string.Empty,
+            RoomFacilityHelper.GetFacilitiesText(room));
 
-        if (!string.IsNullOrWhiteSpace(candidate.Building) &&
-            string.Equals(candidate.Building, selectedRoom.Building, StringComparison.OrdinalIgnoreCase))
-        {
-            score += 0.20;
-        }
+        return haystack.Contains(keyword, StringComparison.OrdinalIgnoreCase);
+    }
 
-        if (candidate.RequiresLabPermit == selectedRoom.RequiresLabPermit)
-            score += 0.15;
+    private static bool MatchesFacilities(Room room, List<string> selectedFacilities)
+    {
+        if (selectedFacilities.Count == 0) return true;
 
-        var maxCapacity = Math.Max(1, Math.Max(candidate.CapacityMax, selectedRoom.CapacityMax));
-        var capacitySimilarity = 1.0 - Math.Abs(candidate.CapacityDefault - selectedRoom.CapacityDefault) / (double)maxCapacity;
-        score += Math.Max(0, capacitySimilarity) * 0.30;
+        var tags = RoomFacilityHelper.GetFacilities(room)
+            .Select(f => f.Tag)
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return Math.Clamp(score, 0.0, 1.0);
+        return selectedFacilities.All(f => tags.Contains(f));
+    }
+
+    /// <summary>
+    /// Skor probabilitas per ruangan (0-100), SAW dengan 4 komponen:
+    ///  - Ketersediaan (40%), Kelayakan ruang (20%), Kecocokan kapasitas (20%), Riwayat persetujuan (20%)
+    /// </summary>
+    private static List<RecommendedRoomViewModel> BuildRecommendedRooms(
+        List<Room> candidates,
+        int participantCount,
+        Dictionary<Guid, (int Approved, int Decided)> approvalStats)
+    {
+        if (candidates.Count == 0) return [];
+
+        var maxCapacity = Math.Max(1, candidates.Max(r => r.CapacityMax));
+
+        return candidates
+            .Select(room =>
+            {
+                double availability = 1.0;
+                double feasibility = room.RequiresLabPermit ? 0.60 : 1.00;
+
+                double capacityFit = participantCount > 0
+                    ? 1.0 - Math.Abs(room.CapacityDefault - participantCount) / (double)maxCapacity
+                    : room.CapacityDefault / (double)maxCapacity;
+                capacityFit = Math.Clamp(capacityFit, 0.0, 1.0);
+
+                approvalStats.TryGetValue(room.Id, out var stat);
+                double history = stat.Decided > 0 ? stat.Approved / (double)stat.Decided : 0.50;
+
+                var availabilityPts = availability * WeightAvailability * 100;
+                var feasibilityPts = feasibility * WeightFeasibility * 100;
+                var capacityPts = capacityFit * WeightCapacity * 100;
+                var historyPts = history * WeightHistory * 100;
+
+                var photo = RoomImageHelper.GetImageUrls(room).FirstOrDefault() ?? string.Empty;
+
+                return new RecommendedRoomViewModel
+                {
+                    RoomId = room.Id.ToString(),
+                    Name = room.RoomName,
+                    Location = room.Location ?? room.Building ?? "-",
+                    ImageUrl = photo,
+                    Capacity = room.CapacityDefault,
+                    CapacityMax = room.CapacityMax,
+                    RequiresLabPermit = room.RequiresLabPermit,
+                    Facilities = RoomFacilityHelper.GetFacilitiesText(room),
+                    FacilityItems = RoomFacilityHelper.GetFacilities(room),
+
+                    Score = (int)Math.Round(availabilityPts + feasibilityPts + capacityPts + historyPts),
+
+                    AvailabilityValue = (int)Math.Round(availability * 100),
+                    FeasibilityValue = (int)Math.Round(feasibility * 100),
+                    CapacityValue = (int)Math.Round(capacityFit * 100),
+                    HistoryValue = (int)Math.Round(history * 100),
+                    AvailabilityPoints = Math.Round(availabilityPts, 1),
+                    FeasibilityPoints = Math.Round(feasibilityPts, 1),
+                    CapacityPoints = Math.Round(capacityPts, 1),
+                    HistoryPoints = Math.Round(historyPts, 1),
+
+                    ApprovedCount = stat.Approved,
+                    DecidedCount = stat.Decided
+                };
+            })
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Capacity)
+            .ThenBy(x => x.Name)
+            .ToList();
     }
 
     private async Task<string?> SaveReservationFileAsync(IFormFile? file, string prefix)
@@ -588,22 +750,17 @@ public class MahasiswaController : BaseDashboardController
         Id = room.Id.ToString(),
         Name = room.RoomName,
         Location = room.Location ?? room.Building ?? "-",
-        Facilities = BuildFacilities(room),
+        Building = room.Building ?? string.Empty,
+        Floor = room.Floor,
+        Facilities = RoomFacilityHelper.GetFacilitiesText(room),
+        FacilityItems = RoomFacilityHelper.GetFacilities(room),
+        Description = RoomFacilityHelper.GetShortDescription(room),
         Notes = room.Notes ?? "-",
         Capacity = room.CapacityDefault,
+        CapacityMin = room.CapacityMin,
+        CapacityMax = room.CapacityMax,
+        RequiresLabPermit = room.RequiresLabPermit,
         IsAvailable = room.IsActive,
-        ImageUrls = room.ImageUrls
+        ImageUrls = RoomImageHelper.GetImageUrls(room)
     };
-
-    private static string BuildFacilities(Room room)
-    {
-        if (!string.IsNullOrWhiteSpace(room.Description))
-            return room.Description;
-
-        var facilities = new List<string> { $"Kapasitas {room.CapacityDefault} orang" };
-        if (room.RequiresLabPermit)
-            facilities.Add("Membutuhkan izin lab");
-
-        return string.Join(", ", facilities);
-    }
 }

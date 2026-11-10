@@ -1,18 +1,18 @@
 @model SubmissionViewModel
 @{
     ViewData["Title"] = "Ajukan Peminjaman";
-    ViewData["PageSubtitle"] = "Lengkapi data peminjam, dokumen, dan hasil pembacaan OCR sebelum mengirim pengajuan.";
+    ViewData["PageSubtitle"] = "Lengkapi data peminjam, jadwal, ruangan, dan dokumen sebelum mengirim pengajuan.";
     Layout = "~/Views/Shared/_DashboardLayout.cshtml";
 }
 
 <section class="stack-lg">
     <section class="panel panel-readable">
         <div class="step-tracker">
-            <div class="step active"><span class="num">1</span> Data Peminjam</div>
+            <div class="step active"><span class="num">1</span> Data Peminjam &amp; Ruangan</div>
             <div class="line"></div>
             <div class="step"><span class="num">2</span> Upload Dokumen</div>
             <div class="line"></div>
-            <div class="step"><span class="num">3</span> Hasil Pembacaan OCR</div>
+            <div class="step"><span class="num">3</span> Detail Kegiatan</div>
         </div>
 
         <div class="panel-header">
@@ -22,13 +22,23 @@
             </div>
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(Model.SelectedRoomName))
+        @if (!string.IsNullOrWhiteSpace(Model.Notice))
+        {
+            <div class="callout warning">
+                <strong>Perhatian</strong>
+                <p>@Model.Notice</p>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.SelectedRoomName))
         {
             <div class="callout success">
                 <strong>Ruangan terpilih</strong>
                 <p>
-                    @Model.SelectedRoomName pada tanggal @(Model.EventDate?.ToString("dd MMM yyyy")) pukul
-                    @(Model.StartTime?.ToString(@"hh\:mm")) - @(Model.EndTime?.ToString(@"hh\:mm")).
+                    @Model.SelectedRoomName
+                    @if (Model.EventDate.HasValue && Model.StartTime.HasValue && Model.EndTime.HasValue)
+                    {
+                        <text>pada tanggal @(Model.EventDate.Value.ToString("dd MMM yyyy")) pukul @(Model.StartTime.Value.ToString(@"hh\:mm")) - @(Model.EndTime.Value.ToString(@"hh\:mm")).</text>
+                    }
                 </p>
             </div>
         }
@@ -37,8 +47,8 @@
             <div class="form-section-title">
                 <span>1</span>
                 <div>
-                    <h4>Data peminjam</h4>
-                    <p>Data ini diisi langsung oleh peminjam.</p>
+                    <h4>Data peminjam, jadwal, dan ruangan</h4>
+                    <p>Pilih tanggal dan jam dulu, maka hanya ruangan yang masih kosong yang akan ditampilkan.</p>
                 </div>
             </div>
 
@@ -53,27 +63,33 @@
                        readonly style="background-color: #f1f5f9; cursor: not-allowed;" />
             </div>
 
+            @* Kolom "Jenis kegiatan" sudah dihapus dari form *@
+
             <div class="form-group">
-                <label>Jenis kegiatan</label>
-                <input id="activityType" name="activityType" class="input" value="@Model.ActivityType"
-                       placeholder="Contoh: Seminar, rapat, pelatihan" />
+                <label>Tanggal kegiatan</label>
+                <input type="date" id="eventDate" name="date" class="input"
+                       value="@(Model.EventDate?.ToString("yyyy-MM-dd"))" />
             </div>
 
             <div class="form-group">
-                <label>Ruangan (bisa pilih lebih dari satu)</label>
-                <input class="input" id="roomSearchBox" placeholder="Cari nama ruangan..."
-                       onkeyup="fnFilterRoomCheckbox()" style="margin-bottom:8px;" />
-                <div id="roomCheckboxList"
-                     style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;">
-                    @foreach (var room in Model.RoomOptions)
-                    {
-                        <label class="room-checkbox-item" data-room-name="@room.Text.ToLower()"
-                               style="display:flex;align-items:center;gap:8px;font-size:.85rem;">
-                            <input type="checkbox" name="roomIds" value="@room.Value" @(room.Selected ? "checked" : "") />
-                            <span>@room.Text</span>
-                        </label>
-                    }
-                </div>
+                <label>Jam mulai</label>
+                <input type="time" id="startTime" name="startTime" class="input"
+                       value="@(Model.StartTime?.ToString(@"hh\:mm"))" />
+            </div>
+
+            <div class="form-group">
+                <label>Jam selesai</label>
+                <input type="time" id="endTime" name="endTime" class="input"
+                       value="@(Model.EndTime?.ToString(@"hh\:mm"))" />
+                <small class="muted">Jam peminjaman: Senin&ndash;Jumat 16.00&ndash;18.00 WIB, Sabtu&ndash;Minggu 06.00&ndash;18.00 WIB. Ruangan yang dipakai jam kuliah tidak bisa dipinjam.</small>
+            </div>
+
+            <div class="form-group">
+                <label>Ruangan yang masih kosong (bisa pilih lebih dari satu)</label>
+                <input class="input" id="roomSearchBox" placeholder="Cari nama ruangan, lokasi, atau fasilitas..."
+                       style="margin-bottom:8px;" />
+                <div id="roomCheckboxList" class="room-checkbox-list"></div>
+                <div class="room-slot-info-bar" id="roomSlotInfo"></div>
                 <small class="muted" id="roomSelectedCount">0 ruangan dipilih</small>
             </div>
 
@@ -90,7 +106,7 @@
                     <label style="margin-bottom: 0;">Dokumen surat peminjaman ruang (format PDF)</label>
                     <a href="/templates/Template_Surat_Peminjaman.docx" download class="text-primary"
                        style="font-size: 0.85em; text-decoration: none; font-weight: 500;">
-                        <i class="fa fa-download"></i> Unduh Template Surat
+                        <i class="bi bi-download"></i> Unduh Template Surat
                     </a>
                 </div>
                 <input type="file" id="letterDocument" name="letterDocument" class="input" accept=".pdf" />
@@ -109,7 +125,7 @@
             </div>
 
             <div class="actions-between compact-actions">
-                <p class="muted">Klik tombol OCR setelah surat peminjaman ruang diunggah.</p>
+                <p class="muted">Klik tombol OCR setelah surat peminjaman ruang diunggah. Tanggal dan jam di atas ikut terisi otomatis.</p>
                 <button type="button" id="btnOcr" class="btn btn-primary" onclick="fnExtractOcr(event)">
                     Baca Surat Otomatis
                 </button>
@@ -118,8 +134,8 @@
             <div class="form-section-title">
                 <span>3</span>
                 <div>
-                    <h4>Hasil pembacaan OCR</h4>
-                    <p>Field berikut akan terisi otomatis dari surat peminjaman setelah proses OCR selesai.</p>
+                    <h4>Detail kegiatan</h4>
+                    <p>Field berikut akan terisi otomatis dari surat peminjaman setelah proses OCR selesai. Periksa kembali sebelum mengirim.</p>
                 </div>
             </div>
 
@@ -139,31 +155,13 @@
             </div>
 
             <div class="form-group">
-                <label>Tanggal</label>
-                <input type="date" id="eventDate" name="date" class="input"
-                       value="@(Model.EventDate?.ToString("yyyy-MM-dd"))" />
-            </div>
-
-            <div class="form-group">
-                <label>Jam mulai</label>
-                <input type="time" id="startTime" name="startTime" class="input"
-                       value="@(Model.StartTime?.ToString(@"hh\:mm"))" />
-            </div>
-
-            <div class="form-group">
-                <label>Jam selesai</label>
-                <input type="time" id="endTime" name="endTime" class="input"
-                       value="@(Model.EndTime?.ToString(@"hh\:mm"))" />
-            </div>
-
-            <div class="form-group">
                 <label>Jumlah peserta</label>
                 <input type="number" id="participants" name="participantCount" class="input" min="1"
                        value="@Model.Participants" />
             </div>
 
             <div class="actions-between">
-                <a asp-action="Calendar" class="btn btn-secondary">Kembali ke kalender</a>
+                <a asp-action="Index" class="btn btn-secondary">Kembali ke dashboard</a>
                 <button class="btn btn-primary" type="button" onclick="fnAjukan()">Ajukan sekarang</button>
             </div>
         </form>
@@ -172,10 +170,169 @@
 
 @section Scripts {
     <script>
+        var initialRooms = @Json.Serialize(Model.RoomOptions);
+        var wantedRoomId = @Json.Serialize(Model.SelectedRoomId ?? string.Empty);
+        var roomNameById = {};
+        var roomRefreshSeq = 0;
+
         function fnEscapeHtml(value) {
-            return $('<div/>').text(value || '').html();
+            return $('<div/>').text(value === null || value === undefined ? '' : String(value)).html();
         }
 
+        function fnEscapeAttr(value) {
+            return fnEscapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // ------------------------------------------------------------
+        //  Daftar ruangan (hanya yang masih kosong)
+        // ------------------------------------------------------------
+        function fnGetCheckedRoomIds() {
+            return $('input[name="roomIds"]:checked').map(function () { return $(this).val(); }).get();
+        }
+
+        function fnRenderRoomOptions(rooms, checkedIds) {
+            var $list = $('#roomCheckboxList');
+            rooms = rooms || [];
+
+            rooms.forEach(function (r) { roomNameById[r.id] = r.name; });
+
+            if (rooms.length === 0) {
+                $list.html('<div class="room-empty-state">Tidak ada ruangan yang kosong pada jadwal ini. Coba ubah tanggal atau jam kegiatan.</div>');
+                fnUpdateSelectedCount();
+                return;
+            }
+
+            var html = rooms.map(function (room) {
+                var meta = ['Kapasitas ' + room.capacity + ' orang'];
+                if (room.location && room.location !== '-') meta.push(room.location);
+                if (room.floor) meta.push('Lantai ' + room.floor);
+
+                var items = room.facilityItems || [];
+                var chips = items.length === 0
+                    ? '<span class="facility-chip empty">Fasilitas belum diisi</span>'
+                    : items.slice(0, 6).map(function (f) {
+                        return '<span class="facility-chip"><i class="bi ' + fnEscapeAttr(f.icon || 'bi-check2-circle') + '"></i>' + fnEscapeHtml(f.name) + '</span>';
+                    }).join('') + (items.length > 6 ? '<span class="facility-chip more">+' + (items.length - 6) + ' lagi</span>' : '');
+
+                var searchText = (room.name + ' ' + room.location + ' ' + room.facilities).toLowerCase();
+                var checked = checkedIds.indexOf(room.id) !== -1 ? ' checked' : '';
+
+                return '<label class="room-checkbox-item" data-search="' + fnEscapeAttr(searchText) + '">' +
+                    '<input type="checkbox" name="roomIds" value="' + fnEscapeAttr(room.id) + '"' + checked + ' />' +
+                    '<div>' +
+                    '<div class="room-opt-title">' + fnEscapeHtml(room.name) + '</div>' +
+                    '<div class="room-opt-meta">' + fnEscapeHtml(meta.join(' • ')) + '</div>' +
+                    '<div class="facility-row">' + chips + '</div>' +
+                    '</div>' +
+                    '</label>';
+            }).join('');
+
+            $list.html(html);
+            fnFilterRoomCheckbox();
+            fnUpdateSelectedCount();
+        }
+
+        function fnUpdateSelectedCount() {
+            $('#roomSelectedCount').text(fnGetCheckedRoomIds().length + ' ruangan dipilih');
+        }
+
+        function fnFilterRoomCheckbox() {
+            var keyword = ($('#roomSearchBox').val() || '').toLowerCase().trim();
+            $('#roomCheckboxList .room-checkbox-item').each(function () {
+                var text = ($(this).attr('data-search') || '');
+                $(this).toggle(keyword === '' || text.indexOf(keyword) !== -1);
+            });
+        }
+
+        // Jendela jam peminjaman (harus sama dengan BookingHoursPolicy.cs):
+        // Senin-Jumat 16:00-18:00, Sabtu-Minggu 06:00-18:00
+        function fnBookingWindow(dateStr) {
+            var day = new Date(dateStr + 'T00:00:00').getDay();   // 0 = Minggu, 6 = Sabtu
+            var weekend = (day === 0 || day === 6);
+            return weekend
+                ? { start: '06:00', end: '18:00', message: 'Pada hari Sabtu dan Minggu, peminjaman hanya bisa pukul 06.00 - 18.00 WIB.' }
+                : { start: '16:00', end: '18:00', message: 'Pada hari Senin sampai Jumat, peminjaman hanya bisa pukul 16.00 - 18.00 WIB.' };
+        }
+
+        function fnSlotIsComplete() {
+            return $('#eventDate').val() && $('#startTime').val() && $('#endTime').val();
+        }
+
+        function fnSetSlotInfo(text, warn) {
+            $('#roomSlotInfo').text(text || '').toggleClass('warn', !!warn);
+        }
+
+        // Dipanggil saat tanggal / jam berubah (juga setelah OCR mengisi form)
+        function fnRefreshRoomOptions() {
+            if (!fnSlotIsComplete()) {
+                fnSetSlotInfo('Isi tanggal dan jam kegiatan untuk menampilkan hanya ruangan yang masih kosong.', false);
+                return;
+            }
+
+            if ($('#endTime').val() <= $('#startTime').val()) {
+                fnSetSlotInfo('Jam selesai harus lebih besar dari jam mulai.', true);
+                return;
+            }
+
+            var win = fnBookingWindow($('#eventDate').val());
+            if ($('#startTime').val() < win.start || $('#endTime').val() > win.end) {
+                fnSetSlotInfo(win.message, true);
+                return;
+            }
+
+            var seq = ++roomRefreshSeq;
+            var checkedBefore = fnGetCheckedRoomIds();
+            fnSetSlotInfo('Memeriksa ruangan yang masih kosong...', false);
+
+            $.get('@Url.Action("AvailableRooms", "Mahasiswa")', {
+                date: $('#eventDate').val(),
+                startTime: $('#startTime').val(),
+                endTime: $('#endTime').val()
+            })
+                .done(function (res) {
+                    if (seq !== roomRefreshSeq) return;
+
+                    if (!res.success) {
+                        fnSetSlotInfo(res.message || 'Gagal memeriksa ruangan.', true);
+                        return;
+                    }
+
+                    var rooms = res.rooms || [];
+                    var availableIds = rooms.map(function (r) { return r.id; });
+
+                    var dropped = checkedBefore.filter(function (id) { return availableIds.indexOf(id) === -1; });
+                    if (dropped.length > 0) {
+                        var names = dropped.map(function (id) { return roomNameById[id] || 'Ruangan'; }).join(', ');
+                        fnToast(names + ' tidak tersedia pada jadwal ini (sudah dipinjam / jam kuliah) dan dilepas dari pilihan.', 'error');
+                    }
+
+                    var keep = checkedBefore.filter(function (id) { return availableIds.indexOf(id) !== -1; });
+
+                    if (wantedRoomId && availableIds.indexOf(wantedRoomId) !== -1) {
+                        keep.push(wantedRoomId);
+                        wantedRoomId = '';
+                    }
+
+                    fnRenderRoomOptions(rooms, keep);
+
+                    var hidden = [];
+                    if (res.hiddenBusy > 0) hidden.push(res.hiddenBusy + ' sudah dipinjam');
+                    if (res.hiddenLecture > 0) hidden.push(res.hiddenLecture + ' dipakai jam kuliah');
+
+                    var info = 'Menampilkan ' + rooms.length + ' ruangan yang masih kosong pada ' + $('#eventDate').val() +
+                        ', ' + $('#startTime').val() + ' - ' + $('#endTime').val() + '.';
+                    if (hidden.length > 0) info += ' Disembunyikan: ' + hidden.join(', ') + '.';
+                    fnSetSlotInfo(info, rooms.length === 0);
+                })
+                .fail(function () {
+                    if (seq !== roomRefreshSeq) return;
+                    fnSetSlotInfo('Gagal memeriksa ruangan yang kosong. Muat ulang halaman lalu coba lagi.', true);
+                });
+        }
+
+        // ------------------------------------------------------------
+        //  OCR
+        // ------------------------------------------------------------
         function fnApplyOcrData(data) {
             if (!data) return;
 
@@ -188,6 +345,8 @@
             $('#startTime').val(data.startTime || $('#startTime').val());
             $('#endTime').val(data.endTime || $('#endTime').val());
             $('#participants').val(data.participantCount || $('#participants').val());
+
+            fnRefreshRoomOptions();
         }
 
         function fnExtractOcr(event) {
@@ -234,32 +393,34 @@
             });
         }
 
-        function fnFilterRoomCheckbox() {
-            var keyword = ($('#roomSearchBox').val() || '').toLowerCase();
-            $('.room-checkbox-item').each(function () {
-                var name = ($(this).data('room-name') || '').toString();
-                $(this).toggle(name.indexOf(keyword) !== -1);
-            });
-        }
-
-        $(document).on('change', 'input[name="roomIds"]', function () {
-            var count = $('input[name="roomIds"]:checked').length;
-            $('#roomSelectedCount').text(count + ' ruangan dipilih');
-        });
-
+        // ------------------------------------------------------------
+        //  Kirim pengajuan
+        // ------------------------------------------------------------
         function fnAjukan() {
             if (!$('#borrowerName').val() || !$('#borrowerIdentifier').val()) {
                 fnToast('Nama peminjam dan NIM/NIP wajib diisi.', 'error');
                 return;
             }
 
-            if ($('input[name="roomIds"]:checked').length === 0) {
-                fnToast('Pilih minimal satu ruangan.', 'error');
+            if (!$('#activity').val() || !$('#eventDate').val() || !$('#startTime').val() || !$('#endTime').val()) {
+                fnToast('Lengkapi nama kegiatan, tanggal, jam mulai, dan jam selesai.', 'error');
                 return;
             }
 
-            if (!$('#activity').val() || !$('#eventDate').val() || !$('#startTime').val() || !$('#endTime').val()) {
-                fnToast('Lengkapi nama kegiatan, tanggal, jam mulai, dan jam selesai.', 'error');
+            if ($('#endTime').val() <= $('#startTime').val()) {
+                fnToast('Jam selesai harus lebih besar dari jam mulai.', 'error');
+                return;
+            }
+
+            
+            var bookingWin = fnBookingWindow($('#eventDate').val());
+            if ($('#startTime').val() < bookingWin.start || $('#endTime').val() > bookingWin.end) {
+                fnToast(bookingWin.message, 'error');
+                return;
+            }
+
+            if ($('input[name="roomIds"]:checked').length === 0) {
+                fnToast('Pilih minimal satu ruangan yang masih kosong.', 'error');
                 return;
             }
 
@@ -279,6 +440,7 @@
                         }, 900);
                     } else {
                         fnToast(res.message || 'Pengajuan gagal dikirim.', 'error');
+                        fnRefreshRoomOptions();
                     }
                 },
                 error: function () {
@@ -286,5 +448,37 @@
                 }
             });
         }
+
+        // ------------------------------------------------------------
+        //  Inisialisasi
+        // ------------------------------------------------------------
+        $(function () {
+            $('#roomSearchBox').on('input', fnFilterRoomCheckbox);
+            $(document).on('change', 'input[name="roomIds"]', fnUpdateSelectedCount);
+            // Pilih tanggal -> jam terisi otomatis sesuai jam peminjaman hari itu (bisa diubah)
+            $('#eventDate').on('change', function () {
+                if ($(this).val() && !$('#startTime').val() && !$('#endTime').val()) {
+                    var w = fnBookingWindow($(this).val());
+                    $('#startTime').val(w.start);
+                    $('#endTime').val(w.end);
+                }
+            });
+
+            $('#eventDate, #startTime, #endTime').on('change', fnRefreshRoomOptions);
+
+            var initialChecked = [];
+            var ids = (initialRooms || []).map(function (r) { return r.id; });
+            if (wantedRoomId && ids.indexOf(wantedRoomId) !== -1) {
+                initialChecked.push(wantedRoomId);
+                wantedRoomId = '';
+            }
+            fnRenderRoomOptions(initialRooms, initialChecked);
+
+            if (fnSlotIsComplete()) {
+                fnRefreshRoomOptions();
+            } else {
+                fnSetSlotInfo('Isi tanggal dan jam kegiatan untuk menampilkan hanya ruangan yang masih kosong.', false);
+            }
+        });
     </script>
 }
