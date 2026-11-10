@@ -5,6 +5,7 @@ using Astra.Mvc.ViewModels.Wadek;
 using ASTRA.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Astra.Mvc.ViewModels.Mahasiswa;
 
 namespace Astra.Mvc.Wadek3.Controllers;
 
@@ -78,53 +79,71 @@ public class Wadek3Controller : BaseDashboardController
         return View(vm);
     }
 
-    public async Task<IActionResult> Approval(Guid reservationId)
+    public async Task<IActionResult> Approval(Guid? reservationId)
     {
         ConfigureShell("Wadek3", nameof(Approval));
 
-        // View mengharapkan ApprovalViewModel — ambil pending pertama sebagai contoh aktif
+        // Menu "Persetujuan" tanpa ID -> tampilkan pengajuan pertama yang menunggu keputusan
         var pending = await _approvalSvc.GetPendingVerificationAsync();
-        var first = pending
-            .FirstOrDefault(x => x.Id == reservationId);
+        var first = reservationId.HasValue
+            ? pending.FirstOrDefault(x => x.Id == reservationId.Value) ?? pending.FirstOrDefault()
+            : pending.FirstOrDefault();
 
-        var vm = first is null
-            ? new ApprovalViewModel()
-            : new ApprovalViewModel
+        if (first is null)
+            return View(new ApprovalViewModel());
+
+        // Pemeriksaan jadwal: bentrok jam kuliah & bentrok dengan peminjaman lain
+        var lectureRoomIds = await _reservationSvc.GetLectureRoomIdsAsync(
+            first.ReservationDate, first.StartTime, first.EndTime);
+        var lectureConflict = lectureRoomIds.Contains(first.RoomId);
+
+        var bookingClash = await _reservationSvc.HasCollisionAsync(
+            first.RoomId, first.ReservationDate, first.StartTime, first.EndTime, first.Id);
+
+        var room = first.Room;
+
+        var vm = new ApprovalViewModel
+        {
+            ReservationId = first.Id.ToString(),
+            Activity = first.ActivityName,
+            Documents = new List<string?>
             {
-                ReservationId = first.Id.ToString(),
-                Activity = first.ActivityName,
-                Documents = new List<string?>
-                {
-                    first.DocumentPath,
-                    first.ProposalPath,
-                    first.SignaturePath
-                }
-                .Where(x => !string.IsNullOrWhiteSpace(x))
-                .Cast<string>()
-                .ToList(),
+                first.DocumentPath,
+                first.ProposalPath,
+                first.SignaturePath
+            }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Cast<string>()
+            .ToList(),
 
-                DocumentStatus = "Lengkap",
-                Applicant = first.User?.FullName ?? "-",
-                Unit = first.Organization ?? first.Prodi ?? "-",
-                EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
-                TimeRange = $"{first.StartTime:HH\\:mm} - {first.EndTime:HH\\:mm}",
-                ProposedRoom = first.Room?.RoomName ?? "-",
-                MatchScore = (int)(first.SawScore ?? 0),
-                Conflicts = 0,
-                Considerations =
-                [
-                    new ApprovalConsiderationItemViewModel { Label = "Kegiatan akademik resmi",    Value = "Ya" },
-                    new ApprovalConsiderationItemViewModel { Label = "Kapasitas sesuai kebutuhan", Value = first.Room is not null && first.Room.CapacityMax >= first.ParticipantCount ? "Ya" : "Tidak" },
-                    new ApprovalConsiderationItemViewModel { Label = "Dokumen terunggah",          Value = string.IsNullOrWhiteSpace(first.DocumentPath) ? "Tidak" : "Ya" }
-                ],
-                Steps =
-                [
-                    new TimelineStepViewModel { Order = 1, Title = "Diajukan",     Status = "Selesai"          },
-                    new TimelineStepViewModel { Order = 2, Title = "Diproses",     Status = "Selesai"          },
-                    new TimelineStepViewModel { Order = 3, Title = "Diverifikasi", Status = "Selesai"          },
-                    new TimelineStepViewModel { Order = 4, Title = "Disetujui",    Status = "Sedang berjalan"  }
-                ]
-            };
+            DocumentStatus = "Lengkap",
+            Applicant = first.User?.FullName ?? "-",
+            Unit = first.Organization ?? first.Prodi ?? "-",
+            EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
+            TimeRange = $"{first.StartTime:HH\\:mm} - {first.EndTime:HH\\:mm}",
+            ProposedRoom = room?.RoomName ?? "-",
+            RoomCapacityText = room is null
+                ? string.Empty
+                : $"Kapasitas {room.CapacityDefault} orang (maks. {room.CapacityMax})",
+            RoomFacilities = room is null ? [] : RoomFacilityHelper.GetFacilities(room),
+            MatchScore = (int)(first.SawScore ?? 0),
+            Conflicts = (lectureConflict ? 1 : 0) + (bookingClash ? 1 : 0),
+            Considerations =
+            [
+                new ApprovalConsiderationItemViewModel { Label = "Kegiatan akademik resmi",       Value = "Ya" },
+                new ApprovalConsiderationItemViewModel { Label = "Kapasitas sesuai kebutuhan",    Value = room is not null && room.CapacityMax >= first.ParticipantCount ? "Ya" : "Tidak" },
+                new ApprovalConsiderationItemViewModel { Label = "Dokumen terunggah",             Value = string.IsNullOrWhiteSpace(first.DocumentPath) ? "Tidak" : "Ya" },
+                new ApprovalConsiderationItemViewModel { Label = "Bebas dari jam kuliah",         Value = lectureConflict ? "Tidak" : "Ya" },
+                new ApprovalConsiderationItemViewModel { Label = "Bebas bentrok peminjaman lain", Value = bookingClash ? "Tidak" : "Ya" }
+            ],
+            Steps =
+            [
+                new TimelineStepViewModel { Order = 1, Title = "Diajukan",     Status = "Selesai"          },
+                new TimelineStepViewModel { Order = 2, Title = "Diproses",     Status = "Selesai"          },
+                new TimelineStepViewModel { Order = 3, Title = "Diverifikasi", Status = "Selesai"          },
+                new TimelineStepViewModel { Order = 4, Title = "Disetujui",    Status = "Sedang berjalan"  }
+            ]
+        };
 
         return View(vm);
     }

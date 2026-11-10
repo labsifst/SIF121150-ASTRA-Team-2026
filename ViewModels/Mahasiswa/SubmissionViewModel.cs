@@ -1,5 +1,5 @@
 using Astra.Mvc.ViewModels.Common;
-using Microsoft.AspNetCore.Mvc.Rendering;
+using Astra.Mvc.ViewModels.Mahasiswa;
 
 public class SubmissionViewModel
 {
@@ -13,11 +13,13 @@ public class SubmissionViewModel
     public TimeSpan? EndTime { get; set; }
     public int Participants { get; set; }
     public string Description { get; set; } = string.Empty;
-    public string ActivityType { get; set; } = string.Empty;
+    // ActivityType (jenis kegiatan) sudah dihapus
     public string RequiredFacilities { get; set; } = string.Empty;
     public string? SelectedRoomId { get; set; }
     public string SelectedRoomName { get; set; } = string.Empty;
-    public List<SelectListItem> RoomOptions { get; set; } = new();
+
+    public List<RoomAvailabilityItemViewModel> RoomOptions { get; set; } = new();
+    public string Notice { get; set; } = string.Empty;
 
     public List<RoomCardViewModel> Recommendations { get; set; } = [];
     public List<string> Attachments { get; set; } = [];

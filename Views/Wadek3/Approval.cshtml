@@ -31,6 +31,53 @@
                 <span>Jam</span>
                 <strong>@(!string.IsNullOrWhiteSpace(Model.TimeRange) ? Model.TimeRange : "-")</strong>
             </div>
+
+            @if (Model.Conflicts > 0)
+            {
+                <div class="callout warning">
+                    <strong>Ada @Model.Conflicts bentrok jadwal</strong>
+                    <p>Ruangan ini bentrok dengan jam kuliah atau peminjaman lain. Periksa pertimbangan di bawah sebelum memberi keputusan.</p>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.ProposedRoom) && Model.ProposedRoom != "-")
+            {
+                <div class="room-detail-section-title">Ruangan yang diajukan</div>
+                <p style="margin:0 0 8px;">
+                    <strong>@Model.ProposedRoom</strong>
+                    @if (!string.IsNullOrWhiteSpace(Model.RoomCapacityText))
+                    {
+                        <text> &bull; @Model.RoomCapacityText</text>
+                    }
+                </p>
+                <div class="facility-row">
+                    @if (Model.RoomFacilities.Count == 0)
+                    {
+                        <span class="facility-chip empty">Fasilitas belum diisi</span>
+                    }
+                    else
+                    {
+                        foreach (var f in Model.RoomFacilities)
+                        {
+                            <span class="facility-chip"><i class="bi @f.Icon"></i>@f.Name</span>
+                        }
+                    }
+                </div>
+            }
+
+            @if (Model.Considerations.Any())
+            {
+                <div class="room-detail-section-title">Pertimbangan</div>
+                <div class="wadek-detail-list">
+                    @foreach (var c in Model.Considerations)
+                    {
+                        <div class="wadek-detail-row">
+                            <span>@c.Label</span>
+                            <strong>@c.Value</strong>
+                        </div>
+                    }
+                </div>
+            }
         </div>
 
         <div class="form-group wadek-note-area">

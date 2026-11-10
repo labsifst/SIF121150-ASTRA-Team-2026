@@ -19,11 +19,27 @@ public class RoomAvailabilityItemViewModel
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
+    public string Building { get; set; } = string.Empty;
+    public int? Floor { get; set; }
+
     public string Facilities { get; set; } = string.Empty;
+    public List<FacilityItemViewModel> FacilityItems { get; set; } = [];
+
+    public string Description { get; set; } = string.Empty;
     public string Notes { get; set; } = string.Empty;
     public int Capacity { get; set; }
+    public int CapacityMin { get; set; }
+    public int CapacityMax { get; set; }
+    public bool RequiresLabPermit { get; set; }
     public bool IsAvailable { get; set; }
     public List<string> ImageUrls { get; set; } = new();
+}
+
+public class FacilityItemViewModel
+{
+    public string Name { get; set; } = string.Empty;
+    public string Icon { get; set; } = "bi-check2-circle";
+    public string Tag { get; set; } = string.Empty;
 }
 
 public class CalendarDayViewModel

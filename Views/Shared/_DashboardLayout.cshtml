@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ASTRA</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="~/lib/bootstrap-5.3.0/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/lib/bootstrap-icons/bootstrap-icons.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <style>
             body {
@@ -13,67 +13,124 @@
                 font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             }
 
-            /* --- SIDEBAR STYLES --- */
+            /* --- SIDEBAR (CSS biasa, tidak bergantung pada Bootstrap) --- */
             .sidebar {
                 width: 260px;
                 height: 100vh;
                 position: fixed;
-                background-color: #ea580c; /* Warna Oranye Solid */
+                top: 0;
+                left: 0;
+                background-color: #ea580c;
                 color: white;
-                padding: 1.5rem;
+                padding: 1.5rem 1.25rem;
                 display: flex;
                 flex-direction: column;
+                overflow-y: auto;
                 z-index: 1000;
             }
 
+            .sidebar-brand {
+                display: flex;
+                align-items: center;
+                gap: 0.7rem;
+                margin-bottom: 1.75rem;
+            }
+
+                .sidebar-brand img {
+                    width: 38px;
+                    height: 38px;
+                    padding: 4px;
+                    border-radius: 0.5rem;
+                    background: #fff;
+                    object-fit: contain;
+                    flex-shrink: 0;
+                }
+
+            .sidebar-brand-title {
+                font-size: 1rem;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+
+            .sidebar-brand-sub {
+                font-size: 0.72rem;
+                opacity: 0.85;
+            }
+
+            .sidebar-menu {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
             .nav-link-custom {
-                color: rgba(255, 255, 255, 0.85);
-                padding: 0.8rem 1rem;
+                color: rgba(255, 255, 255, 0.9);
+                padding: 0.7rem 0.9rem;
                 border-radius: 0.5rem;
-                margin-bottom: 0.25rem;
+                font-size: 0.95rem;
                 font-weight: 500;
                 display: flex;
                 align-items: center;
-                gap: 12px;
-                transition: all 0.2s;
+                gap: 10px;
+                transition: background-color 0.2s;
                 text-decoration: none;
                 border: none;
                 background: transparent;
+                font-family: inherit;
+                text-align: left;
+                cursor: pointer;
             }
 
                 .nav-link-custom:hover {
                     background-color: rgba(255, 255, 255, 0.15);
                     color: white;
                 }
-                
-                /* Perbaikan Kontras Active State */
+
                 .nav-link-custom.active {
                     background-color: #ffffff;
-                    color: #ea580c !important; /* Teks Oranye di atas background putih */
+                    color: #ea580c !important;
                     font-weight: 600;
                 }
 
-                /* Tombol Keluar: harus tetap kontras di atas sidebar oranye */
+                /* Tombol Keluar */
                 .nav-link-custom.logout {
+                    width: 100%;
                     color: #ffffff !important;
-                    border-top: 1px solid rgba(255, 255, 255, 0.25);
-                    margin-top: 1rem;
-                    padding-top: 1rem;
+                    padding-left: 0.9rem;
                 }
 
-                    .nav-link-custom.logout:hover {
-                        background-color: rgba(255, 255, 255, 0.15);
-                        color: #ffffff !important;
-                    }
-
-            .help-box {
-                background-color: rgba(255, 255, 255, 0.15);
-                border-radius: 0.75rem;
-                padding: 1rem;
-                color: white;
+            /* Bagian kiri bawah: bantuan + keluar */
+            .sidebar-bottom {
+                margin-top: auto;
+                padding-top: 1rem;
+                border-top: 1px solid rgba(255, 255, 255, 0.25);
             }
 
-            /* --- GLOBAL CONTENT STYLES --- */
+            .sidebar-contact {
+                padding: 0 0.9rem;
+                margin-bottom: 0.75rem;
+                font-size: 0.78rem;
+                line-height: 1.35;
+            }
+
+            .sidebar-contact-title {
+                font-weight: 700;
+                font-size: 0.8rem;
+                margin-bottom: 0.5rem;
+            }
+
+            .sidebar-contact-item {
+                margin-bottom: 0.45rem;
+                word-break: break-all;
+            }
+
+                .sidebar-contact-item span {
+                    display: block;
+                    font-size: 0.7rem;
+                    opacity: 0.75;
+                }
+
+            /* --- KONTEN & HEADER ATAS --- */
             .main-content {
                 margin-left: 260px;
                 padding: 2rem;
@@ -86,6 +143,58 @@
                 justify-content: space-between;
                 align-items: center;
                 margin-bottom: 2rem;
+            }
+
+            .top-brand {
+                margin: 0;
+                font-size: 1.25rem;
+                font-weight: 700;
+            }
+
+            .top-user {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .top-user-text {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 3px;
+                line-height: 1.2;
+            }
+
+            .top-user-name {
+                max-width: 220px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 0.95rem;
+                font-weight: 600;
+                color: #1e293b;
+            }
+
+            .role-badge {
+                padding: 2px 10px;
+                border-radius: 999px;
+                background-color: #fff1e8;
+                color: #ea580c;
+                font-size: 0.72rem;
+                font-weight: 600;
+            }
+
+            .avatar-circle {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background-color: #ea580c;
+                color: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                flex-shrink: 0;
             }
 
             .text-orange {
@@ -131,26 +240,23 @@
     <!-- Main Content -->
     <div class="main-content">
         <div class="top-navbar">
-            <h4 class="fw-bold mb-0"><span class="text-orange">A</span> ASTRA</h4>
-            <div class="d-flex align-items-center gap-3">
-                <div class="d-flex align-items-center gap-2 text-end">
-                    <div>
-                        <!-- Nama & role diambil dari ViewData yang diisi BaseDashboardController -->
-                        <h6 class="mb-0 fw-bold fs-6">@ViewData["CurrentUserName"]</h6>
-                        <small class="text-muted" style="font-size: 0.75rem;">@ViewData["RoleName"]</small>
-                    </div>
-                    <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
-                        @ViewData["AvatarText"]
-                    </div>
+            <h4 class="top-brand"><span class="text-orange">A</span> ASTRA</h4>
+
+            <!-- Nama & role diambil dari ViewData yang diisi BaseDashboardController -->
+            <div class="top-user">
+                <div class="top-user-text">
+                    <span class="top-user-name">@ViewData["CurrentUserName"]</span>
+                    <span class="role-badge">@ViewData["RoleName"]</span>
                 </div>
+                <div class="avatar-circle">@ViewData["AvatarText"]</div>
             </div>
         </div>
 
         @RenderBody()
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap-5.3.0/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

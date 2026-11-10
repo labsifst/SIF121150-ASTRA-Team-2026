@@ -21,7 +21,6 @@ namespace ASTRA.Migrations
                 .HasAnnotation("ProductVersion", "8.0.25")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_type", new[] { "seminar", "rapat", "pelatihan", "ujian", "lomba", "ospek", "lainnya" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "reservation_status", new[] { "diajukan", "diproses", "diverifikasi", "disetujui", "ditolak", "dibatalkan" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "room_status", new[] { "aktif", "maintenance", "nonaktif" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "room_type", new[] { "ruang_kelas", "studio_ta", "laboratorium", "ruang_literasi", "sekretariat", "lobby", "ruang_rapat", "area_luar" });

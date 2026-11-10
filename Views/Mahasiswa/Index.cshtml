@@ -3,6 +3,8 @@
     ViewData["Title"] = "Dashboard Mahasiswa";
     ViewData["PageSubtitle"] = "Pilih ruang, lihat ketersediaan, dan lanjutkan ke pengajuan peminjaman.";
     Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+
+    var defaultRoomImage = Url.Content("~/images/rooms/default-room.svg");
 }
 
 <section class="stack-lg">
@@ -12,8 +14,8 @@
             <p>@Model.HeroSubtitle</p>
         </div>
         <div class="hero-actions">
-            <a asp-action="Calendar" class="btn btn-hero-contrast">Lihat ruang tersedia</a>
-            <a asp-action="Recommendation" class="btn btn-secondary">Rekomendasi ruang</a>
+            <a asp-action="Submission" class="btn btn-hero-contrast"><i class="bi bi-file-earmark-plus"></i> Ajukan Peminjaman</a>
+            <a asp-action="Recommendation" class="btn btn-secondary"><i class="bi bi-stars"></i> Rekomendasi Ruang</a>
         </div>
     </div>
 
@@ -22,28 +24,30 @@
     <section class="panel">
         <div class="panel-header">
             <div>
-                <h3>Daftar ruang</h3>
-                <p>Pilih salah satu ruang untuk melihat detail, kapasitas, fasilitas, serta kalender ketersediaan.</p>
+                <h3><i class="bi bi-door-open"></i> Ruangan Tersedia</h3>
+                <p>Cari ruang, buka jadwal dan fasilitasnya, lalu pilih tanggal untuk mengajukan peminjaman.</p>
             </div>
-            <a asp-action="Recommendation" class="text-link">Lihat rekomendasi &rarr;</a>
         </div>
 
-        <div class="room-item-grid">
+        <div class="room-search-bar">
+            <div class="search-field">
+                <i class="bi bi-search"></i>
+                <input type="text" id="roomSearch" class="input" placeholder="Cari nama ruang, lokasi, atau fasilitas..." autocomplete="off" />
+            </div>
+            <span class="room-count-label"><strong id="roomCount">@Model.Rooms.Count</strong> ruangan</span>
+        </div>
+
+        <div class="room-item-grid" id="roomGrid">
             @foreach (var room in Model.Rooms)
             {
                 var thumb = room.ImageUrls.FirstOrDefault();
-                var pills = room.Facilities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var photo = string.IsNullOrWhiteSpace(thumb) ? defaultRoomImage : thumb;
+                var searchText = $"{room.Name} {room.Location} {room.Building} {room.Facilities}".ToLowerInvariant();
 
-                <div class="room-photo-card" onclick="fnOpenRoomDetail('@room.Id')">
+                <div class="room-photo-card" data-search="@searchText" onclick="fnOpenRoomDetail('@room.Id')">
                     <div class="room-photo-media">
-                        @if (!string.IsNullOrWhiteSpace(thumb))
-                        {
-                            <img src="@thumb" alt="Foto @room.Name" />
-                        }
-                        else
-                        {
-                            <div class="no-photo"><i class="bi bi-building"></i></div>
-                        }
+                        <img src="@photo" alt="Foto @room.Name" loading="lazy"
+                             onerror="this.onerror=null;this.src='@defaultRoomImage';" />
 
                         <span class="room-badge-status @(room.IsAvailable ? "" : "busy")">
                             <span class="dot"></span> @(room.IsAvailable ? "Tersedia" : "Terpakai")
@@ -54,39 +58,81 @@
 
                     <div class="room-photo-body">
                         <h4>@room.Name</h4>
-                        <div class="room-pill-row">
-                            @foreach (var pill in pills.Take(3))
+
+                        <div class="room-spec-line">
+                            <span><i class="bi bi-people"></i>Kapasitas @room.Capacity orang</span>
+                            @if (room.Floor.HasValue)
                             {
-                                <span class="room-pill">@pill</span>
+                                <span><i class="bi bi-layers"></i>Lantai @room.Floor</span>
+                            }
+                        </div>
+
+                        <div class="facility-row">
+                            @if (room.FacilityItems.Count == 0)
+                            {
+                                <span class="facility-chip empty">Fasilitas belum diisi</span>
+                            }
+                            else
+                            {
+                                foreach (var f in room.FacilityItems.Take(4))
+                                {
+                                    <span class="facility-chip"><i class="bi @f.Icon"></i>@f.Name</span>
+                                }
+                                if (room.FacilityItems.Count > 4)
+                                {
+                                    <span class="facility-chip more">+@(room.FacilityItems.Count - 4) lagi</span>
+                                }
                             }
                         </div>
 
                         <div class="room-photo-footer">
-                            <div class="room-slot-info">
-                                <span>Status</span>
-                                <strong>@(room.IsAvailable ? "Bisa diajukan" : "Cek kalender dulu")</strong>
-                            </div>
-                            <a class="btn btn-primary" onclick="event.stopPropagation();" asp-action="Submission" asp-route-roomId="@room.Id">
-                                <i class="bi bi-plus-circle"></i> Pilih &amp; Ajukan Ruang Ini
-                            </a>
+                            <button type="button" class="btn btn-primary" onclick="event.stopPropagation(); fnOpenRoomDetail('@room.Id');">
+                                <i class="bi bi-calendar-check"></i> Lihat jadwal &amp; ajukan
+                            </button>
                         </div>
                     </div>
                 </div>
             }
+        </div>
+
+        <div class="room-empty-state" id="roomEmpty" style="display:none;">
+            Tidak ada ruangan yang cocok dengan pencarian Anda.
         </div>
     </section>
 </section>
 
 @section Scripts {
     <script>
+        var DEFAULT_ROOM_IMAGE = '@defaultRoomImage';
         var selectedRoomDetail = null;
         var selectedAvailableSlot = null;
         var currentRoomCalendar = null;
 
         function fnEscapeHtml(value) {
-            return $('<div/>').text(value || '').html();
+            return $('<div/>').text(value === null || value === undefined ? '' : String(value)).html();
         }
 
+        function fnEscapeAttr(value) {
+            return fnEscapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // ---------- Pencarian ruang (nama, lokasi, fasilitas) ----------
+        $('#roomSearch').on('input', function () {
+            var keyword = ($(this).val() || '').toLowerCase().trim();
+            var visible = 0;
+
+            $('#roomGrid .room-photo-card').each(function () {
+                var text = ($(this).attr('data-search') || '');
+                var match = keyword === '' || text.indexOf(keyword) !== -1;
+                $(this).toggle(match);
+                if (match) visible++;
+            });
+
+            $('#roomCount').text(visible);
+            $('#roomEmpty').toggle(visible === 0);
+        });
+
+        // ---------- Detail ruangan + kalender ----------
         function fnOpenRoomDetail(roomId) {
             selectedRoomDetail = null;
             selectedAvailableSlot = null;
@@ -122,31 +168,70 @@
                 });
         }
 
-                function fnRenderRoomDetail(room, calendar, days) {
+        function fnFacilityChip(f) {
+            return '<span class="facility-chip"><i class="bi ' + fnEscapeAttr(f.icon || 'bi-check2-circle') + '"></i>' +
+                fnEscapeHtml(f.name) + '</span>';
+        }
+
+        function fnRenderRoomDetail(room, calendar, days) {
             selectedAvailableSlot = null;
+            $('#astraModalTitle').text(room.name || 'Detail Ruangan');
 
-            var photoHtml = '';
-            if (room.imageUrls && room.imageUrls.length > 0) {
-                var slides = room.imageUrls.map(function (url, idx) {
-                    return '<img src="' + url + '" class="room-photo-slide" style="display:' + (idx === 0 ? 'block' : 'none') + ';width:100%;height:220px;object-fit:cover;border-radius:14px;" data-index="' + idx + '" />';
-                }).join('');
+            // --- foto (pakai gambar bawaan project bila belum ada foto) ---
+            var images = (room.imageUrls && room.imageUrls.length > 0) ? room.imageUrls : [DEFAULT_ROOM_IMAGE];
 
-                var dots = room.imageUrls.length > 1
-                    ? room.imageUrls.map(function (_, idx) {
-                        return '<span class="room-photo-dot" style="width:8px;height:8px;border-radius:50%;background:' + (idx === 0 ? '#ea580c' : '#e5e7eb') + ';display:inline-block;margin:0 3px;"></span>';
-                    }).join('')
-                    : '';
+            var slides = images.map(function (url, idx) {
+                return '<img src="' + fnEscapeAttr(url) + '" class="room-photo-slide" ' +
+                    'onerror="this.onerror=null;this.src=\'' + DEFAULT_ROOM_IMAGE + '\';" ' +
+                    'style="display:' + (idx === 0 ? 'block' : 'none') + ';width:100%;height:220px;object-fit:cover;border-radius:14px;" data-index="' + idx + '" />';
+            }).join('');
 
-                var arrows = room.imageUrls.length > 1
-                    ? '<button type="button" onclick="fnSlideRoomPhoto(-1)" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,0.45);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">‹</button>' +
-                      '<button type="button" onclick="fnSlideRoomPhoto(1)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,0.45);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">›</button>'
-                    : '';
+            var dots = images.length > 1
+                ? images.map(function (_, idx) {
+                    return '<span class="room-photo-dot" style="width:8px;height:8px;border-radius:50%;background:' + (idx === 0 ? '#ea580c' : '#e5e7eb') + ';display:inline-block;margin:0 3px;"></span>';
+                }).join('')
+                : '';
 
-                photoHtml =
-                    '<div style="position:relative;margin-bottom:14px;">' + slides + arrows + '</div>' +
-                    '<div style="text-align:center;margin-bottom:14px;">' + dots + '</div>';
+            var arrows = images.length > 1
+                ? '<button type="button" onclick="fnSlideRoomPhoto(-1)" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,0.45);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">‹</button>' +
+                '<button type="button" onclick="fnSlideRoomPhoto(1)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,0.45);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">›</button>'
+                : '';
+
+            var photoHtml =
+                '<div style="position:relative;margin-bottom:14px;">' + slides + arrows + '</div>' +
+                (dots ? '<div style="text-align:center;margin-bottom:14px;">' + dots + '</div>' : '');
+
+            // --- spesifikasi ruangan ---
+            var capacityRange = (room.capacityMin || room.capacityMax)
+                ? (room.capacityMin + ' - ' + room.capacityMax + ' orang')
+                : '-';
+
+            var floorBuilding = [];
+            if (room.floor) floorBuilding.push('Lantai ' + room.floor);
+            if (room.building) floorBuilding.push(room.building);
+
+            var specsHtml =
+                '<div class="room-detail-specs">' +
+                '<div class="room-detail-spec"><small>Kapasitas standar</small><strong>' + fnEscapeHtml(room.capacity) + ' orang</strong></div>' +
+                '<div class="room-detail-spec"><small>Rentang kapasitas</small><strong>' + fnEscapeHtml(capacityRange) + '</strong></div>' +
+                '<div class="room-detail-spec"><small>Lokasi</small><strong>' + fnEscapeHtml(room.location) + '</strong></div>' +
+                '<div class="room-detail-spec"><small>Lantai / Gedung</small><strong>' + fnEscapeHtml(floorBuilding.length ? floorBuilding.join(', ') : '-') + '</strong></div>' +
+                '</div>';
+
+            // --- fasilitas ---
+            var facilityHtml = (room.facilityItems && room.facilityItems.length > 0)
+                ? '<div class="facility-grid">' + room.facilityItems.map(fnFacilityChip).join('') + '</div>'
+                : '<p class="muted">Fasilitas ruangan ini belum diisi oleh Staf Akademik.</p>';
+
+            var extraHtml = '';
+            if (room.description) {
+                extraHtml += '<p style="margin:10px 0 0;"><strong>Deskripsi:</strong> ' + fnEscapeHtml(room.description) + '</p>';
+            }
+            if (room.notes && room.notes !== '-') {
+                extraHtml += '<p style="margin:6px 0 0;"><strong>Catatan:</strong> ' + fnEscapeHtml(room.notes) + '</p>';
             }
 
+            // --- kalender ---
             var weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
                 .map(function (day) { return '<span>' + day + '</span>'; })
                 .join('');
@@ -158,7 +243,8 @@
 
             var dayHtml = days.map(function (day) {
                 var booked = (day.bookedSlots || []).map(function (slot) {
-                    return '<small class="booked-time">' + fnEscapeHtml(slot.startTime) + '-' + fnEscapeHtml(slot.endTime) + '</small>';
+                    return '<small class="booked-time' + (slot.isLecture ? ' lecture' : '') + '" title="' + fnEscapeAttr(slot.activity) + '">' +
+                        (slot.isLecture ? 'Kuliah ' : '') + fnEscapeHtml(slot.startTime) + '-' + fnEscapeHtml(slot.endTime) + '</small>';
                 }).join('');
 
                 var classes = 'calendar-cell room-slot-cell month-cell ' + (day.isAvailable ? 'available' : 'blocked');
@@ -176,23 +262,19 @@
 
             var html =
                 photoHtml +
-                '<div class="details-card">' +
-                    '<p><strong>Nama ruangan:</strong> ' + fnEscapeHtml(room.name) + '</p>' +
-                    '<p><strong>Kapasitas:</strong> ' + fnEscapeHtml(room.capacity) + ' orang</p>' +
-                    '<p><strong>Fasilitas:</strong> ' + fnEscapeHtml(room.facilities) + '</p>' +
-                    '<p><strong>Lokasi:</strong> ' + fnEscapeHtml(room.location) + '</p>' +
-                    '<p><strong>Catatan:</strong> ' + fnEscapeHtml(room.notes) + '</p>' +
-                '</div>' +
+                specsHtml +
+                '<div class="room-detail-section-title"><i class="bi bi-stars"></i> Fasilitas ruangan</div>' +
+                facilityHtml + extraHtml +
                 '<div class="panel-separator"></div>' +
                 '<div class="room-calendar-toolbar">' +
-                    '<button type="button" class="btn btn-secondary btn-sm" onclick="fnMoveRoomCalendar(-1)">‹</button>' +
-                    '<div>' +
-                        '<h4>Kalender ketersediaan</h4>' +
-                        '<p>' + fnEscapeHtml(calendar.monthLabel) + '</p>' +
-                    '</div>' +
-                    '<button type="button" class="btn btn-secondary btn-sm" onclick="fnMoveRoomCalendar(1)">›</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="fnMoveRoomCalendar(-1)">‹</button>' +
+                '<div>' +
+                '<h4>Kalender ketersediaan</h4>' +
+                '<p>' + fnEscapeHtml(calendar.monthLabel) + '</p>' +
                 '</div>' +
-                '<p class="muted">Tanggal merah berarti ruangan sudah dipinjam atau tanggal sudah lewat, sehingga tidak bisa dipilih.</p>' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="fnMoveRoomCalendar(1)">›</button>' +
+                '</div>' +
+                '<p class="muted">Tanggal merah berarti ruangan sudah dipinjam atau tanggal sudah lewat. Jam kuliah (biru) tidak bisa dipinjam, tetapi tanggalnya masih bisa dipilih untuk jam lain. Jam peminjaman: Senin&ndash;Jumat 16.00&ndash;18.00 WIB, Sabtu&ndash;Minggu 06.00&ndash;18.00 WIB.</p>' +
                 '<div class="calendar-weekdays room-calendar-weekdays">' + weekdays + '</div>' +
                 '<div class="calendar-grid monthly-room-calendar">' + blankCells + dayHtml + '</div>';
 
@@ -200,7 +282,7 @@
             fnUpdateRoomFooter(room.id);
         }
 
-                function fnSlideRoomPhoto(direction) {
+        function fnSlideRoomPhoto(direction) {
             var $slides = $('.room-photo-slide');
             var $dots = $('.room-photo-dot');
             if ($slides.length === 0) return;
@@ -254,20 +336,12 @@
 
         function fnGoRecommendation() {
             var url = '@Url.Action("Recommendation", "Mahasiswa")';
-            var query = [];
-
-            if (selectedRoomDetail && selectedRoomDetail.id) {
-                query.push('selectedRoomId=' + encodeURIComponent(selectedRoomDetail.id));
-                query.push('capacity=' + encodeURIComponent(selectedRoomDetail.capacity || 0));
-            }
 
             if (selectedAvailableSlot) {
-                query.push('date=' + encodeURIComponent(selectedAvailableSlot.date));
-                query.push('startTime=' + encodeURIComponent(selectedAvailableSlot.startTime));
-                query.push('endTime=' + encodeURIComponent(selectedAvailableSlot.endTime));
+                url += '?date=' + encodeURIComponent(selectedAvailableSlot.date)
+                    + '&startTime=' + encodeURIComponent(selectedAvailableSlot.startTime)
+                    + '&endTime=' + encodeURIComponent(selectedAvailableSlot.endTime);
             }
-
-            if (query.length) url += '?' + query.join('&');
             window.location.href = url;
         }
 

@@ -74,13 +74,10 @@ public abstract class BaseDashboardController : Controller
         areaKey switch
         {
             "Mahasiswa" => Build(currentAction, "Mahasiswa", new[]
-            {
-                Item("D", "Dashboard",     "Index"),
-                Item("R", "Ruangan Tersedia", "Calendar"),
-                Item("S", "Rekomendasi",   "Recommendation"),
-                Item("A", "Ajukan Pinjam", "Submission"),
-                Item("R", "Riwayat",       "History"),
-                Item("P", "Profil",        "Profile")
+{
+                Item("D", "Dashboard",          "Index"),
+                Item("R", "Riwayat Pengajuan",  "History"),
+                Item("P", "Profil Akun",        "Profile")
             }),
             "StaffAkademik" => Build(currentAction, "StaffAkademik", new[]
             {

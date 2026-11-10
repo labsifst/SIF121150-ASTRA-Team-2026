@@ -196,6 +196,8 @@ public class StaffAkademikController : BaseDashboardController
                 Location = r.Location ?? r.Building ?? "-",
                 Capacity = r.CapacityDefault,
                 Features = ExtractFacilities(r.Description),
+                FacilityItems = RoomFacilityHelper.GetFacilities(r),
+                RequiresLabPermit = r.RequiresLabPermit,
                 Status = r.IsActive ? "Layak" : "Tidak Layak",
                 Notes = r.Notes ?? string.Empty
             }).ToList()
@@ -231,8 +233,10 @@ public class StaffAkademikController : BaseDashboardController
             Id = room.Id,
             RoomName = room.RoomName,
             Location = room.Location ?? room.Building ?? string.Empty,
-            Facilities = ExtractFacilities(room.Description),
+            Facilities = string.Join(", ",
+                RoomFacilityHelper.GetFacilities(room, includeLabPermit: false).Select(f => f.Name)),
             Capacity = room.CapacityDefault,
+            RequiresLabPermit = room.RequiresLabPermit,
             Status = room.IsActive ? "Layak" : "Tidak Layak",
             Description = ExtractShortDescription(room.Description),
             Notes = room.Notes ?? string.Empty,
@@ -242,32 +246,37 @@ public class StaffAkademikController : BaseDashboardController
 
     [HttpPost]
     public async Task<IActionResult> SaveRoomAdd(
-    string roomName,
-    string? location,
-    string? facilities,
-    int capacity,
-    string? status,
-    string? description,
-    string? notes,
-    List<IFormFile>? roomImages)
+string roomName,
+string? location,
+string? facilities,
+int capacity,
+string? status,
+string? description,
+string? notes,
+bool requiresLabPermit,
+List<IFormFile>? roomImages)
     {
         if (string.IsNullOrWhiteSpace(roomName))
         {
             return Json(new { success = false, message = "Nama ruangan wajib diisi." });
         }
 
+        if (capacity < 1)
+        {
+            return Json(new { success = false, message = "Kapasitas ruangan minimal 1 orang." });
+        }
+
         var imageUrls = await SaveRoomImagesAsync(roomImages);
-        var safeCapacity = Math.Max(capacity, 0);
         await _roomSvc.CreateAsync(new Room
         {
             RoomName = roomName.Trim(),
             Location = location,
-            CapacityMin = safeCapacity,
-            CapacityDefault = safeCapacity,
-            CapacityMax = safeCapacity,
-            Description = BuildRoomDescription(facilities, description),
+            CapacityMin = capacity,
+            CapacityDefault = capacity,
+            CapacityMax = capacity,
+            Description = BuildRoomDescription(CleanFacilities(facilities), description),
             Notes = notes,
-            RequiresLabPermit = false,
+            RequiresLabPermit = requiresLabPermit,
             IsActive = IsRoomActive(status),
             ImageUrls = imageUrls
         });
@@ -285,6 +294,7 @@ public class StaffAkademikController : BaseDashboardController
     string? status,
     string? description,
     string? notes,
+    bool requiresLabPermit,
     List<IFormFile>? roomImages,
     string? keepImageUrls)
     {
@@ -293,7 +303,11 @@ public class StaffAkademikController : BaseDashboardController
             return Json(new { success = false, message = "Nama ruangan wajib diisi." });
         }
 
-        // Foto lama yang tidak dihapus user di form (dikirim JS, dipisah koma)
+        if (capacity < 1)
+        {
+            return Json(new { success = false, message = "Kapasitas ruangan minimal 1 orang." });
+        }
+
         var keptUrls = string.IsNullOrWhiteSpace(keepImageUrls)
             ? new List<string>()
             : keepImageUrls.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
@@ -301,17 +315,16 @@ public class StaffAkademikController : BaseDashboardController
         var newUrls = await SaveRoomImagesAsync(roomImages);
         var finalUrls = keptUrls.Concat(newUrls).ToList();
 
-        var safeCapacity = Math.Max(capacity, 0);
         var updated = await _roomSvc.UpdateAsync(id, new Room
         {
             RoomName = roomName.Trim(),
             Location = location,
-            CapacityMin = safeCapacity,
-            CapacityDefault = safeCapacity,
-            CapacityMax = safeCapacity,
-            Description = BuildRoomDescription(facilities, description),
+            CapacityMin = capacity,
+            CapacityDefault = capacity,
+            CapacityMax = capacity,
+            Description = BuildRoomDescription(CleanFacilities(facilities), description),
             Notes = notes,
-            RequiresLabPermit = false,
+            RequiresLabPermit = requiresLabPermit,
             ImageUrls = finalUrls
         });
 
@@ -319,6 +332,13 @@ public class StaffAkademikController : BaseDashboardController
 
         await _roomSvc.SetActiveAsync(id, IsRoomActive(status));
         return Json(new { success = true, message = "Ruangan berhasil diperbarui." });
+    }
+
+    // "-" (isi kosong dari form lama) tidak boleh tersimpan sebagai fasilitas
+    private static string CleanFacilities(string? facilities)
+    {
+        var clean = facilities?.Trim() ?? string.Empty;
+        return clean == "-" ? string.Empty : clean;
     }
 
     private async Task<List<string>> SaveRoomImagesAsync(List<IFormFile>? files)
@@ -351,6 +371,90 @@ public class StaffAkademikController : BaseDashboardController
     {
         var ok = await _roomSvc.SetActiveAsync(id, isActive);
         return Json(new { success = ok, message = ok ? "Status ruangan diperbarui." : "Ruangan tidak ditemukan." });
+    }
+
+    // ===================== JADWAL KULIAH =====================
+    private static readonly string[] LectureDayNames =
+        { "", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu" };
+
+    [HttpGet]
+    public async Task<IActionResult> LectureSchedules()
+    {
+        var rooms = (await _roomSvc.GetAllAsync())
+            .Where(r => r.IsActive)
+            .Select(r => new { id = r.Id, name = r.RoomName })
+            .ToList();
+
+        var groups = (await _reservationSvc.GetLectureGroupsAsync())
+            .Select(g => new
+            {
+                roomId = g.RoomId,
+                roomName = g.RoomName,
+                weekday = g.Weekday,
+                dayName = LectureDayNames[Math.Clamp(g.Weekday, 1, 7)],
+                startTime = g.StartTime.ToString("HH:mm"),
+                endTime = g.EndTime.ToString("HH:mm"),
+                fromDate = g.FromDate.ToString("dd MMM yyyy"),
+                toDate = g.ToDate.ToString("dd MMM yyyy"),
+                total = g.Total,
+                label = g.Label ?? string.Empty
+            })
+            .ToList();
+
+        return Json(new { success = true, rooms, groups });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveLectureSchedule(
+        Guid roomId, int weekday, string startTime, string endTime,
+        string fromDate, string toDate, string? label)
+    {
+        if (roomId == Guid.Empty)
+            return Json(new { success = false, message = "Pilih ruangan." });
+
+        if (weekday < 1 || weekday > 7)
+            return Json(new { success = false, message = "Hari tidak valid." });
+
+        if (!TimeOnly.TryParse(startTime, out var start) || !TimeOnly.TryParse(endTime, out var end))
+            return Json(new { success = false, message = "Jam mulai / selesai tidak valid." });
+
+        if (end <= start)
+            return Json(new { success = false, message = "Jam selesai harus lebih besar dari jam mulai." });
+
+        if (!DateOnly.TryParse(fromDate, out var firstDate) || !DateOnly.TryParse(toDate, out var lastDate))
+            return Json(new { success = false, message = "Tanggal awal / akhir semester tidak valid." });
+
+        if (lastDate < firstDate)
+            return Json(new { success = false, message = "Tanggal akhir harus setelah tanggal awal." });
+
+        if (lastDate.DayNumber - firstDate.DayNumber > 400)
+            return Json(new { success = false, message = "Rentang tanggal maksimal 1 tahun." });
+
+        var room = await _roomSvc.GetByIdAsync(roomId);
+        if (room is null)
+            return Json(new { success = false, message = "Ruangan tidak ditemukan." });
+
+        var added = await _reservationSvc.AddWeeklyLectureAsync(
+            roomId, weekday, start, end, firstDate, lastDate,
+            string.IsNullOrWhiteSpace(label) ? "Jam kuliah" : label.Trim());
+
+        return Json(new
+        {
+            success = true,
+            message = added == 0
+                ? "Tidak ada jadwal baru (jadwal yang sama sudah ada)."
+                : $"{added} jadwal kuliah ditambahkan untuk {room.RoomName}."
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeleteLectureSchedule(Guid roomId, int weekday, string startTime, string endTime)
+    {
+        if (!TimeOnly.TryParse(startTime, out var start) || !TimeOnly.TryParse(endTime, out var end))
+            return Json(new { success = false, message = "Jam tidak valid." });
+
+        var deleted = await _reservationSvc.DeleteLectureGroupAsync(roomId, weekday, start, end);
+        return Json(new { success = true, message = $"{deleted} jadwal kuliah dihapus." });
     }
 
     [HttpGet]

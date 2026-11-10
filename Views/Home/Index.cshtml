@@ -10,7 +10,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="~/lib/bootstrap-5.3.0/css/bootstrap.min.css" rel="stylesheet" />
     <style>
             body, html {
                 height: 100%;
@@ -19,8 +19,15 @@
                 background-color: #ffffff;
             }
 
+            * {
+                box-sizing: border-box;
+            }
+
+            /* Layout 2 kolom: kiri oranye (penjelasan), kanan putih (form) */
             .login-shell {
                 min-height: 100vh;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
             }
 
             .bg-orange-gradient {
@@ -85,11 +92,48 @@
                 }
 
                 .brand-heading h1 {
+                    margin: 0;
                     font-weight: 800;
-                    font-size: 2.5rem;
+                    font-size: 2.25rem;
                     line-height: 1.25;
                     max-width: 520px;
                 }
+
+                .brand-heading .desc {
+                    margin: 1.25rem 0 0;
+                    max-width: 460px;
+                    font-size: 1rem;
+                    line-height: 1.65;
+                    opacity: 0.9;
+                }
+
+            .brand-points {
+                position: relative;
+                z-index: 2;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                display: flex;
+                flex-direction: column;
+                gap: 0.6rem;
+                font-size: 0.95rem;
+            }
+
+                .brand-points li {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.6rem;
+                }
+
+                    .brand-points li::before {
+                        content: '';
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        background: #fff;
+                        opacity: 0.85;
+                        flex-shrink: 0;
+                    }
 
             .login-form-side {
                 display: flex;
@@ -103,6 +147,33 @@
                 width: 100%;
                 max-width: 380px;
                 text-align: center;
+            }
+
+                .form-wrapper h3 {
+                    margin: 0 0 0.35rem;
+                    font-size: 1.6rem;
+                    font-weight: 700;
+                    color: #1c2434;
+                }
+
+            .form-subtitle {
+                margin: 0 0 1.75rem;
+                color: #64748b;
+            }
+
+            .form-group {
+                margin-bottom: 1rem;
+                text-align: left;
+            }
+
+            .login-alert {
+                margin-bottom: 1rem;
+                padding: 0.6rem 0.9rem;
+                border-radius: 0.5rem;
+                background: #fee2e2;
+                color: #b91c1c;
+                font-size: 0.85rem;
+                text-align: left;
             }
 
             .user-avatar {
@@ -133,11 +204,18 @@
                 }
 
             .btn-orange {
+                display: block;
+                width: 100%;
+                margin-top: 1.5rem;
+                border: 0;
                 background-color: #f97316;
                 color: white;
+                font-family: inherit;
+                font-size: 1rem;
                 font-weight: 600;
                 padding: 0.8rem;
                 border-radius: 0.6rem;
+                cursor: pointer;
             }
 
                 .btn-orange:hover {
@@ -146,13 +224,19 @@
                 }
 
             .form-label-strong {
+                display: block;
                 font-weight: 700;
-                color: #1c2434;
-                font-size: 0.9rem;
+                color: #475569;
+                font-size: 0.85rem;
                 margin-bottom: 0.35rem;
             }
 
             .form-control {
+                display: block;
+                width: 100%;
+                font-family: inherit;
+                font-size: 1rem;
+                outline: none;
                 background-color: #ffffff;
                 border: 1px solid #cbd5e1;
                 padding: 0.75rem 1rem;
@@ -164,12 +248,27 @@
                     border-color: #f97316;
                     box-shadow: 0 0 0 0.25rem rgba(249, 115, 22, 0.2);
                 }
+
+            /* Layar kecil: kiri disembunyikan, form memenuhi layar */
+            @@media (max-width: 800px) {
+                .login-shell {
+                    grid-template-columns: 1fr;
+                }
+
+                .bg-orange-gradient {
+                    display: none;
+                }
+
+                .login-form-side {
+                    padding: 1.5rem;
+                }
+            }
     </style>
 </head>
 <body>
-    <div class="row g-0 login-shell">
-        <!-- Bagian Kiri (Branding) -->
-        <div class="col-md-6 bg-orange-gradient d-none d-md-flex">
+    <div class="login-shell">
+        <!-- Bagian Kiri (Penjelasan ASTRA) -->
+        <div class="bg-orange-gradient">
             <div class="brand-row">
                 <img src="~/favicon.ico" alt="Logo FST UIN Sunan Ampel" />
                 <div>
@@ -180,22 +279,31 @@
 
             <div class="brand-heading">
                 <p class="eyebrow">ASTRA</p>
-                <h1>ASTRA - Allocator of Smart Space &amp; Tech Resource Analysis</h1>
+                <h1>Allocator of Smart Space &amp; Tech Resource Analysis</h1>
+                <p class="desc">
+                    Sistem peminjaman ruangan dan sarana di Fakultas Sains dan Teknologi.
+                    Ajukan peminjaman, pantau proses verifikasi dan persetujuan, serta temukan
+                    ruangan yang sesuai kebutuhan kegiatan Anda dalam satu tempat.
+                </p>
             </div>
 
-            <div></div>
+            <ul class="brand-points">
+                <li>Cek ruangan yang tersedia</li>
+                <li>Ajukan peminjaman secara online</li>
+                <li>Pantau status pengajuan</li>
+            </ul>
         </div>
 
-        <!-- Bagian Kanan (Form) -->
-        <div class="col-md-6 login-form-side bg-white">
+        <!-- Bagian Kanan (Form Login) -->
+        <div class="login-form-side">
             <div class="form-wrapper">
                 <div class="user-avatar">A</div>
-                <h3 class="fw-bold mb-1">Masuk ke ASTRA</h3>
-                <p class="text-muted mb-4">Gunakan NIM / NIP kampus untuk mengakses dashboard.</p>
+                <h3>Masuk ke ASTRA</h3>
+                <p class="form-subtitle">Gunakan NIM / NIP kampus untuk mengakses dashboard.</p>
 
                 @if (!ViewData.ModelState.IsValid)
                 {
-                    <div class="alert alert-danger text-start py-2 small" role="alert">
+                    <div class="login-alert" role="alert">
                         @foreach (var error in ViewData.ModelState.SelectMany(kvp => kvp.Value.Errors))
                         {
                             <div>@error.ErrorMessage</div>
@@ -206,15 +314,15 @@
                 <!-- Login action ada di HomeController (bukan OtorisasiController), butuh prefix "Login." dan anti-forgery token -->
                 <form asp-controller="Home" asp-action="Login" method="post">
                     @Html.AntiForgeryToken()
-                    <div class="mb-3 text-start">
-                        <label for="username" class="form-label text-muted small fw-bold mb-1">NIM / NIP</label>
+                    <div class="form-group">
+                        <label for="username" class="form-label-strong">NIM / NIP</label>
                         <input type="text" class="form-control" id="username" name="Login.CampusId" value="@Model.Login.CampusId" placeholder="NIM / NIP kampus anda" required>
                     </div>
-                    <div class="mb-4 text-start">
-                        <label for="password" class="form-label text-muted small fw-bold mb-1">Password</label>
+                    <div class="form-group">
+                        <label for="password" class="form-label-strong">Password</label>
                         <input type="password" class="form-control" id="password" name="Login.Password" placeholder="Masukkan password" required>
                     </div>
-                    <button type="submit" class="btn btn-orange w-100">Masuk ke dashboard</button>
+                    <button type="submit" class="btn-orange">Masuk ke dashboard</button>
                 </form>
             </div>
         </div>

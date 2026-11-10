@@ -1,0 +1,19 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Foto ruangan belum tersedia">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7ed"/>
+      <stop offset="1" stop-color="#fed7aa"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <g fill="none" stroke="#ea580c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+    <rect x="230" y="90" width="180" height="170" rx="8"/>
+    <path d="M230 130h180M320 90v170"/>
+    <rect x="262" y="150" width="34" height="34" rx="4"/>
+    <rect x="344" y="150" width="34" height="34" rx="4"/>
+    <rect x="262" y="206" width="34" height="34" rx="4"/>
+    <rect x="344" y="206" width="34" height="34" rx="4"/>
+    <path d="M205 260h230"/>
+  </g>
+  <text x="320" y="305" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="22" font-weight="600" fill="#c2410c">Foto ruangan belum tersedia</text>
+</svg>

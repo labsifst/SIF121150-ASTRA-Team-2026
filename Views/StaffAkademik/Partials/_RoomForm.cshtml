@@ -16,12 +16,28 @@
 
     <div class="form-group">
         <label>Fasilitas</label>
-        <input class="input" id="modalFacilities" value="@Model.Facilities" placeholder="Contoh: Proyektor, AC, sound system" />
+        <div class="facility-filter" id="facilityQuickPick" style="margin:0 0 8px;">
+            @foreach (var name in new[] { "AC", "Proyektor", "Papan tulis", "Sound system", "WiFi", "Colokan listrik", "Podium", "Komputer", "Layar / TV" })
+            {
+                <label>
+                    <input type="checkbox" value="@name" onchange="fnToggleFacility(this)" /> @name
+                </label>
+            }
+        </div>
+        <input class="input" id="modalFacilities" value="@Model.Facilities" placeholder="Pisahkan dengan koma. Contoh: AC, Proyektor, Papan tulis" />
+        <small class="muted">Centang fasilitas yang ada, atau ketik sendiri (pisahkan dengan koma). Fasilitas ini tampil ke mahasiswa.</small>
     </div>
 
     <div class="form-group">
-        <label>Kapasitas</label>
-        <input class="input" id="modalCapacity" value="@Model.Capacity" type="number" min="0" placeholder="Contoh: 40" />
+        <label>Kapasitas (orang)</label>
+        <input class="input" id="modalCapacity" value="@Model.Capacity" type="number" min="1" placeholder="Contoh: 40" />
+    </div>
+
+    <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+            <input type="checkbox" id="modalLabPermit" @(Model.RequiresLabPermit ? "checked" : "") />
+            Butuh izin Kepala Laboratorium
+        </label>
     </div>
 
     <div class="form-group">
@@ -56,7 +72,8 @@
             @foreach (var url in Model.ImageUrls)
             {
                 <div class="room-photo-thumb" data-url="@url" style="position:relative;">
-                    <img src="@url" style="width:80px;height:60px;object-fit:cover;border-radius:8px;" />
+                    <img src="@url" style="width:80px;height:60px;object-fit:cover;border-radius:8px;"
+                         onerror="this.onerror=null;this.src='/images/rooms/default-room.svg';" />
                     <button type="button" class="room-photo-remove" onclick="fnRemoveExistingPhoto(this)"
                             style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#b23b3b;color:#fff;cursor:pointer;line-height:1;">
                         ×
@@ -67,5 +84,14 @@
         <input type="file" class="input" id="modalRoomImages" accept="image/*" multiple onchange="fnPreviewNewPhotos(this)" />
         <div id="newRoomImagesPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
         <small class="muted">Bisa pilih beberapa foto sekaligus. Klik × pada foto untuk membatalkannya.</small>
+        <small class="muted" style="display:block;margin-top:6px;">
+            Foto yang di-upload lewat form ini hanya tersimpan di komputer yang menjalankan aplikasi.
+            Supaya foto tampil juga di komputer seluruh anggota tim, taruh file foto di folder
+            <code>wwwroot/images/rooms/</code> dengan nama sesuai nama ruangan (contoh: <code>r-6-1.jpg</code>), lalu commit &amp; push.
+        </small>lu commit &amp; push.
     </div>
 </div>
+
+<script>
+    if (typeof fnSyncFacilityChecks === 'function') { fnSyncFacilityChecks(); }
+</script>
