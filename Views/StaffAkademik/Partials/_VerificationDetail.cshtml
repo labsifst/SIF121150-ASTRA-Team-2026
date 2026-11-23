@@ -5,7 +5,7 @@
 <div class="staff-detail-list">
     <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.User?.FullName</strong></div>
     <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.ActivityName</strong></div>
-    <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@(Model.Organization ?? "-")</strong></div>
+    <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Astra.Mvc.Helpers.RequesterPolicy.UnitName(Model)</strong></div>
     <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room?.RoomName</strong></div>
     <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
     <div class="staff-detail-row"><span>Waktu</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>

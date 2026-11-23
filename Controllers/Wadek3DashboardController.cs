@@ -6,6 +6,7 @@ using ASTRA.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Astra.Mvc.ViewModels.Mahasiswa;
+using ASTRA.Models;
 
 namespace Astra.Mvc.Wadek3.Controllers;
 
@@ -22,59 +23,38 @@ public class Wadek3Controller : BaseDashboardController
         _reservationSvc = reservationSvc;
     }
 
+    private const ApprovalTrack Track = ApprovalTrack.Wadek3;
+
     public async Task<IActionResult> Index()
     {
         ConfigureShell("Wadek3", nameof(Index));
 
-        var pending = await _approvalSvc.GetPendingVerificationAsync();
-        var allReservations = await _reservationSvc.GetAllAsync();
+        // Antrean = pengajuan organisasi/perorangan yang sudah diverifikasi staf (jalur Wadek 3), urut prioritas
+        var pending = await _approvalSvc.GetPendingDecisionAsync(Track);
+        var decided = await _approvalSvc.GetDecisionHistoryAsync(Track, 200);
         var data = await _reportSvc.GetGeneralReportAsync();
-        var ditolak = pending.Count(r => !string.IsNullOrWhiteSpace(r.RejectionReason));
-        var disetujui = pending.Count(r => r.Approvals.Any() && string.IsNullOrWhiteSpace(r.RejectionReason));
+
+        var today = PriorityPolicy.TodayWib();
+        bool DecidedToday(Reservation r, string status) =>
+            ReservationStatus.Current(r) == status &&
+            DateOnly.FromDateTime(WibDateTimeHelper.ToWib(
+                r.Approvals.Max(a => a.ActionDate))) == today;
+
+        var disetujuiHariIni = decided.Count(r => DecidedToday(r, ReservationStatus.Disetujui));
+        var ditolakHariIni = decided.Count(r => DecidedToday(r, ReservationStatus.Ditolak));
+        var queue = ApprovalWorkspaceBuilder.BuildQueue(pending);
 
         var vm = new WadekDashboardViewModel
         {
             Stats =
             [
-                new StatCardViewModel { Title = "Menunggu keputusan", Value = pending.Count.ToString("D2"),    Subtitle = $"{pending.Count(r => r.ParticipantCount > 50)} prioritas tinggi", Tone = "orange" },
-                new StatCardViewModel { Title = "Disetujui hari ini",  Value = disetujui.ToString("D2"),        Subtitle = "Sebagian besar kegiatan akademik",                                Tone = "green"  },
-                new StatCardViewModel { Title = "Ditolak hari ini",    Value = ditolak.ToString("D2"),          Subtitle = "Mayoritas bentrok jadwal",                                        Tone = "red"    },
-                new StatCardViewModel { Title = "Ruang tersibuk",      Value = data.BusiestRoomLabel,           Subtitle = data.BusiestRoomCount > 0 ? $"Dipakai {data.BusiestRoomCount} kali" : "Belum ada data", Tone = "blue" }
+                new StatCardViewModel { Title = "Menunggu keputusan", Value = pending.Count.ToString("D2"), Subtitle = $"{queue.Count(q => q.Priority == "Tinggi")} prioritas tinggi", Tone = "orange" },
+                new StatCardViewModel { Title = "Disetujui hari ini", Value = disetujuiHariIni.ToString("D2"), Subtitle = "Keputusan Wakil Dekan 3", Tone = "green" },
+                new StatCardViewModel { Title = "Ditolak hari ini", Value = ditolakHariIni.ToString("D2"), Subtitle = "Lihat alasan di riwayat keputusan", Tone = "red" },
+                new StatCardViewModel { Title = "Ruang tersibuk", Value = data.BusiestRoomLabel, Subtitle = data.BusiestRoomCount > 0 ? $"Dipakai {data.BusiestRoomCount} kali" : "Belum ada data", Tone = "blue" }
             ],
-            QueueItems = pending.Select(r => new ApprovalQueueItemViewModel
-            {
-                ReservationId = r.Id,
-                Applicant = r.User?.FullName ?? "Mahasiswa",
-                Activity = r.ActivityName,
-                Room = r.Room?.RoomName ?? "Belum Ditentukan",
-                Status = string.IsNullOrWhiteSpace(r.RejectionReason) ? "Lengkap" : "Cek ulang",
-                Time = r.StartTime.ToString("HH\\:mm"),
-                Priority = r.ParticipantCount > 100 ? "Tinggi" : r.ParticipantCount > 50 ? "Sedang" : "Rendah"
-            }).ToList(),
-
-            ApprovalHistory = allReservations
-                .Where(r => r.Approvals.Any(a => a.Status == "disetujui"))
-                .OrderByDescending(r => r.CreatedAt)
-                .Select(r => new ApprovalHistoryItemViewModel
-                {
-                    Applicant = r.User?.FullName ?? "-",
-                    Activity = r.ActivityName,
-
-                    Room = r.Room?.RoomName ?? "-",
-
-                    Unit = !string.IsNullOrWhiteSpace(r.Organization)
-                        ? r.Organization
-                        : r.Prodi ?? "-",
-
-                    TimeRange =
-                        $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
-
-                    Status = "Disetujui",
-
-                    Date = WibDateTimeHelper.Format(r.CreatedAt)
-                })
-            .Take(10)
-            .ToList()
+            QueueItems = queue,
+            ApprovalHistory = ApprovalWorkspaceBuilder.BuildHistory(decided.Take(10))
         };
         return View(vm);
     }
@@ -83,68 +63,13 @@ public class Wadek3Controller : BaseDashboardController
     {
         ConfigureShell("Wadek3", nameof(Approval));
 
-        // Menu "Persetujuan" tanpa ID -> tampilkan pengajuan pertama yang menunggu keputusan
-        var pending = await _approvalSvc.GetPendingVerificationAsync();
+        // Menu "Persetujuan": daftar pengajuan yang sama dengan dashboard + detail pengajuan terpilih
+        var pending = await _approvalSvc.GetPendingDecisionAsync(Track);
         var first = reservationId.HasValue
             ? pending.FirstOrDefault(x => x.Id == reservationId.Value) ?? pending.FirstOrDefault()
             : pending.FirstOrDefault();
 
-        if (first is null)
-            return View(new ApprovalViewModel());
-
-        // Pemeriksaan jadwal: bentrok jam kuliah & bentrok dengan peminjaman lain
-        var lectureRoomIds = await _reservationSvc.GetLectureRoomIdsAsync(
-            first.ReservationDate, first.StartTime, first.EndTime);
-        var lectureConflict = lectureRoomIds.Contains(first.RoomId);
-
-        var bookingClash = await _reservationSvc.HasCollisionAsync(
-            first.RoomId, first.ReservationDate, first.StartTime, first.EndTime, first.Id);
-
-        var room = first.Room;
-
-        var vm = new ApprovalViewModel
-        {
-            ReservationId = first.Id.ToString(),
-            Activity = first.ActivityName,
-            Documents = new List<string?>
-            {
-                first.DocumentPath,
-                first.ProposalPath,
-                first.SignaturePath
-            }
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Cast<string>()
-            .ToList(),
-
-            DocumentStatus = "Lengkap",
-            Applicant = first.User?.FullName ?? "-",
-            Unit = first.Organization ?? first.Prodi ?? "-",
-            EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
-            TimeRange = $"{first.StartTime:HH\\:mm} - {first.EndTime:HH\\:mm}",
-            ProposedRoom = room?.RoomName ?? "-",
-            RoomCapacityText = room is null
-                ? string.Empty
-                : $"Kapasitas {room.CapacityDefault} orang (maks. {room.CapacityMax})",
-            RoomFacilities = room is null ? [] : RoomFacilityHelper.GetFacilities(room),
-            MatchScore = (int)(first.SawScore ?? 0),
-            Conflicts = (lectureConflict ? 1 : 0) + (bookingClash ? 1 : 0),
-            Considerations =
-            [
-                new ApprovalConsiderationItemViewModel { Label = "Kegiatan akademik resmi",       Value = "Ya" },
-                new ApprovalConsiderationItemViewModel { Label = "Kapasitas sesuai kebutuhan",    Value = room is not null && room.CapacityMax >= first.ParticipantCount ? "Ya" : "Tidak" },
-                new ApprovalConsiderationItemViewModel { Label = "Dokumen terunggah",             Value = string.IsNullOrWhiteSpace(first.DocumentPath) ? "Tidak" : "Ya" },
-                new ApprovalConsiderationItemViewModel { Label = "Bebas dari jam kuliah",         Value = lectureConflict ? "Tidak" : "Ya" },
-                new ApprovalConsiderationItemViewModel { Label = "Bebas bentrok peminjaman lain", Value = bookingClash ? "Tidak" : "Ya" }
-            ],
-            Steps =
-            [
-                new TimelineStepViewModel { Order = 1, Title = "Diajukan",     Status = "Selesai"          },
-                new TimelineStepViewModel { Order = 2, Title = "Diproses",     Status = "Selesai"          },
-                new TimelineStepViewModel { Order = 3, Title = "Diverifikasi", Status = "Selesai"          },
-                new TimelineStepViewModel { Order = 4, Title = "Disetujui",    Status = "Sedang berjalan"  }
-            ]
-        };
-
+        var vm = await ApprovalWorkspaceBuilder.BuildDetailAsync(first, pending, _reservationSvc, Track, "Wadek3");
         return View(vm);
     }
 
@@ -205,10 +130,8 @@ public class Wadek3Controller : BaseDashboardController
                 r.StartTime.ToString("HH:mm"),
                 r.EndTime.ToString("HH:mm"),
                 r.ParticipantCount,
-                $"\"{r.Approvals
-                    .OrderByDescending(a => a.ActionDate)
-                    .FirstOrDefault()?.Status ?? "Diajukan"}\"",
-                $"\"{r.Organization ?? r.Prodi ?? "-"}\"",
+                $"\"{ReservationStatus.LabelFor(r)}\"",
+                $"\"{RequesterPolicy.UnitName(r)}\"",
                 $"\"{(r.Notes ?? "").Replace("\"", "'")}\"",
                 WibDateTimeHelper.Format(r.CreatedAt)
             );
@@ -227,27 +150,33 @@ public class Wadek3Controller : BaseDashboardController
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Approve(Guid id, string notes)
-    {
-        var currentUserIdRaw = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
-        var currentUserId = Guid.TryParse(currentUserIdRaw, out var guid) ? guid : Guid.Empty;
+    private Guid CurrentUserId() =>
+        Guid.TryParse(HttpContext.Session.GetString(AuthService.SessionUserIdKey), out var guid) ? guid : Guid.Empty;
 
-        var success = await _approvalSvc.ApproveAsync(id, currentUserId, notes);
-        return Json(success
+    [HttpPost]
+    public async Task<IActionResult> Approve(Guid id, string? notes)
+    {
+        var result = await _approvalSvc.ApproveAsync(id, CurrentUserId(), notes, Track);
+        return Json(result.Ok
             ? new { success = true, message = "Permohonan berhasil disetujui." }
-            : new { success = false, message = "Gagal memproses persetujuan." });
+            : new { success = false, message = result.Error ?? "Gagal memproses persetujuan." });
     }
 
     [HttpPost]
     public async Task<IActionResult> Reject(Guid id, string reason)
     {
-        var currentUserIdRaw = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
-        var currentUserId = Guid.TryParse(currentUserIdRaw, out var guid) ? guid : Guid.Empty;
-
-        var success = await _approvalSvc.RejectAsync(id, currentUserId, reason);
-        return Json(success
+        var result = await _approvalSvc.RejectAsync(id, CurrentUserId(), reason, Track);
+        return Json(result.Ok
             ? new { success = true, message = "Permohonan berhasil ditolak." }
-            : new { success = false, message = "Gagal memproses penolakan." });
+            : new { success = false, message = result.Error ?? "Gagal memproses penolakan." });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ReturnForRevision(Guid id, string notes)
+    {
+        var result = await _approvalSvc.RequestRevisionAsync(id, CurrentUserId(), notes, RequesterPolicy.TrackLabel(Track));
+        return Json(result.Ok
+            ? new { success = true, message = "Permohonan dikembalikan ke pemohon untuk revisi." }
+            : new { success = false, message = result.Error ?? "Gagal mengembalikan permohonan." });
     }
 }

@@ -2,6 +2,7 @@ using Astra.Mvc.Controllers;
 using Astra.Mvc.Helpers;
 using Astra.Mvc.ViewModels.Common;
 using Astra.Mvc.ViewModels.Wadek;
+using ASTRA.Models;
 using ASTRA.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,13 +12,65 @@ public class KabagController : BaseDashboardController
 {
     private readonly ReportService _reportSvc;
     private readonly ReservationService _reservationSvc;
+    private readonly ApprovalService _approvalSvc;
+
+    // Bagian Umum memutuskan pengajuan Program Studi / Dosen (tanpa melalui Wadek 3)
+    private const ApprovalTrack Track = ApprovalTrack.BagianUmum;
 
     public KabagController(
         ReportService reportSvc,
-        ReservationService reservationSvc)
+        ReservationService reservationSvc,
+        ApprovalService approvalSvc)
     {
         _reportSvc = reportSvc;
         _reservationSvc = reservationSvc;
+        _approvalSvc = approvalSvc;
+    }
+
+    private Guid CurrentUserId() =>
+        Guid.TryParse(HttpContext.Session.GetString(AuthService.SessionUserIdKey), out var guid) ? guid : Guid.Empty;
+
+    [HttpGet]
+    public async Task<IActionResult> Approval(Guid? reservationId)
+    {
+        ConfigureShell("Kabag", nameof(Approval));
+
+        var pending = await _approvalSvc.GetPendingDecisionAsync(Track);
+        var first = reservationId.HasValue
+            ? pending.FirstOrDefault(x => x.Id == reservationId.Value) ?? pending.FirstOrDefault()
+            : pending.FirstOrDefault();
+
+        var vm = await ApprovalWorkspaceBuilder.BuildDetailAsync(first, pending, _reservationSvc, Track, "Kabag");
+        var decided = await _approvalSvc.GetDecisionHistoryAsync(Track, 10);
+        ViewData["History"] = ApprovalWorkspaceBuilder.BuildHistory(decided);
+        return View(vm);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Approve(Guid id, string? notes)
+    {
+        var result = await _approvalSvc.ApproveAsync(id, CurrentUserId(), notes, Track);
+        return Json(result.Ok
+            ? new { success = true, message = "Permohonan berhasil disetujui." }
+            : new { success = false, message = result.Error ?? "Gagal memproses persetujuan." });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Reject(Guid id, string reason)
+    {
+        var result = await _approvalSvc.RejectAsync(id, CurrentUserId(), reason, Track);
+        return Json(result.Ok
+            ? new { success = true, message = "Permohonan berhasil ditolak." }
+            : new { success = false, message = result.Error ?? "Gagal memproses penolakan." });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ReturnForRevision(Guid id, string notes)
+    {
+        var result = await _approvalSvc.RequestRevisionAsync(id, CurrentUserId(), notes, RequesterPolicy.TrackLabel(Track));
+        return Json(result.Ok
+            ? new { success = true, message = "Permohonan dikembalikan ke pemohon untuk revisi." }
+            : new { success = false, message = result.Error ?? "Gagal mengembalikan permohonan." });
     }
 
     [HttpGet]
@@ -48,10 +101,8 @@ public class KabagController : BaseDashboardController
                 r.StartTime.ToString("HH:mm"),
                 r.EndTime.ToString("HH:mm"),
                 r.ParticipantCount,
-                $"\"{r.Approvals
-                    .OrderByDescending(a => a.ActionDate)
-                    .FirstOrDefault()?.Status ?? "Diajukan"}\"",
-                $"\"{r.Organization ?? r.Prodi ?? "-"}\"",
+                $"\"{ReservationStatus.LabelFor(r)}\"",
+                $"\"{RequesterPolicy.UnitName(r)}\"",
                 $"\"{(r.Notes ?? "").Replace("\"", "'")}\"",
                 WibDateTimeHelper.Format(r.CreatedAt)
             );
@@ -150,4 +201,4 @@ public class KabagController : BaseDashboardController
             }
         ];
     }
-}
+}

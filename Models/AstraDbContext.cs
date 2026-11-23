@@ -46,8 +46,8 @@ public partial class AstraDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
-            .HasPostgresEnum("reservation_status", new[] { "diajukan", "diproses", "diverifikasi", "disetujui", "ditolak", "dibatalkan" })
-            .HasPostgresEnum("reservation_status", new[] { "diajukan", "diproses", "diverifikasi", "disetujui", "ditolak", "dibatalkan" })
+            .HasPostgresEnum("reservation_status", new[] { "diajukan", "diproses", "diverifikasi", "disetujui", "ditolak", "dibatalkan", "dikembalikan" })
+            .HasPostgresEnum("reservation_status", new[] { "diajukan", "diproses", "diverifikasi", "disetujui", "ditolak", "dibatalkan", "dikembalikan" })
             .HasPostgresEnum("room_status", new[] { "aktif", "maintenance", "nonaktif" })
             .HasPostgresEnum("room_type", new[] { "ruang_kelas", "studio_ta", "laboratorium", "ruang_literasi", "sekretariat", "lobby", "ruang_rapat", "area_luar" })
             .HasPostgresEnum("slot_status", new[] { "tersedia", "terisi", "maintenance", "kuliah" })

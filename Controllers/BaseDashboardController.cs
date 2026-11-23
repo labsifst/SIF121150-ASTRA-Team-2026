@@ -87,13 +87,13 @@ public abstract class BaseDashboardController : Controller
             }),
             "Wadek3" => Build(currentAction, "Wadek3", new[]
             {
-                Item("D", "Dashboard",   "Index"),
-                Item("P", "Persetujuan", "Approval"),
+                Item("D", "Dashboard", "Index"),
                 Item("L", "Laporan",     "Reports")
             }),
             "Kabag" => Build(currentAction, "Kabag", new[]
             {
-                Item("D", "Dashboard", "Index")
+                Item("D", "Dashboard",   "Index"),
+                Item("P", "Persetujuan", "Approval")
             }),
             _ => new List<SidebarItemViewModel>()
         };

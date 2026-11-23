@@ -25,14 +25,17 @@ public class MahasiswaController : BaseDashboardController
     private readonly ModelPredictionService _modelPredictionSvc;
     private readonly OcrService _ocrSvc;
     private readonly AstraDbContext _db;
+    private readonly ApprovalService _approvalSvc;
 
     public MahasiswaController(
         ReservationService reservationSvc,
         RoomService roomSvc,
         ModelPredictionService modelPredictionSvc,
         OcrService ocrSvc,
-        AstraDbContext db)
+        AstraDbContext db,
+        ApprovalService approvalSvc)
     {
+        _approvalSvc = approvalSvc;
         _reservationSvc = reservationSvc;
         _roomSvc = roomSvc;
         _modelPredictionSvc = modelPredictionSvc;
@@ -54,8 +57,8 @@ public class MahasiswaController : BaseDashboardController
         var history = await _reservationSvc.GetByUserAsync(userId);
         var rooms = await _roomSvc.GetAllAsync();
         var activeRooms = rooms.Where(r => r.IsActive).ToList();
-        var activeReservations = history.Where(r => string.IsNullOrWhiteSpace(r.RejectionReason)).ToList();
-        var draft = history.Where(r => r.Approvals.Count == 0).ToList();
+        var activeReservations = history.Where(r => ReservationStatus.Current(r) is not (ReservationStatus.Ditolak or ReservationStatus.Dibatalkan)).ToList();
+        var needRevision = history.Where(r => ReservationStatus.Current(r) == ReservationStatus.Dikembalikan).ToList();
 
         var vm = new StudentDashboardViewModel
         {
@@ -65,7 +68,7 @@ public class MahasiswaController : BaseDashboardController
             [
                 new StatCardViewModel { Title = "Pengajuan aktif", Value = activeReservations.Count.ToString("D2"), Subtitle = $"{history.Count} total pengajuan tercatat", Tone = "orange" },
                 new StatCardViewModel { Title = "Ruang tersedia", Value = activeRooms.Count.ToString(), Subtitle = "Berdasarkan data ruangan aktif", Tone = "green" },
-                new StatCardViewModel { Title = "Draft tersimpan", Value = draft.Count.ToString("D2"), Subtitle = "Lanjutkan pengajuan kapan saja", Tone = "purple" }
+                new StatCardViewModel { Title = "Dikembalikan (Revisi)", Value = needRevision.Count.ToString("D2"), Subtitle = "Perbaiki lalu ajukan ulang di menu Riwayat", Tone = "purple" }
             ],
             Rooms = activeRooms.Select(BuildRoomItem).ToList()
         };
@@ -409,14 +412,12 @@ public class MahasiswaController : BaseDashboardController
             return RedirectToAction("Index", "Home");
 
         var reservations = await _reservationSvc.GetByUserAsync(userId);
-        var disetujui = reservations.Count(
-            r => r.Approvals.Any(a => a.Status == "disetujui"));
 
-        var ditolak = reservations.Count(
-            r => r.Approvals.Any(a => a.Status == "ditolak"));
-
-        var diverifikasi = reservations.Count(
-            r => r.Approvals.Any(a => a.Status == "diverifikasi"));
+        // Hitung berdasarkan status TERKINI (bukan "pernah punya status"), supaya angka tidak ganda
+        int Count(string status) => reservations.Count(r => ReservationStatus.Current(r) == status);
+        var disetujui = Count(ReservationStatus.Disetujui);
+        var ditolak = Count(ReservationStatus.Ditolak);
+        var dikembalikan = Count(ReservationStatus.Dikembalikan);
 
         var vm = new HistoryViewModel
         {
@@ -424,27 +425,27 @@ public class MahasiswaController : BaseDashboardController
             [
                 new StatCardViewModel { Title = "Total pengajuan", Value = reservations.Count.ToString("D2"), Subtitle = "Sejak semester ini", Tone = "default" },
                 new StatCardViewModel { Title = "Disetujui", Value = disetujui.ToString("D2"), Subtitle = $"Tingkat berhasil {(reservations.Count == 0 ? 0 : disetujui * 100 / reservations.Count)}%", Tone = "green" },
+                new StatCardViewModel { Title = "Dikembalikan (Revisi)", Value = dikembalikan.ToString("D2"), Subtitle = "Perbaiki lalu ajukan ulang", Tone = "orange" },
                 new StatCardViewModel { Title = "Ditolak", Value = ditolak.ToString("D2"), Subtitle = "Cek keterangan pada daftar pengajuan", Tone = "red" }
             ],
-            Items = reservations.Select(r => new HistoryItemViewModel
+            Items = reservations.Select(r =>
             {
-                Activity = r.ActivityName,
-                Date = WibDateTimeHelper.Format(r.CreatedAt),
-                Room = r.Room?.RoomName ?? "-",
-                Status =
-                    r.Approvals
-                        .OrderByDescending(a => a.ActionDate)
-                        .FirstOrDefault()?.Status switch
-                    {
-                        "diverifikasi" => "Diverifikasi",
-                        "disetujui" => "Disetujui",
-                        "ditolak" => "Ditolak",
-                        _ => "Diajukan"
-                    },
-                Actor = string.Empty,
-                Note = r.RejectionReason ?? string.Empty,
-                Attachments = string.IsNullOrWhiteSpace(r.DocumentPath) ? [] : [r.DocumentPath],
-                NodinPath = r.NodinPath ?? string.Empty
+                var status = ReservationStatus.Current(r);
+                return new HistoryItemViewModel
+                {
+                    ReservationId = r.Id,
+                    Activity = r.ActivityName,
+                    Date = WibDateTimeHelper.Format(r.CreatedAt),
+                    Room = r.Room?.RoomName ?? "-",
+                    Status = ReservationStatus.Label(status),
+                    StatusBadge = ReservationStatus.Badge(status),
+                    StatusDescription = ReservationStatus.Description(status),
+                    CanResubmit = status == ReservationStatus.Dikembalikan,
+                    Actor = string.Empty,
+                    Note = ReservationStatus.LatestNote(r),
+                    Attachments = string.IsNullOrWhiteSpace(r.DocumentPath) ? [] : [r.DocumentPath],
+                    NodinPath = status == ReservationStatus.Disetujui ? (r.NodinPath ?? string.Empty) : string.Empty
+                };
             }).ToList()
         };
 
@@ -576,6 +577,39 @@ public class MahasiswaController : BaseDashboardController
                 success = false,
                 message = ex.InnerException?.Message ?? ex.Message
             });
+        }
+    }
+
+    /// <summary>Pemohon memperbaiki pengajuan yang dikembalikan lalu mengajukannya ulang.</summary>
+    [HttpPost]
+    public async Task<IActionResult> ResubmitReservation(
+        Guid reservationId,
+        IFormFile? letterDocument,
+        IFormFile? proposalDocument,
+        IFormFile? signatureDocument)
+    {
+        try
+        {
+            var userIdString = HttpContext.Session.GetString(AuthService.SessionUserIdKey);
+            if (!Guid.TryParse(userIdString, out var userId))
+                return Json(new { success = false, message = "Sesi pengguna tidak valid. Silakan login ulang." });
+
+            var letterPath = await SaveReservationFileAsync(letterDocument, "surat");
+            var proposalPath = await SaveReservationFileAsync(proposalDocument, "proposal");
+            var signaturePath = await SaveReservationFileAsync(signatureDocument, "ttd");
+
+            var result = await _approvalSvc.ResubmitAsync(reservationId, userId, letterPath, proposalPath, signaturePath);
+            return Json(new
+            {
+                success = result.Ok,
+                message = result.Ok
+                    ? "Pengajuan berhasil diajukan ulang dan masuk antrean verifikasi."
+                    : result.Error ?? "Gagal mengajukan ulang."
+            });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -763,4 +797,4 @@ public class MahasiswaController : BaseDashboardController
         IsAvailable = room.IsActive,
         ImageUrls = RoomImageHelper.GetImageUrls(room)
     };
-}
+}

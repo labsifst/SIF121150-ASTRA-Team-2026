@@ -6,6 +6,12 @@ public class VerificationViewModel
     public string Applicant { get; set; } = string.Empty;
     public string Activity { get; set; } = string.Empty;
     public string Organization { get; set; } = string.Empty;
+    public string RequesterType { get; set; } = string.Empty;
+    public string NextApprover { get; set; } = string.Empty;
+    public string PriorityLevel { get; set; } = string.Empty;
+    public string PriorityBadge { get; set; } = "default";
+    public string PriorityReason { get; set; } = string.Empty;
+    public string StatusLabel { get; set; } = string.Empty;
     public string Nim { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
     public string EventDate { get; set; } = string.Empty;

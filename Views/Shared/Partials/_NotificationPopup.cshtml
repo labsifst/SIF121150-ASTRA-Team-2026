@@ -1,0 +1,194 @@
+@using Microsoft.AspNetCore.Http
+@* Pop up notifikasi di TENGAH layar: pengajuan masuk, disetujui, ditolak, dikembalikan (revisi).
+   Juga menggantikan toast pojok (fnToast) agar semua pemberitahuan terlihat jelas oleh pengguna. *@
+@{
+    var notifUserId = Context.Session.GetString(ASTRA.Services.AuthService.SessionUserIdKey) ?? "anon";
+}
+
+<style>
+    .astra-popup-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 5000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(15, 23, 42, 0.55);
+    }
+
+        .astra-popup-overlay.open {
+            display: flex;
+        }
+
+    .astra-popup {
+        width: 100%;
+        max-width: 440px;
+        background: #fff;
+        border-radius: 16px;
+        padding: 1.75rem 1.5rem 1.25rem;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0,0,0,.3);
+        animation: astraPopIn .18s ease-out;
+    }
+
+    @@keyframes astraPopIn {
+        from { transform: scale(.92); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+
+    .astra-popup-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 0.9rem;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+    }
+
+        .astra-popup-icon.masuk { background: #dbeafe; color: #2563eb; }
+        .astra-popup-icon.disetujui, .astra-popup-icon.success { background: #dcfce7; color: #16a34a; }
+        .astra-popup-icon.ditolak, .astra-popup-icon.error { background: #fee2e2; color: #dc2626; }
+        .astra-popup-icon.dikembalikan, .astra-popup-icon.warning { background: #ffedd5; color: #ea580c; }
+
+    .astra-popup h3 { font-size: 1.15rem; font-weight: 700; margin: 0 0 .5rem; color: #0f172a; }
+    .astra-popup p { margin: 0 0 .6rem; color: #334155; font-size: .95rem; word-break: break-word; }
+    .astra-popup .astra-popup-note {
+        display: none; text-align: left; background: #f8fafc; border-left: 4px solid #cbd5e1;
+        border-radius: 8px; padding: .55rem .75rem; margin-bottom: .75rem; font-size: .86rem; color: #475569; word-break: break-word;
+    }
+    .astra-popup .astra-popup-note.show { display: block; }
+    .astra-popup-actions { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: .5rem; }
+    .astra-popup-count { margin-top: .6rem; font-size: .75rem; color: #94a3b8; }
+</style>
+
+<div id="astraPopupOverlay" class="astra-popup-overlay" aria-hidden="true">
+    <div class="astra-popup" role="alertdialog" aria-modal="true" aria-labelledby="astraPopupTitle" aria-describedby="astraPopupMsg">
+        <div id="astraPopupIcon" class="astra-popup-icon"><i class="bi"></i></div>
+        <h3 id="astraPopupTitle"></h3>
+        <p id="astraPopupMsg"></p>
+        <div id="astraPopupNote" class="astra-popup-note"></div>
+        <div class="astra-popup-actions">
+            <a id="astraPopupLink" class="btn btn-primary" href="#" style="display:none;">Lihat</a>
+            <button id="astraPopupClose" type="button" class="btn btn-secondary">Tutup</button>
+        </div>
+        <div id="astraPopupCount" class="astra-popup-count"></div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var USER = '@notifUserId';
+        var SINCE_KEY = 'astra.notif.since.' + USER;
+        var FLASH_KEY = 'astra.notif.flash.' + USER;
+        var POLL_URL = '@Url.Action("Poll", "Notifikasi")';
+        var queue = [];
+        var current = null;
+        var seen = {};
+
+        var ICONS = {
+            masuk: 'bi-inbox-fill',
+            disetujui: 'bi-check-circle-fill',
+            success: 'bi-check-circle-fill',
+            ditolak: 'bi-x-circle-fill',
+            error: 'bi-exclamation-triangle-fill',
+            dikembalikan: 'bi-arrow-counterclockwise',
+            warning: 'bi-exclamation-circle-fill'
+        };
+
+        function store(key, val) { try { localStorage.setItem(key, val); } catch (e) { } }
+        function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+        function flashSet(v) { try { sessionStorage.setItem(FLASH_KEY, v); } catch (e) { } }
+        function flashGet() { try { return sessionStorage.getItem(FLASH_KEY); } catch (e) { return null; } }
+        function flashClear() { try { sessionStorage.removeItem(FLASH_KEY); } catch (e) { } }
+
+        function render() {
+            var ov = document.getElementById('astraPopupOverlay');
+            if (!current) { ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true'); return; }
+
+            var kind = current.type;
+            document.getElementById('astraPopupIcon').className = 'astra-popup-icon ' + kind;
+            document.querySelector('#astraPopupIcon i').className = 'bi ' + (ICONS[kind] || 'bi-bell-fill');
+            document.getElementById('astraPopupTitle').textContent = current.title;
+            document.getElementById('astraPopupMsg').textContent = current.message;
+
+            var note = document.getElementById('astraPopupNote');
+            if (current.note) { note.textContent = 'Catatan: ' + current.note; note.classList.add('show'); }
+            else { note.textContent = ''; note.classList.remove('show'); }
+
+            var link = document.getElementById('astraPopupLink');
+            if (current.url) { link.href = current.url; link.style.display = ''; }
+            else { link.style.display = 'none'; }
+
+            document.getElementById('astraPopupCount').textContent =
+                queue.length > 0 ? ('Masih ada ' + queue.length + ' pemberitahuan lagi') : '';
+
+            ov.classList.add('open');
+            ov.setAttribute('aria-hidden', 'false');
+            document.getElementById('astraPopupClose').focus();
+        }
+
+        function next() {
+            current = queue.length ? queue.shift() : null;
+            render();
+        }
+
+        function push(item) {
+            if (item.id && seen[item.id]) return;
+            if (item.id) seen[item.id] = true;
+            queue.push(item);
+            if (!current) next(); else render();
+        }
+
+        function close() {
+            if (current && current.flash) flashClear();
+            next();
+        }
+
+        // Dipakai halaman lain bila perlu: fnNotify({type:'success', title:'..', message:'..'})
+        window.fnNotify = function (item) { push(item); };
+
+        // Menggantikan toast pojok: semua pesan sekarang tampil di tengah layar.
+        window.fnToast = function (message, type) {
+            var t = (type === 'error' || type === 'danger') ? 'error'
+                  : (type === 'warning' || type === 'warn') ? 'warning' : 'success';
+            var title = t === 'error' ? 'Gagal' : t === 'warning' ? 'Perhatian' : 'Berhasil';
+            var item = { type: t, title: title, message: String(message || ''), flash: t !== 'error' };
+            // Disimpan sementara: bila halaman langsung dimuat ulang setelah aksi, pesan tetap terlihat.
+            if (item.flash) flashSet(JSON.stringify(item));
+            push(item);
+        };
+
+        function poll() {
+            var since = load(SINCE_KEY);
+            var url = POLL_URL + (since ? ('?since=' + encodeURIComponent(since)) : '');
+            fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (!data || !data.success) return;
+                    (data.items || []).forEach(push);
+                    if (data.serverTime) store(SINCE_KEY, data.serverTime);
+                })
+                .catch(function () { });
+        }
+
+        document.getElementById('astraPopupClose').addEventListener('click', close);
+        document.getElementById('astraPopupLink').addEventListener('click', function () {
+            if (current && current.flash) flashClear();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && current) close();
+        });
+
+        // Pesan aksi sebelumnya yang belum sempat dibaca (halaman dimuat ulang)
+        var pendingFlash = flashGet();
+        if (pendingFlash) {
+            try { var f = JSON.parse(pendingFlash); f.flash = true; push(f); } catch (e) { flashClear(); }
+        }
+
+        poll();
+        setInterval(poll, 30000);
+    })();
+</script>

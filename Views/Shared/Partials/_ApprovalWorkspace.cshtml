@@ -1,0 +1,228 @@
+@model ApprovalViewModel
+@* Halaman persetujuan bersama (Wakil Dekan 3 & Bagian Umum):
+   daftar pengajuan + detail + berkas + aksi Setujui / Kembalikan (revisi) / Tolak. *@
+
+<section class="stack-lg">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Daftar pengajuan menunggu keputusan</h3>
+                <p>Urut berdasarkan prioritas. Klik salah satu baris untuk melihat berkas dan memberi keputusan.</p>
+            </div>
+        </div>
+
+        @if (Model.Queue.Count == 0)
+        {
+            <div class="callout success">Tidak ada pengajuan yang menunggu keputusan @Model.ApproverLabel saat ini.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Pemohon</th>
+                            <th>Kegiatan</th>
+                            <th>Unit</th>
+                            <th>Ruang</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                            <th>Prioritas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Queue)
+                        {
+                            <tr style="cursor:pointer;@(item.IsSelected ? "background:#fff7ed;" : "")" onclick="fnPilihPengajuan('@item.ReservationId')">
+                                <td>@item.Applicant</td>
+                                <td>@item.Activity</td>
+                                <td>@item.Unit</td>
+                                <td>@item.Room</td>
+                                <td>@item.EventDate<br /><small class="muted">@item.Time</small></td>
+                                <td><span class="badge @item.StatusBadge">@item.Status</span></td>
+                                <td>
+                                    <span class="badge @item.PriorityBadge" title="@item.PriorityReason">@item.Priority</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @await Html.PartialAsync("/Views/Shared/Partials/_PriorityLegend.cshtml")
+
+    @if (!string.IsNullOrWhiteSpace(Model.ReservationId))
+    {
+        <div class="verification-layout">
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>Berkas peminjaman</h3>
+                        <p>Klik salah satu berkas untuk melihat isinya sebelum memutuskan.</p>
+                    </div>
+                </div>
+
+                @if (Model.DocumentItems.Count == 0)
+                {
+                    <p class="muted">Belum ada berkas yang diunggah pemohon.</p>
+                }
+                else
+                {
+                    <div class="doc-preview-list" style="margin-bottom:14px;">
+                        @foreach (var doc in Model.DocumentItems)
+                        {
+                            <button type="button" class="doc-preview-item" style="width:100%;text-align:left;background:none;cursor:pointer;"
+                                    onclick="fnTampilBerkas('@doc.Url', @(doc.IsImage ? "true" : "false"))">
+                                @if (doc.IsImage)
+                                {
+                                    <img src="@doc.Url" alt="@doc.Label" />
+                                }
+                                else
+                                {
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                }
+                                <span>@doc.Label &mdash; @System.IO.Path.GetFileName(doc.Url)</span>
+                            </button>
+                        }
+                    </div>
+                    <p style="margin:0 0 10px;">
+                        @foreach (var doc in Model.DocumentItems)
+                        {
+                            <a href="@doc.Url" target="_blank" rel="noopener" class="btn btn-secondary" style="margin:0 6px 6px 0;">
+                                <i class="bi bi-box-arrow-up-right"></i> Buka @doc.Label
+                            </a>
+                        }
+                    </p>
+                    <div id="berkasPreviewBox" style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);min-height:420px;display:flex;align-items:center;justify-content:center;">
+                        <p class="muted">Klik salah satu berkas di atas untuk melihat pratinjaunya di sini.</p>
+                    </div>
+                }
+            </section>
+
+            <section class="panel wadek-approval-panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>Detail pengajuan</h3>
+                        <p>@Model.Activity</p>
+                    </div>
+                    <div>
+                        <span class="badge @Model.StatusBadge">@Model.StatusLabel</span>
+                        <span class="badge @Model.PriorityBadge" title="@Model.PriorityReason">Prioritas @Model.PriorityLevel</span>
+                    </div>
+                </div>
+
+                <div class="wadek-detail-list">
+                    <div class="wadek-detail-row"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
+                    <div class="wadek-detail-row"><span>Unit</span><strong>@Model.Unit</strong></div>
+                    <div class="wadek-detail-row"><span>Jenis pemohon</span><strong>@Model.RequesterType</strong></div>
+                    <div class="wadek-detail-row"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
+                    <div class="wadek-detail-row"><span>Jam</span><strong>@Model.TimeRange</strong></div>
+                    <div class="wadek-detail-row"><span>Jumlah peserta</span><strong>@Model.Participants orang</strong></div>
+                    <div class="wadek-detail-row"><span>Dasar prioritas</span><strong>@Model.PriorityReason</strong></div>
+                    @if (!string.IsNullOrWhiteSpace(Model.VerifierNote))
+                    {
+                        <div class="wadek-detail-row"><span>Catatan verifikator</span><strong>@Model.VerifierNote</strong></div>
+                    }
+
+                    @if (Model.Conflicts > 0)
+                    {
+                        <div class="callout warning">
+                            <strong>Ada @Model.Conflicts bentrok jadwal</strong>
+                            <p>Ruangan ini bentrok dengan jam kuliah atau peminjaman lain. Periksa pertimbangan di bawah sebelum memberi keputusan.</p>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ProposedRoom) && Model.ProposedRoom != "-")
+                    {
+                        <div class="room-detail-section-title">Ruangan yang diajukan</div>
+                        <p style="margin:0 0 8px;">
+                            <strong>@Model.ProposedRoom</strong>
+                            @if (!string.IsNullOrWhiteSpace(Model.RoomCapacityText))
+                            {
+                                <text> &bull; @Model.RoomCapacityText</text>
+                            }
+                        </p>
+                        <div class="facility-row">
+                            @if (Model.RoomFacilities.Count == 0)
+                            {
+                                <span class="facility-chip empty">Fasilitas belum diisi</span>
+                            }
+                            else
+                            {
+                                foreach (var f in Model.RoomFacilities)
+                                {
+                                    <span class="facility-chip"><i class="bi @f.Icon"></i>@f.Name</span>
+                                }
+                            }
+                        </div>
+                    }
+
+                    @if (Model.Considerations.Any())
+                    {
+                        <div class="room-detail-section-title">Pertimbangan</div>
+                        <div class="wadek-detail-list">
+                            @foreach (var c in Model.Considerations)
+                            {
+                                <div class="wadek-detail-row"><span>@c.Label</span><strong>@c.Value</strong></div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="form-group wadek-note-area">
+                    <label>Catatan / alasan keputusan</label>
+                    <textarea class="input textarea" id="approvalNotes"
+                              placeholder="Opsional untuk persetujuan. Wajib diisi untuk Tolak dan Kembalikan (revisi)."></textarea>
+                </div>
+
+                <div class="actions-between">
+                    <button id="btnTolak" class="btn btn-secondary" type="button" onclick="fnKeputusan('reject')">Tolak</button>
+                    <button id="btnKembalikan" class="btn btn-secondary" type="button" onclick="fnKeputusan('return')">Kembalikan (revisi)</button>
+                    <button id="btnSetuju" class="btn btn-primary" type="button" onclick="fnKeputusan('approve')">Setujui</button>
+                </div>
+            </section>
+        </div>
+    }
+</section>
+
+<script>
+    function fnPilihPengajuan(id) {
+        window.location.href = '@Url.Action("Approval", Model.Area)' + '?reservationId=' + id;
+    }
+
+    function fnTampilBerkas(url, isImage) {
+        var box = document.getElementById('berkasPreviewBox');
+        if (!box) return;
+        if (isImage) {
+            box.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:contain;max-height:600px;" />';
+        } else {
+            box.innerHTML = '<iframe src="' + url + '" style="width:100%;height:600px;border:none;"></iframe>';
+        }
+    }
+
+    function fnKeputusan(aksi) {
+        var reservationId = '@Model.ReservationId';
+        var notes = ($('#approvalNotes').val() || '').trim();
+
+        if (!reservationId) { fnToast('Belum ada pengajuan yang dipilih.', 'error'); return; }
+        if (aksi !== 'approve' && !notes) {
+            fnToast(aksi === 'reject' ? 'Isi alasan penolakan terlebih dahulu.' : 'Isi catatan revisi terlebih dahulu.', 'error');
+            return;
+        }
+        if (aksi === 'reject' && !confirm('Tolak pengajuan ini? Pemohon akan diberi tahu beserta alasannya.')) return;
+
+        var url, data;
+        if (aksi === 'approve') { url = '@Url.Action("Approve", Model.Area)'; data = { id: reservationId, notes: notes }; }
+        else if (aksi === 'reject') { url = '@Url.Action("Reject", Model.Area)'; data = { id: reservationId, reason: notes }; }
+        else { url = '@Url.Action("ReturnForRevision", Model.Area)'; data = { id: reservationId, notes: notes }; }
+
+        $('#btnSetuju,#btnTolak,#btnKembalikan').prop('disabled', true);
+
+        fnPost(url, data, function () { location.reload(); });
+
+        // buka kembali tombol bila permintaan gagal (halaman tidak dimuat ulang)
+        setTimeout(function () { $('#btnSetuju,#btnTolak,#btnKembalikan').prop('disabled', false); }, 6000);
+    }
+</script>

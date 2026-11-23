@@ -1,3 +1,4 @@
+using Astra.Mvc.Helpers;
 using ASTRA.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,11 +28,13 @@ public class ReportService
         var rooms = await _db.Rooms.AsNoTracking().ToListAsync();
         var reservations = await _db.Reservations
             .Include(r => r.Room)
+            .Include(r => r.Approvals)
             .AsNoTracking()
             .ToListAsync();
 
         var total = reservations.Count;
-        var rejected = reservations.Where(r => !string.IsNullOrWhiteSpace(r.RejectionReason)).ToList();
+        // Hanya status terkini "ditolak" yang dihitung sebagai penolakan (revisi/dikembalikan tidak ikut).
+        var rejected = reservations.Where(r => ReservationStatus.Current(r) == ReservationStatus.Ditolak).ToList();
         var approvalRate = total == 0 ? 0 : (int)Math.Round((total - rejected.Count) * 100d / total);
 
         var busiestGroup = reservations
@@ -106,7 +109,7 @@ public class ReportService
 
         foreach (var r in rejected)
         {
-            var reason = r.RejectionReason?.ToLowerInvariant() ?? string.Empty;
+            var reason = ReservationStatus.LatestNote(r).ToLowerInvariant();
             var category = reason switch
             {
                 _ when reason.Contains("bentrok") || reason.Contains("jadwal") => "Bentrok",
@@ -140,4 +143,4 @@ public class ReportService
             return (slotStart.ToString("00"), cells);
         }).ToList();
     }
-}
+}

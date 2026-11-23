@@ -1,4 +1,4 @@
-﻿@model StaffDashboardViewModel
+@model StaffDashboardViewModel
 @{
     Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Dashboard Staff Akademik";
@@ -46,8 +46,8 @@
                             <td>@item.Applicant</td>
                             <td>@item.Activity</td>
                             <td>@item.Room</td>
-                            <td><span class="badge info">@item.Status</span></td>
-                            <td><span class="badge @(PriorityClass(item.Priority))">@item.Priority</span></td>
+                            <td><span class="badge @item.StatusBadge">@item.Status</span></td>
+                            <td><span class="badge @item.PriorityBadge" title="@item.PriorityReason">@item.Priority</span></td>
                             <td>@item.TimeRange</td>
                             <td>@item.Date</td>
                         </tr>
@@ -57,13 +57,15 @@
         </div>
     </section>
 
+    @await Html.PartialAsync("/Views/Shared/Partials/_PriorityLegend.cshtml")
+
     <section class="panel">
         <div class="panel-header">
             <div>
                 <h3>Riwayat Verifikasi</h3>
                 <p>
-                    Pengajuan yang telah diverifikasi atau
-                    dikembalikan untuk revisi.
+                    Seluruh pengajuan yang sudah diproses, beserta status terkininya
+                    (Diverifikasi, Disetujui, Ditolak, atau Dikembalikan (Revisi)).
                 </p>
             </div>
         </div>
@@ -95,7 +97,7 @@
                             <td>@item.Applicant</td>
                             <td>@item.Activity</td>
                             <td>
-                                <span class="badge info">
+                                <span class="badge @item.StatusBadge">
                                     @item.Status
                                 </span>
                             </td>
@@ -108,15 +110,6 @@
         </div>
     </section>
 </section>
-
-@functions {
-    private string PriorityClass(string priority) => priority switch
-    {
-        "Tinggi" => "danger",
-        "Menengah" or "Sedang" => "warning",
-        _ => "default"
-    };
-}
 
 @section Scripts {
     <script>

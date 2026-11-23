@@ -1,0 +1,30 @@
+@* Penjelasan dasar prioritas pengajuan. Aturannya ada di Helpers/PriorityPolicy.cs *@
+<details class="panel" style="padding:.9rem 1.1rem;">
+    <summary style="cursor:pointer;font-weight:600;">Dasar penentuan prioritas pengajuan</summary>
+    <div style="margin-top:.75rem;font-size:.9rem;">
+        <p>
+            Prioritas dihitung otomatis dari <strong>dua hal</strong>: seberapa dekat
+            <strong>tanggal kegiatan</strong> (maks. 60 poin) dan <strong>jenis pemohon</strong> (maks. 40 poin).
+            Skor total 0&ndash;100. Aturan yang sama dipakai Staf Akademik, dan Wakil Dekan 3.
+        </p>
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead><tr><th>Tanggal kegiatan</th><th>Poin</th><th>Jenis pemohon</th><th>Poin</th></tr></thead>
+                <tbody>
+                    <tr><td>Sudah lewat / maks. 3 hari lagi</td><td>60</td><td>SEMA / DEMA</td><td>35</td></tr>
+                    <tr><td>4 &ndash; 7 hari lagi</td><td>48</td><td>Himpunan Mahasiswa (HIMA)</td><td>30</td></tr>
+                    <tr><td>8 &ndash; 14 hari lagi</td><td>36</td><td>UKM / UKK</td><td>25</td></tr>
+                    <tr><td>15 &ndash; 30 hari lagi</td><td>24</td><td>Organisasi mahasiswa lainnya</td><td>20</td></tr>
+                    <tr><td>Lebih dari 30 hari</td><td>12</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td>Perorangan</td><td>10</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p style="margin:.6rem 0 0;">
+            <span class="badge danger">Tinggi</span> skor 75 ke atas &nbsp;
+            <span class="badge warning">Sedang</span> skor 50&ndash;74 &nbsp;
+            <span class="badge default">Rendah</span> di bawah 50.
+            Bila skor sama, kegiatan yang tanggalnya lebih dekat didahulukan, lalu yang masuk lebih dulu.
+        </p>
+    </div>
+</details>
