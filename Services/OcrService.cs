@@ -499,4 +499,4 @@ public class OcrService
 
     private static OcrExtractionResult Fail(string message) =>
         new() { Success = false, Message = message, Source = "none" };
-}
+}

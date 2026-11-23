@@ -11,46 +11,54 @@
         <div class="panel-header">
             <div>
                 <h3>Antrean Persetujuan Peminjaman</h3>
-                <p>Permohonan yang menunggu keputusan pimpinan.</p>
+                <p>Pengajuan yang sudah diverifikasi dan menunggu keputusan Wakil Dekan 3, urut berdasarkan prioritas.</p>
             </div>
+            <a asp-action="Approval" class="btn btn-secondary">Buka menu Persetujuan</a>
         </div>
 
-        <div class="table-responsive">
-            <table class="app-table">
-                <thead>
-                    <tr>
-                        <th>Pemohon</th>
-                        <th>Kegiatan</th>
-                        <th>Ruang</th>
-                        <th>Status</th>
-                        <th>Waktu</th>
-                        <th>Prioritas</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.QueueItems)
-                    {
-                        <tr style="cursor:pointer;" onclick="fnBukaApproval('@item.ReservationId')">
-                            <td>@item.Applicant</td>
-                            <td>@item.Activity</td>
-                            <td>@item.Room</td>
-                            <td><span class="badge info">@item.Status</span></td>
-                            <td>@item.Time</td>
-                            <td><span
-                                class="badge @(item.Priority == "Tinggi" ? "danger" : item.Priority == "Sedang" ? "warning" : "default")">@item.Priority</span>
-                            </td>
+        @if (Model.QueueItems.Count == 0)
+        {
+            <div class="callout success">Tidak ada pengajuan yang menunggu keputusan saat ini.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Pemohon</th>
+                            <th>Kegiatan</th>
+                            <th>Ruang</th>
+                            <th>Status</th>
+                            <th>Tanggal &amp; Waktu</th>
+                            <th>Prioritas</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.QueueItems)
+                        {
+                            <tr style="cursor:pointer;" onclick="fnBukaApproval('@item.ReservationId')">
+                                <td>@item.Applicant<br /><small class="muted">@item.Unit</small></td>
+                                <td>@item.Activity</td>
+                                <td>@item.Room</td>
+                                <td><span class="badge @item.StatusBadge">@item.Status</span></td>
+                                <td>@item.EventDate<br /><small class="muted">@item.Time</small></td>
+                                <td><span class="badge @item.PriorityBadge" title="@item.PriorityReason">@item.Priority</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </div>
+
+    @await Html.PartialAsync("/Views/Shared/Partials/_PriorityLegend.cshtml")
 </section>
 <section class="panel">
     <div class="panel-header">
         <div>
-            <h3>Riwayat Persetujuan</h3>
-            <p>Daftar pengajuan yang telah disetujui oleh Wakil Dekan 3.</p>
+            <h3>Riwayat Keputusan</h3>
+            <p>Pengajuan yang sudah diputuskan Wakil Dekan 3 (disetujui, ditolak, atau dikembalikan untuk revisi).</p>
         </div>
     </div>
 
@@ -62,7 +70,7 @@
                     <th>Kegiatan</th>
                     <th>Ruang</th>
                     <th>Status</th>
-                    <th>Tanggal Persetujuan</th>
+                    <th>Tanggal Keputusan</th>
                 </tr>
             </thead>
 
@@ -70,24 +78,14 @@
                 @foreach (var item in Model.ApprovalHistory)
                 {
                     <tr style="cursor:pointer;"
-                        onclick="fnDetailRiwayat(
-                        '@item.Applicant',
-                        '@item.Activity',
-                        '@item.Room',
-                        '@item.Unit',
-                        '@item.TimeRange',
-                        '@item.Status',
-                        '@item.Date'
-                        )">
-
+                        data-applicant="@item.Applicant" data-activity="@item.Activity" data-room="@item.Room"
+                        data-unit="@item.Unit" data-time="@item.TimeRange" data-status="@item.Status"
+                        data-note="@item.Note" data-date="@item.Date"
+                        onclick="fnDetailRiwayat(this)">
                         <td>@item.Applicant</td>
                         <td>@item.Activity</td>
                         <td>@item.Room</td>
-                        <td>
-                            <span class="badge success">
-                                @item.Status
-                            </span>
-                        </td>
+                        <td><span class="badge @item.StatusBadge">@item.Status</span></td>
                         <td>@item.Date</td>
                     </tr>
                 }
@@ -103,46 +101,26 @@
                 + '?reservationId=' + id;
         }
 
-        function fnDetailRiwayat(
-            applicant,
-            activity,
-            room,
-            unit,
-            time,
-            status,
-            date
-        ) {
+        function fnDetailRiwayat(row) {
+            var d = $(row).data();
             fnOpenModal(
-                'Detail Riwayat Persetujuan',
+                'Detail Keputusan',
                 '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
             );
 
-            $('#astraModalBody').html(
-                '<div class="details-card">' +
-
-                '<p><strong>Pemohon :</strong> '
-                + applicant + '</p>' +
-
-                '<p><strong>Kegiatan :</strong> '
-                + activity + '</p>' +
-
-                '<p><strong>Ruang :</strong> '
-                + room + '</p>' +
-
-                '<p><strong>Unit :</strong> '
-                + unit + '</p>' +
-
-                '<p><strong>Waktu :</strong> '
-                + time + '</p>' +
-
-                '<p><strong>Status :</strong> '
-                + status + '</p>' +
-
-                '<p><strong>Tanggal Persetujuan :</strong> '
-                + date + '</p>' +
-
-                '</div>'
-            );
+            var $card = $('<div class="details-card"></div>');
+            function add(label, value) {
+                $card.append($('<p></p>').append($('<strong></strong>').text(label + ' : ')).append(document.createTextNode(' ' + (value || '-'))));
+            }
+            add('Pemohon', d.applicant);
+            add('Kegiatan', d.activity);
+            add('Ruang', d.room);
+            add('Unit', d.unit);
+            add('Waktu', d.time);
+            add('Status', d.status);
+            add('Catatan', d.note);
+            add('Tanggal Keputusan', d.date);
+            $('#astraModalBody').empty().append($card);
         }
     </script>
-}
+}

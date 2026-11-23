@@ -83,6 +83,10 @@
                     <div class="staff-detail-row"><span>NIM/NIP</span><strong>@Model.Nim</strong></div>
                     <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.Activity</strong></div>
                     <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Model.Organization</strong></div>
+                    <div class="staff-detail-row"><span>Jenis pemohon</span><strong>@Model.RequesterType</strong></div>
+                    <div class="staff-detail-row"><span>Status</span><strong>@Model.StatusLabel</strong></div>
+                    <div class="staff-detail-row"><span>Prioritas</span><strong><span class="badge @Model.PriorityBadge">@Model.PriorityLevel</span> <small class="muted">@Model.PriorityReason</small></strong></div>
+                    <div class="staff-detail-row"><span>Keputusan akhir oleh</span><strong>@Model.NextApprover</strong></div>
                     <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room</strong></div>
                     <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
                     <div class="staff-detail-row"><span>Waktu</span><strong>@Model.TimeRange</strong></div>
@@ -94,11 +98,11 @@
                 <div class="form-group staff-notes-field">
                     <label>Catatan verifikator</label>
                     <textarea class="input textarea" id="verificationNotes"
-                              placeholder="Tuliskan catatan bila terdapat revisi atau informasi tambahan untuk pemohon."></textarea>
+                              placeholder="Tuliskan catatan untuk pemohon. Wajib diisi bila pengajuan dikembalikan (revisi)."></textarea>
                 </div>
 
                 <div class="actions-between">
-                    <button class="btn btn-secondary" type="button" onclick="fnRevisi()">Kembalikan revisi</button>
+                    <button class="btn btn-secondary" type="button" onclick="fnRevisi()">Kembalikan (revisi)</button>
                     <button class="btn btn-primary" type="button" onclick="fnVerifikasi()">Lolos verifikasi</button>
                 </div>
             </section>
@@ -145,4 +149,4 @@
             );
         }
     </script>
-}
+}

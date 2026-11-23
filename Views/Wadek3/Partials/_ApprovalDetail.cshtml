@@ -4,7 +4,7 @@
 <div class="wadek-detail-list">
     <input type="hidden" id="modalApprovalId" value="@Model.Id" />
     <div class="wadek-detail-row"><span>Pemohon</span><strong>@(Model.User?.FullName ?? "-")</strong></div>
-    <div class="wadek-detail-row"><span>Unit</span><strong>@(!string.IsNullOrWhiteSpace(Model.Organization) ? Model.Organization : Model.Prodi ?? "-")</strong></div>
+    <div class="wadek-detail-row"><span>Unit</span><strong>@Astra.Mvc.Helpers.RequesterPolicy.UnitName(Model)</strong></div>
     <div class="wadek-detail-row"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
     <div class="wadek-detail-row"><span>Jam</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
 </div>

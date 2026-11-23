@@ -18,7 +18,10 @@ public class VerificationQueueItemViewModel
     public string Activity { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string StatusBadge { get; set; } = "default";
     public string Priority { get; set; } = string.Empty;
+    public string PriorityBadge { get; set; } = "default";
+    public string PriorityReason { get; set; } = string.Empty;
     public string TimeRange { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
 }
@@ -31,5 +34,6 @@ public class VerificationHistoryItemViewModel
     public string Unit { get; set; } = string.Empty;
     public string TimeRange { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string StatusBadge { get; set; } = "default";
     public string Date { get; set; } = string.Empty;
 }

@@ -1,4 +1,5 @@
-﻿using ASTRA.Models;
+using Astra.Mvc.Helpers;
+using ASTRA.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace ASTRA.Services;
@@ -9,7 +10,8 @@ public class ReservationService
 
     public ReservationService(AstraDbContext db) => _db = db;
 
-    // Pengajuan yang sudah DITOLAK tidak lagi menahan ruangan
+    // Pengajuan yang sudah DITOLAK tidak lagi menahan ruangan.
+    // Pengajuan "dikembalikan (revisi)" tetap menahan slot supaya pemohon bisa memperbaiki tanpa kehilangan jadwal.
     private IQueryable<Reservation> ActiveReservations =>
         _db.Reservations.Where(r => !r.Approvals.Any(a => a.Status == "ditolak"));
 
@@ -165,26 +167,30 @@ public class ReservationService
             .Include(r => r.Approvals).ThenInclude(a => a.Approver)
             .FirstOrDefaultAsync(r => r.Id == id);
 
+    // Antrean verifikasi Staf Akademik: status terkini "diajukan" (atau belum punya riwayat).
+    // Pengajuan "dikembalikan (revisi)" TIDAK masuk antrean sampai pemohon mengajukan ulang.
+    // Urutan: prioritas (tanggal kegiatan + jenis pemohon), lihat PriorityPolicy.
     public async Task<List<Reservation>> GetPendingAsync()
     {
-        return await _db.Reservations
+        var list = await _db.Reservations
             .Include(r => r.Room)
-            .Include(r => r.User)
+            .Include(r => r.User).ThenInclude(u => u.Role)
             .Include(r => r.Approvals)
             .Where(r =>
                 !r.Approvals.Any() ||
                 r.Approvals
                     .OrderByDescending(a => a.ActionDate)
                     .First().Status == "diajukan")
-            .OrderBy(r => r.CreatedAt)
             .ToListAsync();
+
+        return PriorityPolicy.Sort(list);
     }
 
     public async Task<List<Reservation>> GetAllAsync()
     {
         return await _db.Reservations
             .Include(r => r.Room)
-            .Include(r => r.User)
+            .Include(r => r.User).ThenInclude(u => u.Role)
             .Include(r => r.Approvals)
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync();
@@ -305,4 +311,4 @@ public sealed class LectureGroupRow
     public DateOnly ToDate { get; set; }
     public int Total { get; set; }
     public string? Label { get; set; }
-}
+}

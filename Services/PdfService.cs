@@ -27,7 +27,7 @@ public class PdfService
         var waktu = $"{reservation.StartTime:HH\\.mm} - {reservation.EndTime:HH\\.mm}";
 
         document.Replace("{{NomorNodin}}", nodinNumber, false, true);
-        document.Replace("{{NamaHimpunan}}", reservation.Organization ?? "Organisasi Mahasiswa", false, true);
+        document.Replace("{{NamaHimpunan}}", !string.IsNullOrWhiteSpace(reservation.Organization) ? reservation.Organization : (reservation.Prodi ?? "Organisasi Mahasiswa"), false, true);
         document.Replace("{{TanggalNodin}}", tanggalNodin, false, true);
         document.Replace("{{SuratNomor}}", reservation.NoSurat ?? "-", false, true);
         document.Replace("{{TanggalSurat}}", tanggalSurat, false, true);
@@ -47,4 +47,4 @@ public class PdfService
 
         return $"/uploads/nodin/{fileName}";
     }
-}
+}

@@ -258,6 +258,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap-5.3.0/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <!-- Pop up notifikasi (tengah layar). Dimuat setelah site.js agar fnToast lama tergantikan. -->
+    <partial name="Partials/_NotificationPopup" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
-</html>
+</html>

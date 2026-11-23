@@ -35,25 +35,9 @@ public class StaffAkademikController : BaseDashboardController
         var sudahDiverifikasi = allReservations.Count(r =>
             r.Approvals.Any(a => a.Status == "diverifikasi"));
 
-        // ── RankNet: urutkan antrean berdasarkan jabatan ──────────
-        var rankInput = pending.Take(10).Select(r => new RankPengajuanItem
-        {
-            Id = r.Id.ToString(),
-            Nama = r.ActivityName,
-            Jabatan = ResolveJabatan(r.Organization),
-        }).ToList();
-
-        var rankResult = await _modelSvc.RankPengajuanAsync(rankInput);
-
-        // Buat lookup urutan dari RankNet (fallback: urutan FIFO)
-        var rankOrder = rankResult.Success
-            ? rankResult.Data.ToDictionary(x => x.Id, x => x.Urutan)
-            : new Dictionary<string, int>();
-
-        var sortedPending = pending
-            .Take(10)
-            .OrderBy(r => rankOrder.TryGetValue(r.Id.ToString(), out var u) ? u : int.MaxValue)
-            .ToList();
+        // Antrean sudah diurutkan berdasarkan prioritas (tanggal kegiatan + jenis pemohon) — lihat PriorityPolicy
+        var sortedPending = pending.Take(10).ToList();
+        var today = PriorityPolicy.TodayWib();
 
         var vm = new StaffDashboardViewModel
         {
@@ -65,9 +49,7 @@ public class StaffAkademikController : BaseDashboardController
             ],
             QueueItems = sortedPending.Select(r =>
             {
-                var rankData = rankResult.Success
-                    ? rankResult.Data.FirstOrDefault(x => x.Id == r.Id.ToString())
-                    : null;
+                var priority = PriorityPolicy.Evaluate(r, today);
 
                 return new VerificationQueueItemViewModel
                 {
@@ -76,8 +58,11 @@ public class StaffAkademikController : BaseDashboardController
                     Applicant = r.User?.FullName ?? "-",
                     Activity = r.ActivityName,
                     Room = r.Room?.RoomName ?? "Belum ditentukan",
-                    Status = string.IsNullOrWhiteSpace(r.RejectionReason) ? "Baru" : "Cek ulang",
-                    Priority = rankData?.Prioritas ?? BuildPriorityLabel(r),
+                    Status = ReservationStatus.LabelFor(r),
+                    StatusBadge = ReservationStatus.Badge(ReservationStatus.Current(r)),
+                    Priority = priority.Level,
+                    PriorityBadge = priority.Badge,
+                    PriorityReason = priority.Reason,
                     TimeRange = $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
                     Date = WibDateTimeHelper.Format(r.CreatedAt)
                 };
@@ -96,11 +81,10 @@ public class StaffAkademikController : BaseDashboardController
                     Applicant = r.User?.FullName ?? "-",
                     Activity = r.ActivityName,
                     Room = r.Room?.RoomName ?? "-",
-                    Unit = r.Organization ?? r.Prodi ?? "-",
+                    Unit = RequesterPolicy.UnitName(r),
                     TimeRange = $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
-                    Status = r.Approvals
-                        .OrderByDescending(a => a.ActionDate)
-                        .FirstOrDefault()?.Status ?? "-",
+                    Status = ReservationStatus.LabelFor(r),
+                    StatusBadge = ReservationStatus.Badge(ReservationStatus.Current(r)),
                     Date = WibDateTimeHelper.Format(r.CreatedAt)
                 })
             .Take(10)
@@ -117,24 +101,8 @@ public class StaffAkademikController : BaseDashboardController
         var pending = await _reservationSvc.GetPendingAsync();
         if (!pending.Any()) return View(new VerificationViewModel());
 
-        // ── RankNet: pilih pengajuan prioritas tertinggi ──────────
-        var rankInput = pending.Select(r => new RankPengajuanItem
-        {
-            Id = r.Id.ToString(),
-            Nama = r.ActivityName,
-            Jabatan = ResolveJabatan(r.Organization),
-        }).ToList();
-
-        var rankResult = await _modelSvc.RankPengajuanAsync(rankInput);
-
-        // Ambil ID dengan prioritas tertinggi (urutan 1), fallback ke FIFO
+        // Antrean sudah urut prioritas; default tampilkan prioritas tertinggi (paling atas)
         Guid topId = pending.First().Id;
-        if (rankResult.Success && rankResult.Data.Any())
-        {
-            var topRank = rankResult.Data.OrderBy(x => x.Urutan).First();
-            if (Guid.TryParse(topRank.Id, out var parsed))
-                topId = parsed;
-        }
 
         Reservation first;
 
@@ -154,7 +122,13 @@ public class StaffAkademikController : BaseDashboardController
             ReservationId = first.Id,
             Applicant = first.User?.FullName ?? "-",
             Activity = first.ActivityName,
-            Organization = first.Organization ?? "-",
+            Organization = RequesterPolicy.UnitName(first),
+            RequesterType = RequesterPolicy.KindLabel(RequesterPolicy.KindOf(first)),
+            NextApprover = RequesterPolicy.TrackLabel(RequesterPolicy.TrackOf(first)),
+            PriorityLevel = PriorityPolicy.Evaluate(first).Level,
+            PriorityBadge = PriorityPolicy.Evaluate(first).Badge,
+            PriorityReason = PriorityPolicy.Evaluate(first).Reason,
+            StatusLabel = ReservationStatus.LabelFor(first),
             Nim = first.Nim ?? "-",
             Room = first.Room?.RoomName ?? "-",
             EventDate = first.ReservationDate.ToString("dd MMMM yyyy"),
@@ -465,105 +439,49 @@ List<IFormFile>? roomImages)
         return PartialView("Partials/_VerificationDetail", reservation);
     }
 
+    private Guid CurrentUserId() =>
+        Guid.TryParse(HttpContext.Session.GetString(AuthService.SessionUserIdKey), out var guid) ? guid : Guid.Empty;
+
     [HttpPost]
     public async Task<IActionResult> VerifyDocument(Guid reservationId, string? notes)
     {
+        var approverId = CurrentUserId();
+        if (approverId == Guid.Empty)
+            return Json(new { success = false, message = "User session tidak ditemukan." });
+
         try
         {
-            var userIdText =
-    HttpContext.Session.GetString(AuthService.SessionUserIdKey);
-
-            if (string.IsNullOrWhiteSpace(userIdText))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "User session tidak ditemukan."
-                });
-            }
-
-            var approverId = Guid.Parse(userIdText);
-
-            var ok = await _approvalSvc.VerifyAsync(
-                reservationId,
-                approverId,
-                notes);
-
+            var result = await _approvalSvc.VerifyAsync(reservationId, approverId, notes);
             return Json(new
             {
-                success = ok,
-                message = ok
-                    ? "Dokumen berhasil diverifikasi."
-                    : "Gagal memverifikasi dokumen."
+                success = result.Ok,
+                message = result.Ok
+                    ? "Dokumen berhasil diverifikasi dan diteruskan untuk keputusan."
+                    : result.Error ?? "Gagal memverifikasi dokumen."
             });
         }
         catch (Exception ex)
         {
-            return Json(new
-            {
-                success = false,
-                message = ex.ToString()
-            });
+            return Json(new { success = false, message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
     [HttpPost]
     public async Task<IActionResult> RequestRevision(Guid reservationId, string notes)
     {
-        var approverId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        var approverId = CurrentUserId();
+        if (approverId == Guid.Empty)
+            return Json(new { success = false, message = "User session tidak ditemukan." });
 
-        var ok = await _approvalSvc.RequestRevisionAsync(
-            reservationId,
-            approverId,
-            notes);
+        var result = await _approvalSvc.RequestRevisionAsync(reservationId, approverId, notes, "Staf Akademik");
 
         return Json(new
         {
-            success = ok,
-            message = ok
-                ? "Dikembalikan untuk revisi."
-                : "Gagal mengembalikan revisi."
+            success = result.Ok,
+            message = result.Ok
+                ? "Pengajuan dikembalikan ke pemohon untuk revisi."
+                : result.Error ?? "Gagal mengembalikan pengajuan."
         });
-    }
-
-    /// <summary>
-    /// Petakan field Organization ke jabatan yang dikenal RankNet.
-    /// <summary>
-    /// Deteksi jabatan RankNet dari field organization (mahasiswa) atau
-    /// dari role langsung (dosen/kaprodi yang mengisi organization dengan nama role-nya).
-    /// Nilai yang dikembalikan harus cocok dengan JABATAN_CONFIG di Python API:
-    ///   sema | dema | hima | ukm | ukk | dosen | kaprodi | individu
-    /// </summary>
-    private static string ResolveJabatan(string? organization)
-    {
-        if (string.IsNullOrWhiteSpace(organization)) return "individu";
-        var lower = organization.Trim().ToLower();
-
-        // Role-based (dosen/kaprodi menyimpan nama role-nya di field organization)
-        if (lower == "dosen") return "dosen";
-        if (lower == "kaprodi") return "kaprodi";
-
-        // Organisasi kemahasiswaan
-        if (lower.Contains("sema")) return "sema";
-        if (lower.Contains("dema")) return "dema";
-        if (lower.Contains("ukk")) return "ukk";
-        if (lower.Contains("ukm")) return "ukm";
-        if (lower.Contains("hima") || lower.Contains("himpunan")) return "hima";
-
-        return "individu";
-    }
-
-    private static string BuildPriorityLabel(Reservation reservation)
-    {
-        if (reservation.SawScore.HasValue)
-        {
-            if (reservation.SawScore.Value >= 75) return "Tinggi";
-            if (reservation.SawScore.Value >= 50) return "Sedang";
-        }
-
-        if (reservation.ParticipantCount >= 100) return "Tinggi";
-        if (reservation.ParticipantCount >= 50) return "Sedang";
-        return "Normal";
     }
 
     private static bool IsRoomActive(string? status) =>
@@ -597,4 +515,4 @@ List<IFormFile>? roomImages)
         var descLine = lines.FirstOrDefault(line => line.StartsWith("Deskripsi:", StringComparison.OrdinalIgnoreCase));
         return descLine is null ? string.Empty : descLine.Replace("Deskripsi:", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
     }
-}
+}

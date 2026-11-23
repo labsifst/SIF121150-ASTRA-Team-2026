@@ -1,7 +1,7 @@
 @model HistoryViewModel
 @{
     ViewData["Title"] = "Riwayat Pengajuan";
-    ViewData["PageSubtitle"] = "Lihat daftar pengajuan ruang yang pernah dikirim.";
+    ViewData["PageSubtitle"] = "Lihat status setiap pengajuan ruang. Pengajuan yang dikembalikan dapat diperbaiki lalu diajukan ulang.";
 }
 
 <section class="stack-lg">
@@ -15,14 +15,26 @@
             </div>
         </div>
 
+        <details style="margin-bottom:12px;">
+            <summary style="cursor:pointer;font-weight:600;">Arti setiap status</summary>
+            <ul style="margin:.5rem 0 0;padding-left:1.1rem;font-size:.9rem;">
+                <li><span class="badge default">Diajukan</span> pengajuan sudah masuk dan menunggu verifikasi Staf Akademik.</li>
+                <li><span class="badge info">Diverifikasi</span> dokumen sudah diverifikasi dan menunggu keputusan Wakil Dekan 3.</li>
+                <li><span class="badge success">Disetujui</span> pengajuan disetujui; Nota Dinas dapat diunduh.</li>
+                <li><span class="badge warning">Dikembalikan (Revisi)</span> perlu diperbaiki sesuai catatan, lalu diajukan ulang.</li>
+                <li><span class="badge danger">Ditolak</span> pengajuan ditolak; lihat alasannya pada catatan.</li>
+            </ul>
+        </details>
+
         <div class="history-toolbar">
             <input class="input" id="historySearch" placeholder="Cari kegiatan atau ruang..."
                    onkeyup="fnFilterHistory()" />
-            <select class="input" id="historyStatusFilter" style="max-width:200px;" onchange="fnFilterHistory()">
+            <select class="input" id="historyStatusFilter" style="max-width:220px;" onchange="fnFilterHistory()">
                 <option value="">Semua status</option>
+                <option value="Diajukan">Diajukan</option>
+                <option value="Diverifikasi">Diverifikasi</option>
                 <option value="Disetujui">Disetujui</option>
-                <option value="Diproses">Diproses</option>
-                <option value="Butuh revisi">Butuh revisi</option>
+                <option value="Dikembalikan (Revisi)">Dikembalikan (Revisi)</option>
                 <option value="Ditolak">Ditolak</option>
             </select>
         </div>
@@ -42,46 +54,25 @@
                     @foreach (var item in Model.Items)
                     {
                         <tr style="cursor:pointer;" data-search="@($"{item.Activity} {item.Room}".ToLower())"
-                            data-status="@item.Status" onclick="fnDetailHistory(
-                            '@item.Activity',
-                            '@item.Date',
-                            '@item.Room',
-                            '@item.Status',
-                            '@(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)',
-                            '@item.NodinPath' 
-                            )">
-                            
+                            data-status="@item.Status"
+                            data-id="@item.ReservationId" data-activity="@item.Activity" data-date="@item.Date"
+                            data-room="@item.Room" data-desc="@item.StatusDescription"
+                            data-note="@item.Note" data-nodin="@item.NodinPath"
+                            data-resubmit="@(item.CanResubmit ? "1" : "0")"
+                            onclick="fnDetailHistory(this)">
                             <td>@item.Activity</td>
                             <td>@item.Date</td>
                             <td>@item.Room</td>
-                            <td>
-                                <span class="badge @HistoryBadge(item.Status)">
-                                    @item.Status
-                                </span>
-                            </td>
-                            <td>
-                                @(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)
-                            </td>
+                            <td><span class="badge @item.StatusBadge">@item.Status</span></td>
+                            <td>@(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)</td>
                         </tr>
                     }
                 </tbody>
             </table>
-            <p class="muted" id="historyEmptyState" style="display:none;">Tidak ada pengajuan yang cocok dengan
-                pencarian.</p>
-            </div>
-        </section>
+            <p class="muted" id="historyEmptyState" style="display:none;">Tidak ada pengajuan yang cocok dengan pencarian.</p>
+        </div>
     </section>
-
-@functions {
-    private string HistoryBadge(string status) => status switch
-    {
-        "Disetujui" => "success",
-        "Diproses" => "info",
-        "Butuh revisi" => "warning",
-        "Ditolak" => "danger",
-        _ => "default"
-    };
-}
+</section>
 
 @section Scripts {
     <script>
@@ -93,7 +84,7 @@
             $('#historyTable tbody tr').each(function () {
                 var $row = $(this);
                 var matchesKeyword = (($row.data('search') || '').toString().indexOf(keyword) !== -1);
-                var matchesStatus = !status || $row.data('status') === status;
+                var matchesStatus = !status || $row.attr('data-status') === status;
                 var visible = matchesKeyword && matchesStatus;
 
                 $row.toggle(visible);
@@ -103,48 +94,72 @@
             $('#historyEmptyState').toggle(visibleCount === 0);
         }
 
-        function fnDetailHistory(activity, date, room, status, note) {
+        function fnDetailHistory(row) {
+            var d = $(row).data();
+            var status = $(row).attr('data-status');
+            var note = d.note ? String(d.note) : 'Tidak ada catatan';
+
             fnOpenModal(
                 'Detail Pengajuan',
                 '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
             );
 
-            $('#astraModalBody').html(
-                '<div class="details-card">' +
-                '<p><strong>Kegiatan :</strong> ' + activity + '</p>' +
-                '<p><strong>Tanggal Pengajuan :</strong> ' + date + '</p>' +
-                '<p><strong>Ruang :</strong> ' + room + '</p>' +
-                '<p><strong>Status :</strong> ' + status + '</p>' +
-                '<p><strong>Catatan :</strong> ' + note + '</p>' +
-                '</div>'
-            );
-        }
+            var $card = $('<div class="details-card"></div>');
+            function add(label, value) {
+                $card.append($('<p></p>').append($('<strong></strong>').text(label + ' :')).append(document.createTextNode(' ' + value)));
+            }
+            add('Kegiatan', d.activity);
+            add('Tanggal Pengajuan', d.date);
+            add('Ruang', d.room);
+            add('Status', status);
+            add('Keterangan status', d.desc);
+            add('Catatan', note);
 
-        function fnDetailHistory(activity, date, room, status, note, nodinPath) {
-            fnOpenModal(
-                'Detail Pengajuan',
-                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
-            );
-
-            var downloadBtn = '';
-            
-            if (status === 'Disetujui' && nodinPath && nodinPath !== '') {
-                downloadBtn = '<div style="margin-top: 15px;">' +
-                    '<a href="' + nodinPath + '" target="_blank" download class="btn btn-warning">' +
-                    '<i class="fa fa-download"></i> Unduh Nota Dinas</a>' +
-                    '</div>';
+            if (d.nodin) {
+                $card.append($('<div style="margin-top:15px;"></div>').append(
+                    $('<a class="btn btn-warning" target="_blank" download></a>').attr('href', d.nodin)
+                        .text('Unduh Nota Dinas')));
             }
 
-            $('#astraModalBody').html(
-                '<div class="details-card">' +
-                '<p><strong>Kegiatan :</strong> ' + activity + '</p>' +
-                '<p><strong>Tanggal Pengajuan :</strong> ' + date + '</p>' +
-                '<p><strong>Ruang :</strong> ' + room + '</p>' +
-                '<p><strong>Status :</strong> ' + status + '</p>' +
-                '<p><strong>Catatan :</strong> ' + note + '</p>' +
-                downloadBtn + 
-                '</div>'
-            );
+            if (String(d.resubmit) === '1') {
+                var $form = $('<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px;"></div>');
+                $form.append('<strong>Perbaiki &amp; ajukan ulang</strong>');
+                $form.append('<p class="muted" style="margin:.3rem 0 .6rem;">Unggah berkas yang sudah diperbaiki sesuai catatan (kosongkan bila berkas tidak diganti).</p>');
+                $form.append('<div class="form-group"><label>Surat peminjaman</label><input type="file" id="reLetter" class="input" accept=".jpg,.jpeg,.png,.pdf" /></div>');
+                $form.append('<div class="form-group"><label>Proposal / TOR</label><input type="file" id="reProposal" class="input" accept=".jpg,.jpeg,.png,.pdf" /></div>');
+                $form.append('<div class="form-group"><label>TTD peminjam</label><input type="file" id="reSignature" class="input" accept=".jpg,.jpeg,.png,.pdf" /></div>');
+                $form.append($('<button type="button" id="btnResubmit" class="btn btn-primary">Ajukan ulang</button>')
+                    .on('click', function () { fnResubmit(d.id); }));
+                $card.append($form);
+            }
+
+            $('#astraModalBody').empty().append($card);
+        }
+
+        function fnResubmit(id) {
+            var fd = new FormData();
+            fd.append('reservationId', id);
+            var l = $('#reLetter')[0].files[0], p = $('#reProposal')[0].files[0], s = $('#reSignature')[0].files[0];
+            if (l) fd.append('letterDocument', l);
+            if (p) fd.append('proposalDocument', p);
+            if (s) fd.append('signatureDocument', s);
+
+            $('#btnResubmit').prop('disabled', true).text('Memproses...');
+
+            $.ajax({
+                url: '@Url.Action("ResubmitReservation", "Mahasiswa")',
+                type: 'POST',
+                data: fd,
+                processData: false,
+                contentType: false
+            }).done(function (res) {
+                fnToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { fnCloseModal(); setTimeout(function () { location.reload(); }, 400); }
+                else { $('#btnResubmit').prop('disabled', false).text('Ajukan ulang'); }
+            }).fail(function () {
+                fnToast('Gagal mengajukan ulang. Coba lagi.', 'error');
+                $('#btnResubmit').prop('disabled', false).text('Ajukan ulang');
+            });
         }
     </script>
 }

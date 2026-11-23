@@ -11,6 +11,11 @@ public class HistoryViewModel
 
 public class HistoryItemViewModel
 {
+    public Guid ReservationId { get; set; }
+    public string StatusBadge { get; set; } = "default";
+    public string StatusDescription { get; set; } = string.Empty;
+    /// <summary>True bila statusnya "Dikembalikan (Revisi)" -> tampilkan tombol Ajukan ulang.</summary>
+    public bool CanResubmit { get; set; }
     public string Activity { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
@@ -19,4 +24,4 @@ public class HistoryItemViewModel
     public string Note { get; set; } = string.Empty;
     public string NodinPath { get; set; } = string.Empty;
     public List<string> Attachments { get; set; } = [];
-}
+}
