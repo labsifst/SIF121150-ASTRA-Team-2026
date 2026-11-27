@@ -273,6 +273,23 @@ Sistem ASTRA");
         var email = reservation.User?.Email;
         var fullName = reservation.User?.FullName;
         var activity = reservation.ActivityName;
+        var nodinPath = reservation.NodinPath;
+
+        string? physicalNodinPath = null;
+        if (!string.IsNullOrWhiteSpace(nodinPath))
+        {
+            if (Path.IsPathRooted(nodinPath) && File.Exists(nodinPath))
+            {
+                physicalNodinPath = nodinPath;
+            }
+            else
+            {
+                var cleanPath = nodinPath.TrimStart('/', '\\')
+                    .Replace('/', Path.DirectorySeparatorChar);
+                physicalNodinPath = Path.Combine(
+                    Directory.GetCurrentDirectory(), "wwwroot", cleanPath);
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(email))
         {
@@ -288,11 +305,12 @@ Sistem ASTRA");
 Pengajuan peminjaman ruangan untuk kegiatan {activity} telah DISETUJUI oleh {approverLabel}.
 
 Nota Dinas untuk kegiatan Anda telah diterbitkan dengan Nomor: {newNodinNumber}.
-Silakan login ke sistem ASTRA dan buka menu 'Riwayat' untuk mengunduh Nota Dinas (PDF) tersebut.
+File Nota Dinas (PDF) sudah terlampir pada email ini dan dapat langsung Anda unduh. Anda juga dapat melihat detailnya melalui menu 'Riwayat' pada sistem ASTRA.
 
-Terima kasih.");
+Terima kasih.",
+                        physicalNodinPath);
                 }
-                catch (Exception ex) { Console.WriteLine(ex.Message); }
+                catch (Exception ex) { Console.WriteLine($"[EMAIL ERROR] {ex}"); }
             });
         }
 

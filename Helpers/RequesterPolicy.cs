@@ -68,13 +68,19 @@ public static class RequesterPolicy
             return RequesterKind.OrganisasiLain;
         }
 
+        if (LooksLikeProdi(org) || !string.IsNullOrWhiteSpace(prodi) || IsProdiRole(r))
+            return RequesterKind.Prodi;
+
         return string.IsNullOrWhiteSpace(org) ? RequesterKind.Perorangan : RequesterKind.OrganisasiLain;
     }
 
     private static bool IsProdiRole(Reservation r)
     {
         var role = r.User?.Role?.RoleName;
-        return role is UserRole.dosen or UserRole.kaprodi;
+        if (role is UserRole.dosen or UserRole.kaprodi)
+            return true;
+
+        return r.User?.RoleId is 5 or 6;
     }
 
     // Semua pengajuan diputuskan Wakil Dekan 3 (jalur prodi/Bagian Umum dinonaktifkan).

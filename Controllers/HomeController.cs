@@ -2,6 +2,7 @@ using Astra.Mvc.ViewModels.Public;
 using ASTRA.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Astra.Mvc.ViewModels.Common;
 
 namespace Astra.Mvc.Controllers;
 
@@ -47,6 +48,40 @@ public class HomeController : Controller
 
         // Redirect langsung ke route controller sesuai role
         return RedirectToRoute(new { controller = result.User.RoleKey, action = "Index" });
+    }
+
+    [HttpGet]
+    public IActionResult Register()
+    {
+        var roleKey = HttpContext.Session.GetString(AuthService.SessionRoleKey);
+        if (!string.IsNullOrWhiteSpace(roleKey))
+            return RedirectToRoute(new { controller = roleKey, action = "Index" });
+
+        return View(new RegisterViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await _authService.RegisterAsync(
+            model.FullName,
+            model.Username,
+            model.Email,
+            model.PhoneNumber,
+            model.Password);
+
+        if (!result.IsSuccess)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = result.Message;
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]

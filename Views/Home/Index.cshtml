@@ -292,6 +292,14 @@
                 <h3>Masuk ke ASTRA</h3>
                 <p class="form-subtitle">Gunakan NIM / NIP kampus untuk mengakses dashboard.</p>
 
+                <!-- TAMBAHAN 1: Notifikasi hijau saat registrasi berhasil -->
+                @if (TempData["SuccessMessage"] is string successMsg)
+                {
+                    <div style="margin-bottom: 1rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; background: #dcfce7; color: #166534; font-size: 0.85rem; text-align: left;">
+                        @successMsg
+                    </div>
+                }
+
                 @if (!ViewData.ModelState.IsValid)
                 {
                     <div class="login-alert" role="alert">
@@ -315,6 +323,14 @@
                     </div>
                     <button type="submit" class="btn-orange">Masuk ke dashboard</button>
                 </form>
+
+                <!-- TAMBAHAN 2: Tautan ke halaman Register -->
+                <p style="margin-top: 1.25rem; font-size: 0.9rem; color: #64748b;">
+                    Belum punya akun?
+                    <a asp-controller="Home" asp-action="Register" style="color: #ea580c; font-weight: 600; text-decoration: none;">
+                        Daftar di sini
+                    </a>
+                </p>
             </div>
         </div>
     </div>
