@@ -2,127 +2,171 @@
 @{
     Layout = "/Views/Shared/_DashboardLayout.cshtml";
     ViewData["Title"] = "Verifikasi Dokumen";
-    ViewData["PageSubtitle"] = "Periksa data permohonan dan catatan sebelum permohonan diteruskan ke Wakil Dekan 3.";
+
+    var approver = string.IsNullOrWhiteSpace(Model.NextApprover)
+        ? "Wadek 3"
+        : Model.NextApprover.Replace("Wakil Dekan", "Wadek", StringComparison.OrdinalIgnoreCase);
 }
 
-<section class="stack-lg">
-    <div class="panel-header">
-        <div>
-            <h3>ASTRA OCR Data Verification</h3>
-            <p>
-                @(string.IsNullOrWhiteSpace(Model.Activity) ? "Belum ada permohonan yang perlu diverifikasi." :
-                                    $"{Model.Activity} - {Model.Applicant}")
-            </p>
-        </div>
+@if (Model.ReservationId is null)
+{
+    <div class="ui-head">
+        <h1>Verifikasi Dokumen Peminjaman</h1>
+        <p>Periksa dokumen dan data pengajuan sebelum diteruskan.</p>
     </div>
 
-    @if (Model.ReservationId is null)
-    {
-        <div class="callout success">
-            Tidak ada antrean verifikasi dokumen saat ini.
+    <section class="ui-card">
+        <div class="ui-empty">
+            @UiIcons.Svg("clipboard-check", 26)
+            <span>Tidak ada antrean verifikasi dokumen saat ini.</span>
+            <a asp-action="Index" class="ui-btn ui-btn--ghost">@UiIcons.Svg("arrow-left", 14) Kembali ke dashboard</a>
         </div>
-    }
-    else
-    {
-        <input type="hidden" id="activeReservationId" value="@Model.ReservationId" />
+    </section>
+}
+else
+{
+    <input type="hidden" id="activeReservationId" value="@Model.ReservationId" />
 
-        <div class="verification-layout">
-            <section class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h3>Dokumen Pendukung</h3>
-                        <p>Klik salah satu berkas untuk melihat pratinjaunya di bawah.</p>
-                    </div>
-                </div>
-
-                @if (Model.Documents.Any())
+    <div class="ui-vhead">
+        <div>
+            <div class="ui-vchips">
+                <span class="ui-pill ui-pill--success"><span class="ui-dot"></span> Menunggu Verifikasi Staf</span>
+                @if (!string.IsNullOrWhiteSpace(Model.Organization) && Model.Organization != "-")
                 {
-                    <div class="doc-preview-list" style="margin-bottom:14px;">
-                        @foreach (var item in Model.Documents)
-                        {
-                            var fileName = System.IO.Path.GetFileName(item);
-                            var isImage = fileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
-                                || fileName.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
-                                || fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
-
-                            <button type="button" class="doc-preview-item" style="width:100%;text-align:left;background:none;cursor:pointer;"
-                                    onclick="fnShowDocPreview('@item', @isImage.ToString().ToLower())">
-                                @if (isImage)
-                                {
-                                    <img src="@item" alt="@fileName" />
-                                }
-                                else
-                                {
-                                    <i class="bi bi-file-earmark-pdf"></i>
-                                }
-                                <span>@fileName</span>
-                            </button>
-                        }
-                    </div>
-
-                    <div id="docPreviewBox" style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);min-height:420px;display:flex;align-items:center;justify-content:center;">
-                        <p class="muted" id="docPreviewPlaceholder">Klik salah satu berkas di atas untuk melihat pratinjaunya di sini.</p>
-                    </div>
+                    <span class="ui-pill ui-pill--danger" style="text-transform:uppercase;">@Model.Organization</span>
                 }
-                else
-                {
-                    <p class="muted">Belum ada dokumen yang tercatat pada sistem.</p>
-                }
-            </section>
-
-            <section class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h3>Verifikasi &amp; Konfirmasi</h3>
-                        <p>Pastikan data berikut sesuai dokumen sebelum diteruskan.</p>
-                    </div>
-                </div>
-
-                <div class="staff-detail-list">
-                    <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.Applicant</strong></div>
-                    <div class="staff-detail-row"><span>NIM/NIP</span><strong>@Model.Nim</strong></div>
-                    <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.Activity</strong></div>
-                    <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Model.Organization</strong></div>
-                    <div class="staff-detail-row"><span>Jenis pemohon</span><strong>@Model.RequesterType</strong></div>
-                    <div class="staff-detail-row"><span>Status</span><strong>@Model.StatusLabel</strong></div>
-                    <div class="staff-detail-row"><span>Prioritas</span><strong><span class="badge @Model.PriorityBadge">@Model.PriorityLevel</span> <small class="muted">@Model.PriorityReason</small></strong></div>
-                    <div class="staff-detail-row"><span>Keputusan akhir oleh</span><strong>@Model.NextApprover</strong></div>
-                    <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room</strong></div>
-                    <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.EventDate</strong></div>
-                    <div class="staff-detail-row"><span>Waktu</span><strong>@Model.TimeRange</strong></div>
-                    <div class="staff-detail-row"><span>Jumlah peserta</span><strong>@Model.Participants orang</strong></div>
-                </div>
-
-                <div class="panel-separator"></div>
-
-                <div class="form-group staff-notes-field">
-                    <label>Catatan verifikator</label>
-                    <textarea class="input textarea" id="verificationNotes"
-                              placeholder="Tuliskan catatan untuk pemohon. Wajib diisi bila pengajuan dikembalikan (revisi)."></textarea>
-                </div>
-
-                <div class="actions-between">
-                    <button class="btn btn-secondary" type="button" onclick="fnRevisi()">Kembalikan (revisi)</button>
-                    <button class="btn btn-primary" type="button" onclick="fnVerifikasi()">Lolos verifikasi</button>
-                </div>
-            </section>
+            </div>
+            <h1>Verifikasi Dokumen Peminjaman</h1>
+            <div class="ui-vmeta">
+                @UiIcons.Svg("calendar", 13)
+                <span>@Model.Activity</span>
+                <span>•</span>
+                <span>Pemohon: <strong>@Model.Applicant@(string.IsNullOrWhiteSpace(Model.Nim) || Model.Nim == "-" ? "" : $" (NIM: {Model.Nim})")</strong></span>
+            </div>
         </div>
-    }
-</section>
+        <a asp-action="Index" class="ui-btn ui-btn--ghost">@UiIcons.Svg("arrow-left", 14) Kembali ke antrean</a>
+    </div>
+
+    <div class="ui-vlayout">
+        <!-- Dokumen -->
+        <section class="ui-card">
+            <div class="ui-card-head" style="margin-bottom:10px;">
+                <div>
+                    <h3 class="ui-card-title" style="font-size:15px;">Dokumen Pendukung</h3>
+                    <p class="ui-card-sub">Pilih berkas untuk melihat pratinjaunya.</p>
+                </div>
+            </div>
+
+            @if (Model.DocumentItems.Any())
+            {
+                <div class="ui-doc-list">
+                    @foreach (var doc in Model.DocumentItems)
+                    {
+                        <button type="button" class="ui-doc"
+                                data-path="@doc.Path" data-image="@doc.IsImage.ToString().ToLowerInvariant()" data-label="@doc.Label">
+                            @UiIcons.Svg("file-text", 17)
+                            <div>
+                                <strong>@doc.Label</strong>
+                                <small>@doc.FileName</small>
+                            </div>
+                        </button>
+                    }
+                </div>
+
+                <div class="ui-doc-bar">
+                    <span id="docBarLabel">@Model.DocumentItems.First().Label</span>
+                    <div>
+                        <a id="docOpen" href="@Model.DocumentItems.First().Path" target="_blank" title="Buka di tab baru" aria-label="Buka di tab baru">@UiIcons.Svg("external", 14)</a>
+                        <a id="docDownload" href="@Model.DocumentItems.First().Path" download title="Unduh" aria-label="Unduh">@UiIcons.Svg("download", 14)</a>
+                    </div>
+                </div>
+
+                <div class="ui-preview" id="docPreviewBox">
+                    <p class="ui-preview-empty">Memuat pratinjau...</p>
+                </div>
+            }
+            else
+            {
+                <div class="ui-empty" style="padding:28px 12px;">
+                    @UiIcons.Svg("file-text", 24)
+                    <span>Belum ada dokumen yang diunggah.</span>
+                </div>
+            }
+        </section>
+
+        <!-- Verifikasi & konfirmasi -->
+        <section class="ui-card">
+            <div class="ui-card-head" style="margin-bottom:0;">
+                <div>
+                    <h3 class="ui-card-title" style="font-size:15px;">Verifikasi &amp; Konfirmasi Data</h3>
+                    <p class="ui-card-sub">Pastikan data berikut sesuai dengan dokumen sebelum diteruskan.</p>
+                </div>
+            </div>
+
+            <div class="ui-section-label">Bagian A • Informasi Pemohon</div>
+            <div class="ui-tiles">
+                <div class="ui-tile"><small>Nama pemohon</small><strong>@Model.Applicant</strong></div>
+                <div class="ui-tile"><small>NIM / NIP</small><strong>@Model.Nim</strong></div>
+                <div class="ui-tile ui-tile--wide"><small>Organisasi / Unit</small><strong>@(string.IsNullOrWhiteSpace(Model.Organization) ? "-" : Model.Organization)</strong></div>
+            </div>
+
+            <div class="ui-section-label">Bagian B • Spesifikasi Peminjaman</div>
+            <div class="ui-tiles">
+                <div class="ui-tile ui-tile--wide"><small>Nama kegiatan</small><strong>@Model.Activity</strong></div>
+                <div class="ui-tile"><small>Ruang usulan</small><strong>@Model.Room</strong></div>
+                <div class="ui-tile"><small>Jumlah peserta</small><strong>@Model.Participants orang</strong></div>
+                <div class="ui-tile"><small>Tanggal</small><strong>@Model.EventDate</strong></div>
+                <div class="ui-tile"><small>Waktu</small><strong>@Model.TimeRange WIB</strong></div>
+            </div>
+
+            <div class="ui-notes">
+                <label for="verificationNotes">Catatan verifikator <em>(wajib diisi jika dikembalikan untuk revisi)</em></label>
+                <textarea class="ui-input" id="verificationNotes"
+                          placeholder="Tuliskan catatan bila terdapat revisi atau informasi tambahan untuk pemohon."></textarea>
+            </div>
+
+            <div class="ui-decision">
+                <button class="ui-btn ui-btn--danger" type="button" onclick="fnRevisi()">@UiIcons.Svg("rotate-ccw", 14) Kembalikan Revisi</button>
+                <button class="ui-btn ui-btn--primary" type="button" onclick="fnVerifikasi()">@UiIcons.Svg("check-circle", 14) Lolos Verifikasi &amp; Teruskan ke @approver</button>
+            </div>
+        </section>
+    </div>
+}
 
 @section Scripts {
     <script>
-
-        function fnShowDocPreview(url, isImage) {
+        function fnShowDocPreview(path, isImage, label) {
             var box = document.getElementById('docPreviewBox');
             if (!box) return;
 
+            box.innerHTML = '';
             if (isImage) {
-                box.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:contain;max-height:600px;" />';
+                var img = document.createElement('img');
+                img.src = path;
+                img.alt = label || '';
+                box.appendChild(img);
             } else {
-                box.innerHTML = '<iframe src="' + url + '" style="width:100%;height:600px;border:none;"></iframe>';
+                var frame = document.createElement('iframe');
+                frame.src = path;
+                frame.title = label || 'Pratinjau dokumen';
+                box.appendChild(frame);
             }
+
+            $('#docBarLabel').text(label || '');
+            $('#docOpen').attr('href', path);
+            $('#docDownload').attr('href', path);
         }
+
+        $(document).on('click', '.ui-doc', function () {
+            var $d = $(this);
+            $('.ui-doc').removeClass('active');
+            $d.addClass('active');
+            fnShowDocPreview($d.attr('data-path'), $d.attr('data-image') === 'true', $d.attr('data-label'));
+        });
+
+        $(function () {
+            $('.ui-doc').first().trigger('click');
+        });
 
         function fnVerifikasi() {
             var id = $('#activeReservationId').val();
@@ -149,4 +193,4 @@
             );
         }
     </script>
-}
+}

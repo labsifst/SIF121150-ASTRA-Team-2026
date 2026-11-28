@@ -1,239 +1,123 @@
 @model RecommendationViewModel
 @{
     ViewData["Title"] = "Rekomendasi Ruang";
-    ViewData["PageSubtitle"] = "Isi tanggal, jam, dan kapasitas untuk melihat ruangan yang masih kosong beserta skor kecocokannya.";
     Layout = "~/Views/Shared/_DashboardLayout.cshtml";
 
     var defaultRoomImage = Url.Content("~/images/rooms/default-room.svg");
-
-    string Pct(double weight) => (weight * 100).ToString("0");
+    var dateValue = string.IsNullOrWhiteSpace(Model.Date) ? DateTime.Today.ToString("yyyy-MM-dd") : Model.Date;
 }
 
-<section class="stack-lg">
-    <div>
-        <a asp-action="Index" class="text-link"><i class="bi bi-arrow-left"></i> Kembali ke dashboard</a>
-        <h2 style="margin:8px 0 4px;">Rekomendasi Ruang</h2>
-        <p class="muted" style="margin:0;">Isi tanggal, jam mulai, jam selesai, dan kapasitas untuk mendapatkan ruangan yang paling sesuai.</p>
-    </div>
+<div class="ui-head">
+    <h1>Rekomendasi Ruang</h1>
+    <p>Isi tanggal, jam, dan kapasitas untuk mendapatkan ruangan yang paling sesuai.</p>
+    <a asp-action="Index" class="ui-back">@UiIcons.Svg("arrow-left", 13) Kembali ke dashboard</a>
+</div>
 
-    <div class="panel">
-        <form method="get" asp-action="Recommendation">
-            <div class="filter-row">
-                <div class="form-group compact grow">
-                    <label>Tanggal</label>
-                    <input type="date" name="date" class="input" value="@Model.Date" />
-                </div>
-                <div class="form-group compact grow">
-                    <label>Jam mulai</label>
-                    <input type="time" name="startTime" class="input" value="@Model.StartTime" />
-                </div>
-                <div class="form-group compact grow">
-                    <label>Jam selesai</label>
-                    <input type="time" name="endTime" class="input" value="@Model.EndTime" />
-                </div>
-                <div class="form-group compact grow">
-                    <label>Kapasitas (orang)</label>
-                    <input type="number" name="capacity" class="input" min="0" value="@Model.Capacity" />
-                </div>
-                <div class="form-group compact grow">
-                    <label>Cari nama / lokasi</label>
-                    <input type="text" name="keyword" class="input" placeholder="Contoh: R. 6, Gedung Terpadu" value="@Model.Keyword" />
-                </div>
+<section class="ui-card">
+    <form method="get" asp-action="Recommendation">
+        <div class="ui-filter-grid">
+            <div class="ui-field">
+                <label for="recDate">Tanggal</label>
+                <input type="date" id="recDate" name="date" class="ui-input" value="@dateValue" />
             </div>
-
-            @if (Model.FacilityOptions.Count > 0)
-            {
-                <div class="facility-filter" role="group" aria-label="Filter fasilitas">
-                    @foreach (var option in Model.FacilityOptions)
-                    {
-                        var isChecked = Model.SelectedFacilities.Contains(option, StringComparer.OrdinalIgnoreCase);
-                        <label>
-                            <input type="checkbox" name="facilities" value="@option" checked="@isChecked" /> @option
-                        </label>
-                    }
-                </div>
-            }
-
-            <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Cari ruangan</button>
-                <a asp-action="Recommendation" class="btn btn-secondary">Reset filter</a>
+            <div class="ui-field">
+                <label for="recStart">Jam mulai</label>
+                <input type="time" id="recStart" name="startTime" class="ui-input" value="@Model.StartTime" />
             </div>
-        </form>
-    </div>
-
-    <div class="callout info score-explain">
-        <strong><i class="bi bi-info-circle"></i> Skor probabilitas dihitung dari apa?</strong>
-        <p style="margin:6px 0 0;">
-            Skor (0&ndash;100%) menunjukkan seberapa cocok sebuah ruangan dan seberapa besar peluang pengajuannya berjalan lancar.
-            Skor diperoleh dari 4 komponen (metode SAW), lalu dijumlahkan:
-        </p>
-        <ul>
-            <li><strong>Ketersediaan (@Pct(Model.WeightAvailability)%)</strong> &ndash; ruangan bebas dari peminjaman lain dan dari jam kuliah pada tanggal &amp; jam yang dicari.</li>
-            <li><strong>Kelayakan ruang (@Pct(Model.WeightFeasibility)%)</strong> &ndash; nilai penuh untuk ruang biasa; lebih rendah jika ruang butuh izin Kepala Laboratorium.</li>
-            <li><strong>Kecocokan kapasitas (@Pct(Model.WeightCapacity)%)</strong> &ndash; makin dekat kapasitas standar ruang dengan jumlah peserta, makin tinggi. Jika jumlah peserta tidak diisi, ruang yang lebih besar mendapat nilai lebih tinggi.</li>
-            <li><strong>Riwayat persetujuan (@Pct(Model.WeightHistory)%)</strong> &ndash; persentase pengajuan ruangan itu yang disetujui pada data sebelumnya. Jika belum ada riwayat, dipakai nilai netral 50%.</li>
-        </ul>
-        <small>Skor adalah bantuan untuk memilih, bukan jaminan pengajuan disetujui. Persetujuan akhir tetap oleh Staf Akademik dan Wakil Dekan 3.</small>
-    </div>
-
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h3>Hasil pencarian</h3>
-                <p>Ruangan yang sudah dipinjam atau dipakai jam kuliah pada tanggal dan jam tersebut tidak ditampilkan.</p>
+            <div class="ui-field">
+                <label for="recEnd">Jam selesai</label>
+                <input type="time" id="recEnd" name="endTime" class="ui-input" value="@Model.EndTime" />
             </div>
-            @if (Model.HasSearch && Model.Results.Count > 0)
-            {
-                <span class="room-count-label"><strong>@Model.Results.Count</strong> ruangan</span>
-            }
+            <div class="ui-field">
+                <label for="recCapacity">Kapasitas (orang)</label>
+                <input type="number" id="recCapacity" name="capacity" class="ui-input" min="0" value="@Model.Capacity" />
+            </div>
+            <button type="submit" class="ui-btn ui-btn--primary" style="min-height:38px;">
+                @UiIcons.Svg("sparkles", 14) Cari rekomendasi
+            </button>
         </div>
+    </form>
+</section>
 
-        @if (!string.IsNullOrWhiteSpace(Model.Notice))
+<section class="ui-card">
+    <div class="ui-card-head">
+        <div>
+            <h3 class="ui-card-title">Hasil Rekomendasi</h3>
+            <p class="ui-card-sub">Ruangan yang sudah dipinjam pada tanggal dan jam tersebut tidak ditampilkan.</p>
+        </div>
+        @if (Model.HasSearch && Model.Results.Count > 0)
         {
-            <div class="callout warning">
+            <span class="room-count-label"><strong>@Model.Results.Count</strong> ruangan</span>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="ui-note">
+            @UiIcons.Svg("alert", 15)
+            <div>
                 <strong>Periksa kembali isian Anda</strong>
-                <p>@Model.Notice</p>
+                @Model.Notice
             </div>
-        }
-        else if (!Model.HasSearch)
-        {
-            <p class="muted">Isi formulir di atas untuk menampilkan rekomendasi ruangan.</p>
-        }
-        else
-        {
-            if (Model.HiddenBusyCount > 0 || Model.HiddenLectureCount > 0)
+        </div>
+    }
+    else if (!Model.HasSearch)
+    {
+        <div class="ui-empty">
+            @UiIcons.Svg("list-search", 26)
+            <span>Isi formulir di atas untuk menampilkan rekomendasi ruangan.</span>
+        </div>
+    }
+    else if (!Model.Results.Any())
+    {
+        <div class="ui-empty">
+            @UiIcons.Svg("list-search", 26)
+            <span>Belum ada ruangan kosong yang sesuai. Coba ubah jam atau kapasitas.</span>
+        </div>
+    }
+    else
+    {
+        <div class="rec-grid">
+            @foreach (var room in Model.Results)
             {
-                <p class="room-slot-info-bar">
-                    <i class="bi bi-eye-slash"></i>
-                    Disembunyikan:
-                    @if (Model.HiddenBusyCount > 0)
-                    {
-                        <text>@Model.HiddenBusyCount ruangan sudah dipinjam</text>
-                    }
-                    @if (Model.HiddenBusyCount > 0 && Model.HiddenLectureCount > 0)
-                    {
-                        <text>, </text>
-                    }
-                    @if (Model.HiddenLectureCount > 0)
-                    {
-                        <text>@Model.HiddenLectureCount ruangan dipakai jam kuliah</text>
-                    }
-                    pada jadwal ini.
-                </p>
-            }
+                var photo = string.IsNullOrWhiteSpace(room.ImageUrl) ? defaultRoomImage : room.ImageUrl;
 
-            if (!Model.Results.Any())
-            {
-                <div class="callout warning">
-                    <strong>Belum ada ruangan yang cocok</strong>
-                    <p>Tidak ada ruangan kosong yang sesuai dengan tanggal, jam, kapasitas, dan filter yang dipilih. Coba ubah jam atau kurangi filter fasilitas.</p>
-                </div>
-            }
-            else
-            {
-                <div class="rec-grid">
-                    @foreach (var room in Model.Results)
-                    {
-                        var photo = string.IsNullOrWhiteSpace(room.ImageUrl) ? defaultRoomImage : room.ImageUrl;
+                <div class="rec-card">
+                    <div class="rec-card-media">
+                        <img src="@photo" alt="Foto @room.Name" loading="lazy"
+                             onerror="this.onerror=null;this.src='@defaultRoomImage';" />
+                    </div>
 
-                        <div class="rec-card">
-                            <div class="rec-card-media">
-                                <img src="@photo" alt="Foto @room.Name" loading="lazy"
-                                     onerror="this.onerror=null;this.src='@defaultRoomImage';" />
-                                <div class="rec-score" title="Skor probabilitas">
-                                    <strong>@room.Score%</strong>
-                                    <small>Skor</small>
-                                </div>
-                            </div>
-
-                            <div class="rec-card-body">
-                                <div>
-                                    <h4>@room.Name</h4>
-                                    <div class="room-spec-line">
-                                        <span><i class="bi bi-geo-alt"></i>@room.Location</span>
-                                        <span><i class="bi bi-people"></i>Kapasitas @room.Capacity orang (maks. @room.CapacityMax)</span>
-                                    </div>
-                                </div>
-
-                                <div class="facility-row">
-                                    @if (room.FacilityItems.Count == 0)
-                                    {
-                                        <span class="facility-chip empty">Fasilitas belum diisi</span>
-                                    }
-                                    else
-                                    {
-                                        foreach (var f in room.FacilityItems)
-                                        {
-                                            <span class="facility-chip"><i class="bi @f.Icon"></i>@f.Name</span>
-                                        }
-                                    }
-                                </div>
-
-                                <details class="score-detail">
-                                    <summary>Lihat rincian skor @room.Score%</summary>
-                                    <table>
-                                        <thead>
-                                            <tr><th>Komponen</th><th>Bobot</th><th>Nilai</th><th>Poin</th></tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td>Ketersediaan</td>
-                                                <td>@Pct(Model.WeightAvailability)%</td>
-                                                <td>@room.AvailabilityValue%</td>
-                                                <td>@room.AvailabilityPoints.ToString("0.#")</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Kelayakan ruang</td>
-                                                <td>@Pct(Model.WeightFeasibility)%</td>
-                                                <td>@room.FeasibilityValue%</td>
-                                                <td>@room.FeasibilityPoints.ToString("0.#")</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Kecocokan kapasitas</td>
-                                                <td>@Pct(Model.WeightCapacity)%</td>
-                                                <td>@room.CapacityValue%</td>
-                                                <td>@room.CapacityPoints.ToString("0.#")</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Riwayat persetujuan</td>
-                                                <td>@Pct(Model.WeightHistory)%</td>
-                                                <td>@room.HistoryValue%</td>
-                                                <td>@room.HistoryPoints.ToString("0.#")</td>
-                                            </tr>
-                                        </tbody>
-                                        <tfoot>
-                                            <tr><td colspan="3">Skor akhir</td><td>@room.Score%</td></tr>
-                                        </tfoot>
-                                    </table>
-                                    <p class="score-note">
-                                        @if (room.DecidedCount > 0)
-                                        {
-                                            <text>Riwayat: @room.ApprovedCount dari @room.DecidedCount pengajuan ruangan ini disetujui.</text>
-                                        }
-                                        else
-                                        {
-                                            <text>Riwayat: belum ada pengajuan yang diputuskan, dipakai nilai netral 50%.</text>
-                                        }
-                                        @if (room.RequiresLabPermit)
-                                        {
-                                            <text> Ruangan ini butuh izin Kepala Laboratorium.</text>
-                                        }
-                                    </p>
-                                </details>
-
-                                <a class="btn btn-primary"
-                                   asp-action="Submission"
-                                   asp-route-roomId="@room.RoomId"
-                                   asp-route-date="@Model.Date"
-                                   asp-route-startTime="@Model.StartTime"
-                                   asp-route-endTime="@Model.EndTime">
-                                    <i class="bi bi-calendar-check"></i> Ajukan ruangan ini
-                                </a>
+                    <div class="rec-card-body">
+                        <div>
+                            <h4>@room.Name</h4>
+                            <div class="room-spec-line" style="margin-top:5px;">
+                                <span>@UiIcons.Svg("map-pin", 12) @room.Location</span>
+                                <span>@UiIcons.Svg("users", 12) Kapasitas @room.Capacity orang</span>
                             </div>
                         </div>
-                    }
+
+                        @if (room.FacilityItems.Count > 0)
+                        {
+                            <div class="facility-row">
+                                @foreach (var f in room.FacilityItems)
+                                {
+                                    <span class="facility-chip"><i class="bi @f.Icon"></i>@f.Name</span>
+                                }
+                            </div>
+                        }
+
+                        <a class="ui-btn ui-btn--primary"
+                           asp-action="Submission"
+                           asp-route-roomId="@room.RoomId"
+                           asp-route-date="@Model.Date"
+                           asp-route-startTime="@Model.StartTime"
+                           asp-route-endTime="@Model.EndTime">
+                            @UiIcons.Svg("calendar-check", 14) Ajukan ruangan ini
+                        </a>
+                    </div>
                 </div>
             }
-        }
-    </section>
+        </div>
+    }
 </section>

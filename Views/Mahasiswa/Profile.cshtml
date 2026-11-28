@@ -1,68 +1,62 @@
 @model ProfileViewModel
 @{
-    ViewData["Title"] = "Profil";
-    ViewData["PageSubtitle"] = "Edit informasi pengguna dan kata sandi dalam satu form.";
+    ViewData["Title"] = "Profil Akun";
 }
 
-<section class="stack-lg">
-    <section class="panel panel-readable">
-        <div class="panel-header">
-            <div>
-                <h3>Informasi pengguna</h3>
-                <p>Ubah data dasar akun dan kata sandi melalui tombol simpan yang sama.</p>
+<div class="ui-head">
+    <h1>Profil Akun</h1>
+    <p>Kelola informasi akun dan kata sandi Anda.</p>
+</div>
+
+<form id="profileForm" asp-controller="Mahasiswa" asp-action="Profile" method="post" class="ui-stack" style="gap:16px; max-width:640px;">
+    <section class="ui-card ui-profile-sec">
+        <h3>Informasi akun</h3>
+        <div class="ui-grid-2">
+            <div class="ui-field" style="grid-column:1 / -1;">
+                <label for="profileFullName">Nama lengkap <b>*</b></label>
+                <input class="ui-input" id="profileFullName" name="FullName" value="@Model.FullName" />
+            </div>
+            <div class="ui-field" style="grid-column:1 / -1;">
+                <label>NIM / NIP</label>
+                <input class="ui-input" value="@Model.Username" readonly />
+            </div>
+            <div class="ui-field">
+                <label for="profileEmail">Email <b>*</b></label>
+                <input class="ui-input" id="profileEmail" name="Email" value="@Model.Email" />
+            </div>
+            <div class="ui-field">
+                <label for="profilePhone">Nomor HP <em>(opsional)</em></label>
+                <input class="ui-input" id="profilePhone" name="PhoneNumber" value="@Model.PhoneNumber" />
             </div>
         </div>
-
-        <form id="profileForm" asp-controller="Mahasiswa" asp-action="Profile" method="post" class="form-stack">
-    
-            <div class="form-group">
-                <label>Nama</label>
-                <input class="input" id="profileFullName" name="FullName" value="@Model.FullName" />
-            </div>
-    
-            <div class="form-group">
-                <label>NIM / NIP</label>
-                <input class="input" value="@Model.Username" readonly style="background-color: #f1f5f9;" />
-            </div>
-    
-            <div class="form-group">
-                <label>Email</label>
-                <input class="input" id="profileEmail" name="Email" value="@Model.Email" />
-            </div>
-    
-            <div class="form-group">
-                <label>Phone Number</label>
-                <input class="input" id="profilePhone" name="PhoneNumber" value="@Model.PhoneNumber" />
-            </div>
-
-            <div class="panel-separator"></div>
-
-            <div class="form-section-title">
-                <span>K</span>
-                <div>
-                    <h4>Ubah kata sandi</h4>
-                    <p>Kosongkan jika tidak ingin mengganti kata sandi.</p>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Kata sandi lama</label>
-                <input class="input" id="oldPassword" name="OldPassword" type="password" />
-            </div>
-            <div class="form-group">
-                <label>Kata sandi baru</label>
-                <input class="input" id="newPassword" name="NewPassword" type="password" />
-            </div>
-
-            <div class="actions-between">
-                <span></span>
-                <button class="btn btn-primary" type="button" onclick="fnSimpanProfil()">Simpan</button>
-            </div>
-        </form>
     </section>
-</section>
+
+    <section class="ui-card ui-profile-sec">
+        <h3>Ubah kata sandi</h3>
+        <span class="ui-hint">Kosongkan bagian ini jika tidak ingin mengganti kata sandi.</span>
+        <div class="ui-grid-2">
+            <div class="ui-field">
+                <label for="oldPassword">Kata sandi lama</label>
+                <input class="ui-input" id="oldPassword" name="OldPassword" type="password" autocomplete="current-password" />
+            </div>
+            <div class="ui-field">
+                <label for="newPassword">Kata sandi baru</label>
+                <input class="ui-input" id="newPassword" name="NewPassword" type="password" autocomplete="new-password" />
+            </div>
+        </div>
+    </section>
+
+    <div style="display:flex; justify-content:flex-end;">
+        <button class="ui-btn ui-btn--primary" type="button" onclick="fnSimpanProfil()">
+            @UiIcons.Svg("save", 14) Simpan perubahan
+        </button>
+    </div>
+</form>
+
 @section Scripts {
     <script>
+        function fnEsc(v) { return $('<div/>').text(v === null || v === undefined ? '' : String(v)).html(); }
+
         function fnSimpanProfil() {
             var fullName = $('#profileFullName').val();
             var email = $('#profileEmail').val();
@@ -74,18 +68,17 @@
                 return;
             }
 
-            fnOpenModal('Konfirmasi Simpan Profil',
-                '<button class="btn btn-secondary" onclick="fnCloseModal()">Batal</button>' +
-                '<button class="btn btn-primary" onclick="fnKonfirmasiSimpan()">Ya, Simpan</button>'
+            fnOpenModal('Simpan perubahan profil?',
+                '<button class="ui-btn ui-btn--ghost" onclick="fnCloseModal()">Batal</button>' +
+                '<button class="ui-btn ui-btn--primary" onclick="fnKonfirmasiSimpan()">Ya, simpan</button>'
             );
             $('#astraModalBody').html(
-                '<p>Simpan perubahan profil berikut?</p>' +
-                '<ul class="plain-list">' +
-                '<li>Nama: <strong>' + fullName + '</strong></li>' +
-                '<li>Email: <strong>' + email + '</strong></li>' +
-                '<li>No. HP: <strong>' + (phone || '-') + '</strong></li>' +
-                '<li>Kata sandi: <strong>' + (changePassword ? 'diubah' : 'tidak diubah') + '</strong></li>' +
-                '</ul>'
+                '<div class="ui-detail">' +
+                '<div class="ui-detail-row"><span>Nama</span><strong>' + fnEsc(fullName) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Email</span><strong>' + fnEsc(email) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>No. HP</span><strong>' + fnEsc(phone || '-') + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Kata sandi</span><strong>' + (changePassword ? 'Diubah' : 'Tidak diubah') + '</strong></div>' +
+                '</div>'
             );
         }
 

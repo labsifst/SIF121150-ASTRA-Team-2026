@@ -13,6 +13,13 @@
 }
 
 <section class="stack-lg report-page">
+    <header class="report-page-head">
+        <div>
+            <span class="management-eyebrow report-eyebrow"><span></span> Audit &amp; Evaluasi Fasilitas Kemahasiswaan</span>
+            <h1>@(Context.Request.Path.Value?.Contains("Kabag") == true ? "Laporan & Statistik Penggunaan Ruangan" : "Laporan & Statistik Penggunaan Ruangan")</h1>
+            <p>@ViewData["PageSubtitle"]</p>
+        </div>
+    </header>
     @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
 
     <div class="content-grid report-chart-grid">
@@ -45,7 +52,7 @@
                     {
                         var height = (int)Math.Round(item.Value / (double)usageMax * 180);
                         <div class="bar-wrapper">
-                            <div class="chart-bar" style="height:@($"{Math.Max(height, item.Value > 0 ? 40 : 0)}px")"></div>
+                            <div class="chart-bar" title="@($"{item.Value} reservasi")" style="height:@($"{Math.Max(height, item.Value > 0 ? 40 : 0)}px")"></div>
                             <span>@item.Label</span>
                         </div>
                     }
@@ -72,7 +79,7 @@
                     {
                         var height = (int)Math.Round(item.Value / (double)rejectMax * 180);
                         <div class="bar-wrapper">
-                            <div class="chart-bar alt" style="height:@($"{Math.Max(height, 40)}px")"></div>
+                            <div class="chart-bar alt" title="@($"{item.Value} penolakan")" style="height:@($"{Math.Max(height, 40)}px")"></div>
                             <span>@item.Label</span>
                         </div>
                     }

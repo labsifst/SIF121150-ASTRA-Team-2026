@@ -1,0 +1,8 @@
+# scikit-learn version is pinned to the version recorded in the supplied joblib models.
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+joblib==1.4.2
+numpy==2.2.6
+pandas==2.2.3
+scikit-learn==1.6.1
+pydantic==2.10.6
