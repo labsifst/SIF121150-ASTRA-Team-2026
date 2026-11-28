@@ -285,7 +285,7 @@ Sistem ASTRA");
                     await _emailService.SendAsync(email, "Pengajuan Peminjaman Ruangan Disetujui",
                         $"Halo {reservation.User?.FullName},\n\nPengajuan peminjaman ruangan untuk kegiatan {reservation.ActivityName} telah disetujui.\n\nNota Dinas telah diterbitkan dengan Nomor: {reservation.NodinNumber}. PDF terlampir.\n\nTerima kasih.", physicalPath);
                 }
-                catch (Exception ex) { Console.WriteLine(ex.Message); }
+                catch (Exception ex) { Console.WriteLine($"[EMAIL ERROR] {ex}"); }
             });
         }
         return ApprovalResult.Success();
