@@ -54,6 +54,12 @@ builder.Services.AddHttpClient<RankNetService>();
 
 var app = builder.Build();
 
+app.MapGet("/healthz", () => Results.Ok(new
+{
+    status = "healthy",
+    service = "ASTRA Web"
+}));
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

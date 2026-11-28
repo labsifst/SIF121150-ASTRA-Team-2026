@@ -1,3 +1,16 @@
+@using Astra.Mvc.Helpers
+@{
+    var controllerName = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var isAstraUi = controllerName is "Mahasiswa" or "StaffAkademik" or "Wadek3" or "Kabag";
+    var portalLabel = controllerName switch
+    {
+        "Mahasiswa" => "Kemahasiswaan",
+        "StaffAkademik" => "Staf Akademik",
+        "Wadek3" => "Kemahasiswaan & Kerjasama",
+        "Kabag" => "Bagian Umum",
+        _ => "Portal ASTRA"
+    };
+}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,6 +20,13 @@
     <link href="~/lib/bootstrap-5.3.0/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/lib/bootstrap-icons/bootstrap-icons.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (isAstraUi)
+    {
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="~/css/astra-ui.css" asp-append-version="true" />
+    }
     <style>
             body {
                 background-color: #f8fafc;
@@ -231,28 +251,59 @@
                 border-top: 4px solid #3b82f6 !important;
             }
     </style>
+    <link rel="icon" type="image/png" href="~/images/brand/astra.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/images/brand/astra.png" />
 </head>
-<body>
+<body class="@(isAstraUi ? "astra-ui astra-page-" + (ViewContext.RouteData.Values["action"]?.ToString()?.ToLowerInvariant() ?? "index") : "")">
     <!-- Sidebar -->
     <partial name="Partials/_Sidebar"
              model="@(ViewData["SidebarItems"] as IEnumerable<SidebarItemViewModel> ?? new List<SidebarItemViewModel>())" />
 
     <!-- Main Content -->
     <div class="main-content">
-        <div class="top-navbar">
-            <h4 class="top-brand"><span class="text-orange">A</span> ASTRA</h4>
-
-            <!-- Nama & role diambil dari ViewData yang diisi BaseDashboardController -->
-            <div class="top-user">
-                <div class="top-user-text">
-                    <span class="top-user-name">@ViewData["CurrentUserName"]</span>
-                    <span class="role-badge">@ViewData["RoleName"]</span>
+        @if (isAstraUi)
+        {
+            <header class="top-navbar">
+                <div class="top-crumbs">
+                    <span class="top-crumb-root">ASTRA FST</span>
+                    @UiIcons.Svg("chevron-right", 12)
+                    <span class="top-crumb-current">@portalLabel</span>
                 </div>
-                <div class="avatar-circle">@ViewData["AvatarText"]</div>
-            </div>
-        </div>
 
-        @RenderBody()
+                <div class="top-user">
+                    @if (controllerName is "Wadek3" or "Kabag")
+                    {
+                        <span class="semester-pill"><span></span> Semester Ganjil 2026/2027</span>
+                    }
+                    <div class="top-user-text">
+                        <span class="top-user-name">@ViewData["CurrentUserName"]</span>
+                        <span class="top-user-role">@ViewData["RoleName"]</span>
+                    </div>
+                    <div class="avatar-circle">@ViewData["AvatarText"]</div>
+                </div>
+            </header>
+
+            <main class="page @(IsFormPage() ? "page--form" : "")">
+                @RenderBody()
+            </main>
+        }
+        else
+        {
+            <div class="top-navbar">
+                <h4 class="top-brand"><span class="text-orange">A</span> ASTRA</h4>
+
+                <!-- Nama & role diambil dari ViewData yang diisi BaseDashboardController -->
+                <div class="top-user">
+                    <div class="top-user-text">
+                        <span class="top-user-name">@ViewData["CurrentUserName"]</span>
+                        <span class="role-badge">@ViewData["RoleName"]</span>
+                    </div>
+                    <div class="avatar-circle">@ViewData["AvatarText"]</div>
+                </div>
+            </div>
+
+            @RenderBody()
+        }
     </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -262,4 +313,11 @@
     <partial name="Partials/_NotificationPopup" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
-</html>
+</html>
+
+@functions {
+    // Halaman formulir (pengajuan) ditampilkan dalam kolom tengah yang lebih sempit.
+    private bool IsFormPage() =>
+        string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Mahasiswa", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Submission", StringComparison.OrdinalIgnoreCase);
+}

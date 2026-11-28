@@ -1,173 +1,255 @@
 @model StaffDashboardViewModel
 @{
     Layout = "/Views/Shared/_DashboardLayout.cshtml";
-    ViewData["Title"] = "Dashboard Staff Akademik";
-    ViewData["PageSubtitle"] = "Memantau antrean verifikasi, data ruang, dan status pengajuan harian.";
+    ViewData["Title"] = "Dashboard Staf Akademik";
 }
 
-<section class="stack-lg">
-    <div class="hero-banner">
-        <div>
-            <h2>Antrean verifikasi hari ini terpusat di satu layar.</h2>
-            <p>Staf akademik memeriksa kelengkapan dokumen, mengecek jadwal, lalu meneruskan permohonan ke pimpinan.</p>
-        </div>
-        <div class="hero-actions">
-            <a asp-action="Rooms" class="btn btn-secondary">Kelola ruang</a>
-        </div>
+<div class="ui-hero">
+    <div>
+        <span class="ui-hero-kicker"><span class="ui-dot"></span> Pusat Kendali Akademik</span>
+        <h2>Antrean verifikasi hari ini terpusat di satu layar.</h2>
+        <p>Staf akademik memeriksa kelengkapan dokumen, mengecek jadwal, lalu meneruskan permohonan ke pimpinan.</p>
+    </div>
+    <div class="ui-hero-actions">
+        <a asp-action="Rooms" class="ui-btn ui-btn--white">@UiIcons.Svg("door", 14) Kelola Ruangan</a>
+        <a href="#antrean" class="ui-btn ui-btn--cream">@UiIcons.Svg("clipboard-check", 14) Antrean Berkas</a>
+    </div>
+</div>
+
+@await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+
+<div class="ui-dash-grid">
+    <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
+
+        <!-- Antrean verifikasi -->
+        <section class="ui-card" id="antrean">
+            <div class="ui-card-head" style="margin-bottom:12px;">
+                <div>
+                    <h3 class="ui-card-title">Antrean Verifikasi Dokumen <span class="ui-count">@Model.QueueItems.Count Berkas</span></h3>
+                    <p class="ui-card-sub">Pantau permohonan yang masuk beserta prioritas penanganannya.</p>
+                </div>
+                <label class="ui-search" style="min-width:200px;">
+                    @UiIcons.Svg("search", 14)
+                    <input type="text" id="queueFilter" placeholder="Filter berkas..." autocomplete="off" />
+                </label>
+            </div>
+
+            @if (!Model.QueueItems.Any())
+            {
+                <div class="ui-empty">
+                    @UiIcons.Svg("clipboard-check", 26)
+                    <span>Tidak ada berkas yang menunggu verifikasi.</span>
+                </div>
+            }
+            else
+            {
+                <div class="ui-table-wrap ui-queue-scroll">
+                    <table class="ui-table ui-table--plain" id="queueTable">
+                        <thead>
+                            <tr>
+                                <th>Pemohon</th>
+                                <th>Kegiatan</th>
+                                <th>Ruang</th>
+                                <th><button type="button" class="ui-sort" data-sort="event">Tanggal Kegiatan @UiIcons.Svg("sort", 11)</button></th>
+                                <th><button type="button" class="ui-sort" data-sort="submitted">Diajukan @UiIcons.Svg("sort", 11)</button></th>
+                                <th class="col-end">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.QueueItems)
+                            {
+                                var parts = (item.Date ?? string.Empty).Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                                <tr data-search="@($"{item.Applicant} {item.Activity} {item.Room}".ToLowerInvariant())"
+                                    data-event="@item.EventDateSort" data-submitted="@item.SubmittedSort">
+                                    <td>
+                                        <div class="ui-person">
+                                            <span class="ui-avatar">@Initials(item.Applicant)</span>
+                                            <strong>@item.Applicant</strong>
+                                        </div>
+                                    </td>
+                                    <td class="cell-strong" style="font-weight:600;">@item.Activity</td>
+                                    <td>@item.Room</td>
+                                    <td class="cell-strong">@item.EventDate</td>
+                                    <td>
+                                        <span class="cell-strong">@(parts.Length > 0 ? parts[0] : "-")</span>
+                                        @if (parts.Length > 1)
+                                        {
+                                            <span class="cell-sub">@parts[1] WIB</span>
+                                        }
+                                    </td>
+                                    <td class="col-end">
+                                        <a class="ui-btn ui-btn--primary ui-btn--sm" asp-action="Verification" asp-route-reservationId="@item.ReservationId">
+                                            Verifikasi @UiIcons.Svg("arrow-right", 12)
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="ui-empty-row" id="queueEmpty" style="display:none;"><td colspan="6">Tidak ada berkas yang cocok.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <!-- Riwayat verifikasi -->
+        <section class="ui-card">
+            <div class="ui-card-head" style="margin-bottom:12px;">
+                <div>
+                    <h3 class="ui-card-title">Riwayat Verifikasi Terakhir</h3>
+                    <p class="ui-card-sub">Pengajuan yang telah diverifikasi atau dikembalikan untuk revisi.</p>
+                </div>
+            </div>
+
+            @if (!Model.VerificationHistory.Any())
+            {
+                <div class="ui-empty">
+                    @UiIcons.Svg("history", 26)
+                    <span>Belum ada riwayat verifikasi.</span>
+                </div>
+            }
+            else
+            {
+                <div class="ui-table-wrap">
+                    <table class="ui-table ui-table--plain">
+                        <thead>
+                            <tr>
+                                <th>Pemohon</th>
+                                <th>Kegiatan</th>
+                                <th>Tanggal Pengajuan</th>
+                                <th>Status</th>
+                                <th class="col-end">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.VerificationHistory)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="cell-strong" style="font-weight:700;">@item.Applicant</span>
+                                        <span class="cell-sub">@(string.IsNullOrWhiteSpace(item.Unit) ? "-" : item.Unit)</span>
+                                    </td>
+                                    <td>
+                                        <span class="cell-strong" style="font-weight:600;">@item.Activity</span>
+                                        <span class="cell-sub">@item.Room</span>
+                                    </td>
+                                    <td>@item.Date</td>
+                                    <td>
+                                        <span class="ui-pill @HistoryPillClass(item.Status)">@UiIcons.Svg(HistoryPillIcon(item.Status), 12) @HistoryLabel(item.Status)</span>
+                                    </td>
+                                    <td class="col-end">
+                                        <button type="button" class="ui-icon-btn" title="Lihat detail" aria-label="Lihat detail"
+                                                data-applicant="@item.Applicant" data-activity="@item.Activity" data-room="@item.Room"
+                                                data-unit="@item.Unit" data-time="@item.TimeRange" data-status="@HistoryLabel(item.Status)"
+                                                data-date="@item.Date" onclick="fnDetailVerifikasi(this)">
+                                            @UiIcons.Svg("eye", 16)
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
     </div>
 
-    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+    <!-- Panduan -->
+    <aside class="ui-card ui-guide">
+        <h3>@UiIcons.Svg("clipboard-check", 16) Panduan Validasi Berkas Staf</h3>
+        <ul>
+            <li>@UiIcons.Svg("check-circle", 15) <span>Pastikan tanda tangan Pembina Ormawa &amp; Ketua Panitia tertera.</span></li>
+            <li>@UiIcons.Svg("check-circle", 15) <span>Cek tabrakan jadwal mata kuliah reguler sebelum verifikasi.</span></li>
+            <li>@UiIcons.Svg("check-circle", 15) <span>Berkas yang lolos verifikasi diteruskan ke Wakil Dekan 3.</span></li>
+        </ul>
+    </aside>
+</div>
 
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h3>Antrean Verifikasi Dokumen</h3>
-                <p>Pantau permohonan yang masuk beserta prioritas penanganannya.</p>
-            </div>
-        </div>
+@functions {
+    private static string Initials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name == "-") return "?";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 1
+            ? parts[0][..1].ToUpperInvariant()
+            : (parts[0][..1] + parts[^1][..1]).ToUpperInvariant();
+    }
 
-        <div class="table-responsive">
-            <table class="app-table">
-                <thead>
-                    <tr>
-                        <th>Pemohon</th>
-                        <th>Kegiatan</th>
-                        <th>Ruang</th>
-                        <th>Status</th>
-                        <th>Prioritas</th>
-                        <th>Waktu</th>
-                        <th>Tanggal Pengajuan</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.QueueItems)
-                    {
-                        <tr style="cursor:pointer;" onclick="fnBukaVerifikasi('@item.ReservationId')">
-                            <td>@item.Applicant</td>
-                            <td>@item.Activity</td>
-                            <td>@item.Room</td>
-                            <td><span class="badge @item.StatusBadge">@item.Status</span></td>
-                            <td><span class="badge @item.PriorityBadge" title="@item.PriorityReason">@item.Priority</span></td>
-                            <td>@item.TimeRange</td>
-                            <td>@item.Date</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </section>
+    // Status "Diverifikasi" = sudah lolos staf dan menunggu keputusan Wakil Dekan 3.
+    private static string HistoryLabel(string status) => status switch
+    {
+        "Diverifikasi" => "Diteruskan ke Wadek 3",
+        _ => status
+    };
 
-    @await Html.PartialAsync("/Views/Shared/Partials/_PriorityLegend.cshtml")
+    private static string HistoryPillClass(string status) => status switch
+    {
+        "Diverifikasi" => "ui-pill--success",
+        "Ditolak" => "ui-pill--danger",
+        "Dikembalikan (Revisi)" => "ui-pill--warning",
+        _ => ""
+    };
 
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h3>Riwayat Verifikasi</h3>
-                <p>
-                    Seluruh pengajuan yang sudah diproses, beserta status terkininya
-                    (Diverifikasi, Disetujui, Ditolak, atau Dikembalikan (Revisi)).
-                </p>
-            </div>
-        </div>
-
-        <div class="table-responsive">
-            <table class="app-table">
-                <thead>
-                    <tr>
-                        <th>Pemohon</th>
-                        <th>Kegiatan</th>
-                        <th>Status</th>
-                        <th>Tanggal Pengajuan</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var item in Model.VerificationHistory)
-                    {
-                        <tr style="cursor:pointer;" onclick="fnDetailVerifikasi(
-                            '@item.Applicant',
-                            '@item.Activity',
-                            '@item.Room',
-                            '@item.Unit',
-                            '@item.TimeRange',
-                            '@item.Status',
-                            '@item.Date'
-                            )">
-
-                            <td>@item.Applicant</td>
-                            <td>@item.Activity</td>
-                            <td>
-                                <span class="badge @item.StatusBadge">
-                                    @item.Status
-                                </span>
-                            </td>
-                            <td>@item.Date</td>
-                        </tr>
-                    }
-                </tbody>
-
-            </table>
-        </div>
-    </section>
-</section>
+    private static string HistoryPillIcon(string status) => status switch
+    {
+        "Diverifikasi" => "send",
+        "Disetujui" => "check",
+        "Ditolak" => "x-circle",
+        "Dikembalikan (Revisi)" => "rotate-ccw",
+        _ => "clock"
+    };
+}
 
 @section Scripts {
     <script>
-        function fnBukaVerifikasi(id) {
-            window.location.href =
-                '@Url.Action("Verification", "StaffAkademik")'
-                + '?reservationId=' + id;
-        }
-    </script>
+        // ---- Filter berkas ----
+        $('#queueFilter').on('input', function () {
+            var keyword = ($(this).val() || '').toLowerCase().trim();
+            var visible = 0;
+            $('#queueTable tbody tr[data-search]').each(function () {
+                var match = keyword === '' || ($(this).attr('data-search') || '').indexOf(keyword) !== -1;
+                $(this).toggle(match);
+                if (match) visible++;
+            });
+            $('#queueEmpty').toggle(visible === 0);
+        });
 
-    <script>
-        function fnBukaVerifikasi(id) {
-            window.location.href =
-                '@Url.Action("Verification", "StaffAkademik")'
-                + '?reservationId=' + id;
-        }
+        // ---- Urutkan kolom tanggal ----
+        var queueSortState = {};
+        $('#queueTable').on('click', '.ui-sort', function () {
+            var key = $(this).attr('data-sort');
+            var asc = queueSortState[key] !== true;
+            queueSortState = {};
+            queueSortState[key] = asc;
 
-        function fnDetailVerifikasi(
-            applicant,
-            activity,
-            room,
-            unit,
-            time,
-            status,
-            date
-        ) {
-            fnOpenModal(
-                'Detail Riwayat Verifikasi',
-                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
-            );
+            var $tbody = $('#queueTable tbody');
+            var rows = $tbody.find('tr[data-search]').get();
+            rows.sort(function (a, b) {
+                var x = $(a).attr('data-' + key) || '';
+                var y = $(b).attr('data-' + key) || '';
+                return asc ? x.localeCompare(y) : y.localeCompare(x);
+            });
+            $.each(rows, function (_, r) { $tbody.append(r); });
+            $tbody.append($('#queueEmpty'));
+        });
+
+        function fnEsc(v) { return $('<div/>').text(v === null || v === undefined ? '' : String(v)).html(); }
+
+        function fnDetailVerifikasi(btn) {
+            var d = $(btn).data();
+            fnOpenModal('Detail Riwayat Verifikasi',
+                '<button class="ui-btn ui-btn--ghost" onclick="fnCloseModal()">Tutup</button>');
 
             $('#astraModalBody').html(
-                '<div class="details-card">' +
-
-                '<p><strong>Pemohon :</strong> '
-                + applicant + '</p>' +
-
-                '<p><strong>Kegiatan :</strong> '
-                + activity + '</p>' +
-
-                '<p><strong>Ruang :</strong> '
-                + room + '</p>' +
-
-                '<p><strong>Unit :</strong> '
-                + unit + '</p>' +
-
-                '<p><strong>Waktu :</strong> '
-                + time + '</p>' +
-
-                '<p><strong>Status :</strong> '
-                + status + '</p>' +
-
-                '<p><strong>Tanggal Pengajuan :</strong> '
-                + date + '</p>' +
-
+                '<div class="ui-detail">' +
+                '<div class="ui-detail-row"><span>Pemohon</span><strong>' + fnEsc(d.applicant) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Organisasi / unit</span><strong>' + fnEsc(d.unit || '-') + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Kegiatan</span><strong>' + fnEsc(d.activity) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Ruang</span><strong>' + fnEsc(d.room) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Waktu</span><strong>' + fnEsc(d.time) + ' WIB</strong></div>' +
+                '<div class="ui-detail-row"><span>Status</span><strong>' + fnEsc(d.status) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Tanggal pengajuan</span><strong>' + fnEsc(d.date) + '</strong></div>' +
                 '</div>'
             );
         }
     </script>
 }
-

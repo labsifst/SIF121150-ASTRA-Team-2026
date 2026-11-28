@@ -2,17 +2,17 @@
 @* Dimuat via AJAX ke modal jika detail verifikasi dibuka dari tabel/aksi lain. *@
 
 <input type="hidden" id="modalVerifId" value="@Model.Id" />
-<div class="staff-detail-list">
-    <div class="staff-detail-row"><span>Pemohon</span><strong>@Model.User?.FullName</strong></div>
-    <div class="staff-detail-row"><span>Nama kegiatan</span><strong>@Model.ActivityName</strong></div>
-    <div class="staff-detail-row"><span>Organisasi/Unit</span><strong>@Astra.Mvc.Helpers.RequesterPolicy.UnitName(Model)</strong></div>
-    <div class="staff-detail-row"><span>Ruang usulan</span><strong>@Model.Room?.RoomName</strong></div>
-    <div class="staff-detail-row"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
-    <div class="staff-detail-row"><span>Waktu</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
-    <div class="staff-detail-row"><span>Peserta</span><strong>@Model.ParticipantCount orang</strong></div>
+<div class="ui-detail">
+    <div class="ui-detail-row"><span>Pemohon</span><strong>@Model.User?.FullName</strong></div>
+    <div class="ui-detail-row"><span>Nama kegiatan</span><strong>@Model.ActivityName</strong></div>
+    <div class="ui-detail-row"><span>Organisasi / unit</span><strong>@Astra.Mvc.Helpers.RequesterPolicy.UnitName(Model)</strong></div>
+    <div class="ui-detail-row"><span>Ruang usulan</span><strong>@Model.Room?.RoomName</strong></div>
+    <div class="ui-detail-row"><span>Tanggal</span><strong>@Model.ReservationDate.ToString("dd MMM yyyy")</strong></div>
+    <div class="ui-detail-row"><span>Waktu</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm") WIB</strong></div>
+    <div class="ui-detail-row"><span>Peserta</span><strong>@Model.ParticipantCount orang</strong></div>
 </div>
 
-<div class="form-group staff-notes-field">
-    <label>Catatan verifikasi</label>
-    <textarea class="input textarea" id="modalVerifNotes" placeholder="Tuliskan catatan bila ada revisi."></textarea>
+<div class="ui-field" style="margin-top:14px;">
+    <label for="modalVerifNotes">Catatan verifikasi</label>
+    <textarea class="ui-input" id="modalVerifNotes" placeholder="Tuliskan catatan bila ada revisi."></textarea>
 </div>

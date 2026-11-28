@@ -19,6 +19,7 @@ public class VerificationViewModel
     public int Participants { get; set; }
     public List<VerificationCheckItemViewModel> Checks { get; set; } = [];
     public List<string> Documents { get; set; } = [];
+    public List<VerificationDocumentViewModel> DocumentItems { get; set; } = [];
     public List<AuditTrailItemViewModel> AuditTrail { get; set; } = [];
 }
 
@@ -32,4 +33,15 @@ public class AuditTrailItemViewModel
 {
     public string Activity { get; set; } = string.Empty;
     public string Time { get; set; } = string.Empty;
+}
+
+public class VerificationDocumentViewModel
+{
+    public string Label { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
+    public string FileName => System.IO.Path.GetFileName(Path);
+    public bool IsImage =>
+        FileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+        FileName.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+        FileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
 }

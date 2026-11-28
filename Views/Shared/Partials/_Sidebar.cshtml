@@ -2,52 +2,118 @@
 @{
     var items = Model ?? Enumerable.Empty<SidebarItemViewModel>();
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var isAstraUi = currentController is "Mahasiswa" or "StaffAkademik" or "Wadek3" or "Kabag";
+    var sectionLabel = currentController == "Mahasiswa" ? "Menu Mahasiswa" : "Menu Utama";
 }
 
-<aside class="sidebar">
-    <div class="sidebar-brand">
-        <img src="~/favicon.ico" alt="Logo">
-        <div>
-            <div class="sidebar-brand-title">FST UIN</div>
-            <div class="sidebar-brand-sub">Sunan Ampel Surabaya</div>
-        </div>
-    </div>
-
-    <nav class="sidebar-menu">
-        @foreach (var item in items)
-        {
-            <a class="nav-link-custom @(item.IsActive ? "active" : "")" asp-controller="@item.Controller" asp-action="@item.Action">
-                <i class="bi @IconFor(item.Action)"></i> @item.Label
-            </a>
-        }
-    </nav>
-
-    <!-- Bagian kiri bawah: info bantuan (teks biasa) + tombol keluar -->
-    <div class="sidebar-bottom">
-        <div class="sidebar-contact">
-            <div class="sidebar-contact-title">Butuh bantuan?</div>
-            <div class="sidebar-contact-item">
-                <span>WhatsApp</span>
-                0812-3456-7890
+@if (isAstraUi)
+{
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="~/images/brand/astra.png"
+                     alt="Logo ASTRA" />
             </div>
-            <div class="sidebar-contact-item">
-                <span>Email</span>
-                admin.astra@uinsby.ac.id
+            <div>
+                <div class="sidebar-brand-title">ASTRA <span class="sidebar-brand-tag">FST</span></div>
+                <div class="sidebar-brand-sub">UIN Sunan Ampel Surabaya</div>
             </div>
         </div>
 
-        <!-- Logout: wajib ada AntiForgeryToken karena HomeController.Logout pakai [ValidateAntiForgeryToken] -->
-        <form asp-controller="Home" asp-action="Logout" method="post">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="nav-link-custom logout">
-                <i class="bi bi-box-arrow-left"></i> Keluar
-            </button>
-        </form>
-    </div>
-</aside>
+        <div class="sidebar-section">@sectionLabel</div>
+        <nav class="sidebar-menu">
+            @foreach (var item in items)
+            {
+                <a class="nav-link-custom @(item.IsActive ? "active" : "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                    @UiIcons.Svg(IconFor(item.Controller, item.Action), 16)
+                    <span>@item.Label</span>
+                </a>
+            }
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-help">
+                @UiIcons.Svg("headset", 16)
+                <div>
+                    <strong>Butuh bantuan?</strong>
+                    <span>WhatsApp 0812-3456-7890</span>
+                    <span>admin.astra@uinsby.ac.id</span>
+                </div>
+            </div>
+
+            <!-- Logout: wajib ada AntiForgeryToken karena HomeController.Logout pakai [ValidateAntiForgeryToken] -->
+            <form asp-controller="Home" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="nav-link-custom logout">
+                    @UiIcons.Svg("logout", 16)
+                    <span>Keluar Sistem</span>
+                    <span class="logout-chevron">@UiIcons.Svg("chevron-right", 13)</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+}
+else
+{
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <img src="~/favicon.ico" alt="Logo">
+            <div>
+                <div class="sidebar-brand-title">
+                    ASTRA <span class="sidebar-brand-tag">FST</span>
+                </div>
+                <div class="sidebar-brand-sub">Sunan Ampel Surabaya</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-menu">
+            @foreach (var item in items)
+            {
+                <a class="nav-link-custom @(item.IsActive ? "active" : "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                    <i class="bi @LegacyIconFor(item.Action)"></i> @item.Label
+                </a>
+            }
+        </nav>
+
+        <!-- Bagian kiri bawah: info bantuan (teks biasa) + tombol keluar -->
+        <div class="sidebar-bottom">
+            <div class="sidebar-contact">
+                <div class="sidebar-contact-title">Butuh bantuan?</div>
+                <div class="sidebar-contact-item">
+                    <span>WhatsApp</span>
+                    0812-3456-7890
+                </div>
+                <div class="sidebar-contact-item">
+                    <span>Email</span>
+                    admin.astra@uinsby.ac.id
+                </div>
+            </div>
+
+            <form asp-controller="Home" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="nav-link-custom logout">
+                    <i class="bi bi-box-arrow-left"></i> Keluar
+                </button>
+            </form>
+        </div>
+    </aside>
+}
 
 @functions {
-    string IconFor(string action) => action switch
+    string IconFor(string controller, string action) => action switch
+    {
+        "Index" => "dashboard",
+        "History" => "history",
+        "Profile" => "profile",
+        "Verification" => "scan",
+        "Rooms" => "door",
+        "NodinQueue" => "file-text",
+        "Approval" => "check-circle",
+        "Reports" => "chart",
+        _ => "dashboard"
+    };
+
+    string LegacyIconFor(string action) => action switch
     {
         "Index" => "bi-house-door",
         "Calendar" => "bi-calendar3",

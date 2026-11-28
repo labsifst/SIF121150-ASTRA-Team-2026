@@ -1,0 +1,197 @@
+@model Astra.Mvc.ViewModels.Common.RegisterViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Daftar Akun ASTRA";
+}
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+
+    <link rel="stylesheet" href="/css/auth.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+    <link rel="icon" type="image/png" href="~/images/brand/astra.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/images/brand/astra.png" />
+</head>
+<body class="astra-auth-body">
+
+    <div class="astra-auth-page">
+
+        <!-- Institutional Header -->
+        <header class="astra-auth-header">
+            <div class="astra-brand">
+                <div class="astra-brand-logo">
+                    <img src="~/images/brand/saintek.png"
+                         alt="Logo Fakultas Sains dan Teknologi"
+                         asp-append-version="true" />
+                </div>
+
+                <div class="astra-brand-info">
+                    <h1 class="astra-brand-title">
+                        Fakultas Sains dan Teknologi
+                    </h1>
+                    <p class="astra-brand-subtitle">
+                        UIN Sunan Ampel Surabaya
+                    </p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Register -->
+        <main class="astra-auth-main">
+
+            <section class="astra-auth-card register-card">
+
+                <div class="astra-auth-card-header">
+                    <div class="astra-auth-emblem">
+                        <img src="~/images/brand/astra.png"
+                             alt="Logo ASTRA"
+                             asp-append-version="true" />
+                    </div>
+
+                    <h2 class="astra-auth-title">
+                        Daftar Akun ASTRA
+                    </h2>
+
+                    <p class="astra-auth-tagline">
+                        Allocator of Smart Space &amp; Tech Resource Analysis
+                    </p>
+
+                    <p class="astra-auth-description">
+                        Buat akun mandiri untuk mengajukan peminjaman ruangan.
+                    </p>
+                </div>
+
+                <!-- Validation Summary -->
+                <div asp-validation-summary="ModelOnly"
+                     class="astra-auth-summary">
+                </div>
+
+                <!-- Register Form -->
+                <form asp-action="Register"
+                      method="post"
+                      class="astra-auth-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="form-group">
+                        <label asp-for="FullName" class="astra-auth-label">
+                            Nama Lengkap <span class="required">*</span>
+                        </label>
+
+                        <input asp-for="FullName"
+                               class="astra-auth-input"
+                               placeholder="Masukkan nama lengkap"
+                               autocomplete="name" />
+
+                        <span asp-validation-for="FullName"
+                              class="astra-auth-validation"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Username" class="astra-auth-label">
+                            NIM / NIP <span class="required">*</span>
+                        </label>
+
+                        <input asp-for="Username"
+                               class="astra-auth-input"
+                               placeholder="Masukkan NIM atau NIP"
+                               autocomplete="username" />
+
+                        <span asp-validation-for="Username"
+                              class="astra-auth-validation"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Email" class="astra-auth-label">
+                            Email <span class="required">*</span>
+                        </label>
+
+                        <input asp-for="Email"
+                               type="email"
+                               class="astra-auth-input"
+                               placeholder="nama@uinsa.ac.id"
+                               autocomplete="email" />
+
+                        <span asp-validation-for="Email"
+                              class="astra-auth-validation"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="PhoneNumber" class="astra-auth-label">
+                            No. HP / WhatsApp
+                        </label>
+
+                        <input asp-for="PhoneNumber"
+                               class="astra-auth-input"
+                               placeholder="08xxxxxxxxxx"
+                               autocomplete="tel" />
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Password" class="astra-auth-label">
+                            Kata Sandi <span class="required">*</span>
+                        </label>
+
+                        <input asp-for="Password"
+                               type="password"
+                               class="astra-auth-input"
+                               autocomplete="new-password" />
+
+                        <span asp-validation-for="Password"
+                              class="astra-auth-validation"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="ConfirmPassword" class="astra-auth-label">
+                            Konfirmasi Kata Sandi <span class="required">*</span>
+                        </label>
+
+                        <input asp-for="ConfirmPassword"
+                               type="password"
+                               class="astra-auth-input"
+                               autocomplete="new-password" />
+
+                        <span asp-validation-for="ConfirmPassword"
+                              class="astra-auth-validation"></span>
+                    </div>
+
+                    <button type="submit" class="astra-auth-button">
+                        Daftar Akun
+                    </button>
+                </form>
+
+                <!-- Login Link -->
+                <p class="astra-auth-links">
+                    Sudah punya akun?
+                    <a asp-action="Index">
+                        Masuk di sini
+                    </a>
+                </p>
+
+                <div class="astra-auth-divider">
+                    Sistem peminjaman ruang dan sumber daya teknologi FST UINSA
+                </div>
+
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="astra-auth-footer">
+            <p>
+                © 2026 Fakultas Sains dan Teknologi UIN Sunan Ampel Surabaya.
+                Hak Cipta Dilindungi.
+            </p>
+
+            <div class="astra-auth-footer-meta">
+                <span>Kampus Gunung Anyar</span>
+            </div>
+        </footer>
+
+    </div>
+</body>
+</html>

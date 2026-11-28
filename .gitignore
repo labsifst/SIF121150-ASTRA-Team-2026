@@ -9,3 +9,10 @@ obj/
 __pycache__/
 *.zip
 wwwroot/uploads/
+.env .env.* !.env.example backup/ *.backup *.dump
+.env
+.env.*
+!.env.example
+backup/
+*.backup
+*.dump

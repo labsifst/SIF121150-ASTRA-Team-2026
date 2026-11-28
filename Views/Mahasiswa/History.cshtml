@@ -1,139 +1,182 @@
 @model HistoryViewModel
 @{
     ViewData["Title"] = "Riwayat Pengajuan";
-    ViewData["PageSubtitle"] = "Lihat status setiap pengajuan ruang. Pengajuan yang dikembalikan dapat diperbaiki lalu diajukan ulang.";
+
+    var items = Model.Items;
+    int CountOf(string status) => items.Count(i => i.Status == status);
+    var revisiCount = CountOf("Dikembalikan (Revisi)");
 }
 
-<section class="stack-lg">
-    @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
+<div class="ui-head">
+    <h1>Riwayat Pengajuan</h1>
+    <p>Pantau status setiap pengajuan peminjaman ruangan Anda.</p>
+</div>
 
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h3>ASTRA Student Booking History</h3>
-                <p>Semua aktivitas peminjaman milik pengguna.</p>
-            </div>
+<section class="ui-card">
+    <div class="ui-toolbar">
+        <div class="ui-tabs" id="historyTabs">
+            <button type="button" class="ui-tab active" data-status="">Semua <span>@items.Count</span></button>
+            <button type="button" class="ui-tab" data-status="Diajukan">Diajukan <span>@CountOf("Diajukan")</span></button>
+            <button type="button" class="ui-tab" data-status="Diverifikasi">Diverifikasi <span>@CountOf("Diverifikasi")</span></button>
+            <button type="button" class="ui-tab" data-status="Disetujui">Disetujui <span>@CountOf("Disetujui")</span></button>
+            @if (revisiCount > 0)
+            {
+                <button type="button" class="ui-tab" data-status="Dikembalikan (Revisi)">Revisi <span>@revisiCount</span></button>
+            }
+            <button type="button" class="ui-tab" data-status="Ditolak">Ditolak <span>@CountOf("Ditolak")</span></button>
         </div>
 
-        <details style="margin-bottom:12px;">
-            <summary style="cursor:pointer;font-weight:600;">Arti setiap status</summary>
-            <ul style="margin:.5rem 0 0;padding-left:1.1rem;font-size:.9rem;">
-                <li><span class="badge default">Diajukan</span> pengajuan sudah masuk dan menunggu verifikasi Staf Akademik.</li>
-                <li><span class="badge info">Diverifikasi</span> dokumen sudah diverifikasi dan menunggu keputusan Wakil Dekan 3.</li>
-                <li><span class="badge success">Disetujui</span> pengajuan disetujui; Nota Dinas dapat diunduh.</li>
-                <li><span class="badge warning">Dikembalikan (Revisi)</span> perlu diperbaiki sesuai catatan, lalu diajukan ulang.</li>
-                <li><span class="badge danger">Ditolak</span> pengajuan ditolak; lihat alasannya pada catatan.</li>
-            </ul>
-        </details>
+        <label class="ui-search">
+            @UiIcons.Svg("search", 14)
+            <input type="text" id="historySearch" placeholder="Cari kegiatan atau ruang..." autocomplete="off" />
+        </label>
+    </div>
 
-        <div class="history-toolbar">
-            <input class="input" id="historySearch" placeholder="Cari kegiatan atau ruang..."
-                   onkeyup="fnFilterHistory()" />
-            <select class="input" id="historyStatusFilter" style="max-width:220px;" onchange="fnFilterHistory()">
-                <option value="">Semua status</option>
-                <option value="Diajukan">Diajukan</option>
-                <option value="Diverifikasi">Diverifikasi</option>
-                <option value="Disetujui">Disetujui</option>
-                <option value="Dikembalikan (Revisi)">Dikembalikan (Revisi)</option>
-                <option value="Ditolak">Ditolak</option>
-            </select>
-        </div>
-
-        <div class="table-responsive">
-            <table class="app-table" id="historyTable">
-                <thead>
-                    <tr>
-                        <th>Kegiatan</th>
-                        <th>Tanggal Pengajuan</th>
-                        <th>Ruang</th>
-                        <th>Status</th>
-                        <th>Catatan</th>
+    <div class="ui-table-wrap">
+        <table class="ui-table ui-table--rows" id="historyTable">
+            <thead>
+                <tr>
+                    <th>Kegiatan</th>
+                    <th>Tanggal Pengajuan</th>
+                    <th>Ruang</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    <tr data-search="@($"{item.Activity} {item.Room}".ToLowerInvariant())"
+                        data-status="@item.Status"
+                        data-id="@item.ReservationId" data-activity="@item.Activity" data-date="@item.Date"
+                        data-room="@item.Room" data-desc="@item.StatusDescription"
+                        data-note="@item.Note" data-nodin="@item.NodinPath"
+                        data-resubmit="@(item.CanResubmit ? "1" : "0")"
+                        onclick="fnDetailHistory(this)">
+                        <td>@item.Activity</td>
+                        <td class="muted-cell">@item.Date</td>
+                        <td class="muted-cell">@item.Room</td>
+                        <td>
+                            <span class="ui-pill @PillClass(item.Status)">@UiIcons.Svg(PillIcon(item.Status), 12) @item.Status</span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(item.NodinPath))
+                            {
+                                <a class="ui-action-link" href="@item.NodinPath" target="_blank" download onclick="event.stopPropagation();">
+                                    @UiIcons.Svg("download", 12) Unduh Nota Dinas
+                                </a>
+                            }
+                            else if (item.CanResubmit)
+                            {
+                                <span class="ui-action-link">@UiIcons.Svg("rotate-ccw", 12) Perbaiki</span>
+                            }
+                            else if (item.Status == "Ditolak")
+                            {
+                                <span class="ui-action-link">Lihat alasan</span>
+                            }
+                            else
+                            {
+                                <span class="ui-dash">—</span>
+                            }
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Items)
-                    {
-                        <tr style="cursor:pointer;" data-search="@($"{item.Activity} {item.Room}".ToLower())"
-                            data-status="@item.Status"
-                            data-id="@item.ReservationId" data-activity="@item.Activity" data-date="@item.Date"
-                            data-room="@item.Room" data-desc="@item.StatusDescription"
-                            data-note="@item.Note" data-nodin="@item.NodinPath"
-                            data-resubmit="@(item.CanResubmit ? "1" : "0")"
-                            onclick="fnDetailHistory(this)">
-                            <td>@item.Activity</td>
-                            <td>@item.Date</td>
-                            <td>@item.Room</td>
-                            <td><span class="badge @item.StatusBadge">@item.Status</span></td>
-                            <td>@(string.IsNullOrWhiteSpace(item.Note) ? "Tidak ada catatan" : item.Note)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            <p class="muted" id="historyEmptyState" style="display:none;">Tidak ada pengajuan yang cocok dengan pencarian.</p>
-        </div>
-    </section>
+                }
+                <tr class="ui-empty-row" id="historyEmptyState" style="@(items.Any() ? "display:none;" : "")">
+                    <td colspan="5">@(items.Any() ? "Tidak ada pengajuan yang cocok." : "Belum ada pengajuan.")</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 </section>
+
+@functions {
+    private static string PillClass(string status) => status switch
+    {
+        "Disetujui" => "ui-pill--success",
+        "Ditolak" => "ui-pill--danger",
+        "Dikembalikan (Revisi)" => "ui-pill--warning",
+        _ => ""
+    };
+
+    private static string PillIcon(string status) => status switch
+    {
+        "Disetujui" => "check-circle",
+        "Ditolak" => "x-circle",
+        "Dikembalikan (Revisi)" => "rotate-ccw",
+        "Diverifikasi" => "list-checks",
+        _ => "clock"
+    };
+}
 
 @section Scripts {
     <script>
+        var historyStatus = '';
+
         function fnFilterHistory() {
-            var keyword = ($('#historySearch').val() || '').toLowerCase();
-            var status = $('#historyStatusFilter').val() || '';
+            var keyword = ($('#historySearch').val() || '').toLowerCase().trim();
             var visibleCount = 0;
 
-            $('#historyTable tbody tr').each(function () {
+            $('#historyTable tbody tr[data-status]').each(function () {
                 var $row = $(this);
-                var matchesKeyword = (($row.data('search') || '').toString().indexOf(keyword) !== -1);
-                var matchesStatus = !status || $row.attr('data-status') === status;
+                var matchesKeyword = ($row.attr('data-search') || '').indexOf(keyword) !== -1;
+                var matchesStatus = !historyStatus || $row.attr('data-status') === historyStatus;
                 var visible = matchesKeyword && matchesStatus;
 
                 $row.toggle(visible);
                 if (visible) visibleCount++;
             });
 
-            $('#historyEmptyState').toggle(visibleCount === 0);
+            $('#historyEmptyState').toggle(visibleCount === 0)
+                .find('td').text($('#historyTable tbody tr[data-status]').length === 0 ? 'Belum ada pengajuan.' : 'Tidak ada pengajuan yang cocok.');
         }
+
+        $('#historyTabs').on('click', '.ui-tab', function () {
+            $('#historyTabs .ui-tab').removeClass('active');
+            $(this).addClass('active');
+            historyStatus = $(this).attr('data-status') || '';
+            fnFilterHistory();
+        });
+        $('#historySearch').on('input', fnFilterHistory);
+
+        function fnEsc(v) { return $('<div/>').text(v === null || v === undefined ? '' : String(v)).html(); }
 
         function fnDetailHistory(row) {
             var d = $(row).data();
             var status = $(row).attr('data-status');
-            var note = d.note ? String(d.note) : 'Tidak ada catatan';
+            var note = d.note ? String(d.note) : '';
 
-            fnOpenModal(
-                'Detail Pengajuan',
-                '<button class="btn btn-primary" onclick="fnCloseModal()">Tutup</button>'
-            );
+            fnOpenModal('Detail Pengajuan',
+                '<button class="ui-btn ui-btn--ghost" onclick="fnCloseModal()">Tutup</button>');
 
-            var $card = $('<div class="details-card"></div>');
-            function add(label, value) {
-                $card.append($('<p></p>').append($('<strong></strong>').text(label + ' :')).append(document.createTextNode(' ' + value)));
+            var html = '<div class="ui-detail">' +
+                '<div class="ui-detail-row"><span>Kegiatan</span><strong>' + fnEsc(d.activity) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Tanggal pengajuan</span><strong>' + fnEsc(d.date) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Ruang</span><strong>' + fnEsc(d.room) + '</strong></div>' +
+                '<div class="ui-detail-row"><span>Status</span><strong>' + fnEsc(status) + '</strong></div>' +
+                '</div>';
+
+            if (d.desc) {
+                html += '<p class="ui-hint" style="margin-top:10px;">' + fnEsc(d.desc) + '</p>';
             }
-            add('Kegiatan', d.activity);
-            add('Tanggal Pengajuan', d.date);
-            add('Ruang', d.room);
-            add('Status', status);
-            add('Keterangan status', d.desc);
-            add('Catatan', note);
-
+            if (note) {
+                html += '<div class="ui-detail-note" style="margin-top:12px;"><strong>Catatan</strong>' + fnEsc(note) + '</div>';
+            }
             if (d.nodin) {
-                $card.append($('<div style="margin-top:15px;"></div>').append(
-                    $('<a class="btn btn-warning" target="_blank" download></a>').attr('href', d.nodin)
-                        .text('Unduh Nota Dinas')));
+                html += '<div style="margin-top:14px;"><a class="ui-btn ui-btn--primary" target="_blank" download href="' + fnEsc(d.nodin) + '">' +
+                    '@Html.Raw(UiIcons.Raw("download", 14))' + ' Unduh Nota Dinas</a></div>';
             }
-
             if (String(d.resubmit) === '1') {
-                var $form = $('<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px;"></div>');
-                $form.append('<strong>Perbaiki &amp; ajukan ulang</strong>');
-                $form.append('<p class="muted" style="margin:.3rem 0 .6rem;">Unggah berkas yang sudah diperbaiki sesuai catatan (kosongkan bila berkas tidak diganti).</p>');
-                $form.append('<div class="form-group"><label>Surat peminjaman</label><input type="file" id="reLetter" class="input" accept=".jpg,.jpeg,.png,.pdf" /></div>');
-                $form.append('<div class="form-group"><label>Proposal / TOR</label><input type="file" id="reProposal" class="input" accept=".jpg,.jpeg,.png,.pdf" /></div>');
-                $form.append('<div class="form-group"><label>TTD peminjam</label><input type="file" id="reSignature" class="input" accept=".jpg,.jpeg,.png,.pdf" /></div>');
-                $form.append($('<button type="button" id="btnResubmit" class="btn btn-primary">Ajukan ulang</button>')
-                    .on('click', function () { fnResubmit(d.id); }));
-                $card.append($form);
+                html += '<div class="ui-resubmit">' +
+                    '<h5>Perbaiki &amp; ajukan ulang</h5>' +
+                    '<p class="ui-hint">Unggah berkas yang sudah diperbaiki. Kosongkan bila berkas tidak diganti.</p>' +
+                    '<div class="ui-field"><label>Surat peminjaman</label><input type="file" id="reLetter" class="ui-input" accept=".jpg,.jpeg,.png,.pdf" /></div>' +
+                    '<div class="ui-field"><label>Proposal kegiatan</label><input type="file" id="reProposal" class="ui-input" accept=".jpg,.jpeg,.png,.pdf" /></div>' +
+                    '<div class="ui-field"><label>TTD peminjam</label><input type="file" id="reSignature" class="ui-input" accept=".jpg,.jpeg,.png,.pdf" /></div>' +
+                    '<div><button type="button" id="btnResubmit" class="ui-btn ui-btn--primary" onclick="fnResubmit(\'' + fnEsc(d.id) + '\')">Ajukan ulang</button></div>' +
+                    '</div>';
             }
 
-            $('#astraModalBody').empty().append($card);
+            $('#astraModalBody').html(html);
         }
 
         function fnResubmit(id) {
