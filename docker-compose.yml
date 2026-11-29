@@ -1,0 +1,45 @@
+services:
+  astra-web:
+    image: ${ASTRA_WEB_IMAGE:-ghcr.io/labsifst/sif121150-astra-team-2026-astra-web:latest}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: "${ASTRA_CONNECTION_STRING}"
+      ModelApi__BaseUrl: "http://model-api:8000/"
+      RankNetApi__BaseUrl: "http://model-api:8000"
+      Ocr__TessDataPath: "/app/tessdata"
+      Smtp__Host: "${SMTP_HOST:-smtp.gmail.com}"
+      Smtp__Port: "${SMTP_PORT:-587}"
+      Smtp__EnableSsl: "${SMTP_ENABLE_SSL:-true}"
+      Smtp__Username: "${SMTP_USERNAME:-}"
+      Smtp__Password: "${SMTP_PASSWORD:-}"
+      Smtp__FromAddress: "${SMTP_FROM_ADDRESS:-}"
+      Smtp__FromName: "${SMTP_FROM_NAME:-ASTRA}"
+    ports:
+      - "${ASTRA_PORT:-8081}:8080"
+    volumes:
+      - astra_uploads:/app/wwwroot/uploads
+    depends_on:
+      model-api:
+        condition: service_started
+    networks:
+      - astra-internal
+
+  model-api:
+    image: ${ASTRA_MODEL_API_IMAGE:-ghcr.io/labsifst/sif121150-astra-team-2026-astra-model-api:latest}
+    restart: unless-stopped
+    expose:
+      - "8000"
+    volumes:
+      - ranknet_model_data:/app/model-data
+    networks:
+      - astra-internal
+
+volumes:
+  astra_uploads:
+  ranknet_model_data:
+
+networks:
+  astra-internal:
+    driver: bridge
