@@ -1,4 +1,5 @@
 using Astra.Mvc.Helpers;
+using Astra.Mvc.Controllers;
 using ASTRA.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -239,81 +240,54 @@ Sistem ASTRA");
             ActionDate = DateTime.UtcNow
         });
 
-        var bulan = DateTime.Now.Month.ToString("D2");
-        var tahun = DateTime.Now.Year;
-
-        var lastReservation = await _db.Reservations
-            .Where(r => r.NodinNumber != null && r.NodinNumber.Contains($"/{bulan}/{tahun}"))
-            .OrderByDescending(r => r.NodinNumber)
-            .FirstOrDefaultAsync();
-
-        int urutanBaru = 3400;
-        if (lastReservation != null && !string.IsNullOrEmpty(lastReservation.NodinNumber))
-        {
-            var parts = lastReservation.NodinNumber.Split('/');
-            if (parts.Length > 0)
-            {
-                var angkaString = parts[0].Replace("B-", "");
-                if (int.TryParse(angkaString, out int urutanLama))
-                {
-                    urutanBaru = urutanLama + 1;
-                }
-            }
-        }
-
-        var newNodinNumber = $"B-{urutanBaru}/Un.07/07/D/PP.00.9/{bulan}/{tahun}";
-
-        reservation.NodinNumber = newNodinNumber;
-        reservation.NodinPath = _pdfService.GenerateNodinPdf(reservation, newNodinNumber);
-        reservation.UpdatedAt = DateTime.UtcNow;
-
+        // Nota Dinas diterbitkan terpisah oleh Staf Akademik setelah nomor surat diinput manual.
         await _db.SaveChangesAsync();
 
-        var approverLabel = RequesterPolicy.TrackLabel(track);
+        return ApprovalResult.Success();
+    }
+
+    public async Task<List<Reservation>> GetApprovedWithoutNodinAsync()
+    {
+        var candidates = await WithDetails()
+            .Where(r => r.NodinNumber == null && r.Approvals.Any(a => a.Status == ReservationStatus.Disetujui))
+            .OrderBy(r => r.ReservationDate)
+            .ToListAsync();
+        return candidates.Where(r => ReservationStatus.Current(r) == ReservationStatus.Disetujui).ToList();
+    }
+
+    public async Task<ApprovalResult> IssueNodinAsync(Guid reservationId, string nodinNumber)
+    {
+        if (string.IsNullOrWhiteSpace(nodinNumber))
+            return ApprovalResult.Fail("Nomor Nota Dinas wajib diisi.");
+        var reservation = await WithDetails().FirstOrDefaultAsync(r => r.Id == reservationId);
+        if (reservation == null) return ApprovalResult.Fail("Pengajuan tidak ditemukan.");
+        if (!reservation.Approvals.Any(a => a.Status == ReservationStatus.Disetujui))
+            return ApprovalResult.Fail("Pengajuan belum disetujui Wakil Dekan.");
+        if (!string.IsNullOrWhiteSpace(reservation.NodinNumber))
+            return ApprovalResult.Fail("Nota Dinas untuk pengajuan ini sudah diterbitkan.");
+
+        reservation.NodinNumber = nodinNumber.Trim();
+        reservation.NodinPath = _pdfService.GenerateNodinPdf(reservation, reservation.NodinNumber);
+        reservation.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
         var email = reservation.User?.Email;
-        var fullName = reservation.User?.FullName;
-        var activity = reservation.ActivityName;
-        var nodinPath = reservation.NodinPath;
-
-        string? physicalNodinPath = null;
-        if (!string.IsNullOrWhiteSpace(nodinPath))
-        {
-            if (Path.IsPathRooted(nodinPath) && File.Exists(nodinPath))
-            {
-                physicalNodinPath = nodinPath;
-            }
-            else
-            {
-                var cleanPath = nodinPath.TrimStart('/', '\\')
-                    .Replace('/', Path.DirectorySeparatorChar);
-                physicalNodinPath = Path.Combine(
-                    Directory.GetCurrentDirectory(), "wwwroot", cleanPath);
-            }
-        }
-
         if (!string.IsNullOrWhiteSpace(email))
         {
+            var path = reservation.NodinPath;
+            string? physicalPath = path;
+            if (!string.IsNullOrWhiteSpace(path) && !Path.IsPathRooted(path))
+                physicalPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", path.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await _emailService.SendAsync(
-                        email,
-                        "Pengajuan Peminjaman Ruangan Disetujui",
-                        $@"Halo {fullName},
-
-Pengajuan peminjaman ruangan untuk kegiatan {activity} telah DISETUJUI oleh {approverLabel}.
-
-Nota Dinas untuk kegiatan Anda telah diterbitkan dengan Nomor: {newNodinNumber}.
-File Nota Dinas (PDF) sudah terlampir pada email ini dan dapat langsung Anda unduh. Anda juga dapat melihat detailnya melalui menu 'Riwayat' pada sistem ASTRA.
-
-Terima kasih.",
-                        physicalNodinPath);
+                    await _emailService.SendAsync(email, "Pengajuan Peminjaman Ruangan Disetujui",
+                        $"Halo {reservation.User?.FullName},\n\nPengajuan peminjaman ruangan untuk kegiatan {reservation.ActivityName} telah disetujui.\n\nNota Dinas telah diterbitkan dengan Nomor: {reservation.NodinNumber}. PDF terlampir.\n\nTerima kasih.", physicalPath);
                 }
                 catch (Exception ex) { Console.WriteLine($"[EMAIL ERROR] {ex}"); }
             });
         }
-
         return ApprovalResult.Success();
     }
 

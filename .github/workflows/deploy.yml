@@ -1,0 +1,51 @@
+name: Build and Push ASTRA Images
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Normalize repository name to lowercase
+        id: repo
+        run: echo "name=${GITHUB_REPOSITORY,,}" >> $GITHUB_OUTPUT
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push astra-web
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: deployment/docker/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}-astra-web:latest
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}-astra-web:${{ github.sha }}
+
+      - name: Build and push astra-model-api
+        uses: docker/build-push-action@v5
+        with:
+          context: ./Fitur Model API
+          file: ./Fitur Model API/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}-astra-model-api:latest
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}-astra-model-api:${{ github.sha }}

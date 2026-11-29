@@ -1,0 +1,3203 @@
+/* =========================================================================
+   ASTRA UI — tema untuk portal Mahasiswa & Staf Akademik
+   Semua aturan dibatasi di bawah body.astra-ui agar role lain tidak terpengaruh.
+   ========================================================================= */
+
+body.astra-ui {
+    --ui-bg: #f6f7fc;
+    --ui-surface: #ffffff;
+    --ui-ink: #0f1f3a;
+    --ui-text: #2a3650;
+    --ui-muted: #6b7385;
+    --ui-faint: #98a1b3;
+    --ui-line: #e9edf5;
+    --ui-brand: #a83205;
+    --ui-brand-dark: #8d2803;
+    --ui-brand-bright: #d4501c;
+    --ui-brand-soft: #fde8df;
+    --ui-field: #e6cdc2;
+    --ui-tile: #eef2fc;
+    --ui-tile-hover: #e4ebfa;
+    --ui-chip: #e3e9f8;
+    --ui-chip-text: #35415e;
+    --ui-mint: #6ff0c2;
+    --ui-mint-text: #05603f;
+    --ui-green: #0f7a55;
+    --ui-red: #b4231a;
+    --ui-red-soft: #ffdad6;
+    --ui-amber-soft: #ffe9c7;
+    --ui-amber-text: #8a5200;
+    --ui-slate: #4a5472;
+    --ui-shadow: 0 1px 3px rgba(15, 31, 58, .05), 0 1px 2px rgba(15, 31, 58, .03);
+    --ui-sidebar-w: 230px;
+    margin: 0;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+    body.astra-ui *, body.astra-ui *::before, body.astra-ui *::after {
+        box-sizing: border-box;
+    }
+
+    body.astra-ui a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    body.astra-ui h1, body.astra-ui h2, body.astra-ui h3, body.astra-ui h4, body.astra-ui h5 {
+        color: var(--ui-ink);
+        margin: 0;
+    }
+
+    body.astra-ui p {
+        margin: 0;
+    }
+
+    body.astra-ui .ui-ico {
+        flex-shrink: 0;
+        vertical-align: -0.15em;
+    }
+
+    body.astra-ui [hidden] {
+        display: none !important;
+    }
+
+    /* ------------------------------------------------------------------ SIDEBAR */
+    body.astra-ui .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--ui-sidebar-w);
+        height: 100dvh;
+        padding: 18px 13px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 0; /* timpa gap 24px dari site.css */
+        background: #fff;
+        color: var(--ui-text);
+        border-right: 1px solid var(--ui-line);
+        overflow-y: auto;
+        z-index: 1000;
+    }
+
+    body.astra-ui .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 18px;
+        padding: 0 6px; /* timpa padding/margin dari site.css */
+    }
+    /* Logo ASTRA: tanpa background, sejajar vertikal dengan teks di sampingnya */
+    body.astra-ui .sidebar-logo {
+        width: 38px;
+        height: 38px;
+        margin: 0;
+        padding: 0; /* margin-bottom 1.75rem dari site.css dihapus */
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        body.astra-ui .sidebar-logo img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+            object-fit: contain;
+        }
+
+    body.astra-ui .sidebar-brand-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -.02em;
+        color: var(--ui-ink);
+        line-height: 1.1;
+    }
+
+    body.astra-ui .sidebar-brand-tag {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .04em;
+        padding: 2px 6px;
+        margin: 0;
+        border-radius: 4px;
+        background: var(--ui-brand-soft);
+        color: var(--ui-brand);
+    }
+
+    body.astra-ui .sidebar-brand-sub {
+        margin-top: 3px;
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--ui-muted);
+        opacity: 1;
+    }
+
+    body.astra-ui .sidebar-section {
+        margin: 0 8px 6px;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: #8a7f7c;
+    }
+
+    body.astra-ui .sidebar-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    body.astra-ui .nav-link-custom {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #4b4a5c;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+
+        body.astra-ui .nav-link-custom:hover {
+            background: #fff1ea;
+            color: var(--ui-brand);
+        }
+
+        body.astra-ui .nav-link-custom.active {
+            background: var(--ui-brand);
+            color: #fff !important;
+            font-weight: 700;
+        }
+
+        body.astra-ui .nav-link-custom .ui-ico {
+            width: 16px;
+            height: 16px;
+        }
+
+    body.astra-ui .sidebar-bottom {
+        margin-top: auto;
+        padding: 0;
+        border: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    body.astra-ui .sidebar-help {
+        display: flex;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 8px rgba(15, 31, 58, .08);
+        color: var(--ui-muted);
+        font-size: 10.5px;
+        line-height: 1.5;
+    }
+
+        body.astra-ui .sidebar-help .ui-ico {
+            color: var(--ui-brand);
+            margin-top: 1px;
+        }
+
+        body.astra-ui .sidebar-help strong {
+            display: block;
+            color: var(--ui-ink);
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 1px;
+        }
+
+        body.astra-ui .sidebar-help span {
+            display: block;
+            word-break: break-all;
+        }
+
+    body.astra-ui .sidebar-bottom form {
+        margin: 0;
+    }
+
+    body.astra-ui .nav-link-custom.logout {
+        color: var(--ui-red) !important;
+        justify-content: flex-start;
+        padding: 10px 12px;
+    }
+
+        body.astra-ui .nav-link-custom.logout:hover {
+            background: #fff0ef;
+        }
+
+        body.astra-ui .nav-link-custom.logout .logout-chevron {
+            margin-left: auto;
+            color: #7d7686;
+        }
+
+    /* ------------------------------------------------------------------ SHELL */
+    body.astra-ui .main-content {
+        margin-left: var(--ui-sidebar-w);
+        width: auto;
+        min-height: 100dvh;
+        padding: 0;
+        background: var(--ui-bg);
+    }
+
+    body.astra-ui .top-navbar {
+        position: sticky;
+        top: 0;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 52px;
+        margin: 0;
+        padding: 0 20px;
+        background: rgba(255, 255, 255, .97);
+        border-bottom: 1px solid var(--ui-line);
+        backdrop-filter: blur(10px);
+    }
+
+    body.astra-ui .top-crumbs {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    body.astra-ui .top-crumb-root {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .01em;
+        text-transform: uppercase;
+        color: #5f6678;
+    }
+
+    body.astra-ui .top-crumbs .ui-ico {
+        color: #98a1b3;
+    }
+
+    body.astra-ui .top-crumb-current {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .top-user {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    body.astra-ui .top-user-text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1px;
+        line-height: 1.2;
+    }
+
+    body.astra-ui .top-user-name {
+        max-width: 240px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .top-user-role {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .avatar-circle {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--ui-brand);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    body.astra-ui .page {
+        padding: 22px 20px 36px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    body.astra-ui .page--narrow {
+        width: 100%;
+        max-width: 660px;
+        margin: 0 auto;
+    }
+
+    body.astra-ui .page--form {
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+    }
+
+    /* ------------------------------------------------------------------ PAGE HEAD */
+    body.astra-ui .ui-head h1 {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -.03em;
+        line-height: 1.15;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .ui-head p {
+        margin-top: 6px;
+        font-size: 12.5px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ui-brand);
+    }
+
+        body.astra-ui .ui-back:hover {
+            text-decoration: underline;
+        }
+
+    /* ------------------------------------------------------------------ CARD */
+    body.astra-ui .ui-card {
+        background: var(--ui-surface);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: var(--ui-shadow);
+        border: 1px solid #f0f2f8;
+    }
+
+    body.astra-ui .ui-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    body.astra-ui .ui-card-title {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -.01em;
+        color: var(--ui-ink);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    body.astra-ui .ui-card-sub {
+        margin-top: 3px;
+        font-size: 10.5px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-count {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--ui-brand);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+    }
+
+    /* ------------------------------------------------------------------ BUTTON */
+    body.astra-ui .ui-btn, body.astra-ui .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 36px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background .15s, box-shadow .15s, transform .1s;
+    }
+
+        body.astra-ui .ui-btn:active, body.astra-ui .btn:active {
+            transform: translateY(1px);
+        }
+
+        body.astra-ui .ui-btn:disabled, body.astra-ui .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+    body.astra-ui .ui-btn--primary, body.astra-ui .btn-primary {
+        background: var(--ui-brand);
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(168, 50, 5, .22);
+    }
+
+        body.astra-ui .ui-btn--primary:hover, body.astra-ui .btn-primary:hover {
+            background: var(--ui-brand-dark);
+            color: #fff;
+        }
+
+    body.astra-ui .ui-btn--soft {
+        background: var(--ui-brand-soft);
+        color: var(--ui-brand);
+    }
+
+        body.astra-ui .ui-btn--soft:hover {
+            background: #fbd9ca;
+        }
+
+    body.astra-ui .ui-btn--ghost, body.astra-ui .btn-secondary {
+        background: var(--ui-tile);
+        color: #3b4764;
+    }
+
+        body.astra-ui .ui-btn--ghost:hover, body.astra-ui .btn-secondary:hover {
+            background: var(--ui-tile-hover);
+            color: #25304b;
+        }
+
+    body.astra-ui .ui-btn--white {
+        background: #fff;
+        color: var(--ui-brand);
+    }
+
+        body.astra-ui .ui-btn--white:hover {
+            background: #fff3ed;
+        }
+
+    body.astra-ui .ui-btn--danger, body.astra-ui .btn-danger {
+        background: var(--ui-red-soft);
+        color: var(--ui-red);
+    }
+
+        body.astra-ui .ui-btn--danger:hover, body.astra-ui .btn-danger:hover {
+            background: #ffc8c2;
+        }
+
+    body.astra-ui .ui-btn--sm {
+        min-height: 28px;
+        padding: 0 11px;
+        font-size: 11px;
+        border-radius: 7px;
+    }
+
+    body.astra-ui .btn-sm {
+        min-height: 30px;
+        padding: 0 12px;
+    }
+
+    /* ------------------------------------------------------------------ PILL */
+    body.astra-ui .ui-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.3;
+        background: var(--ui-chip);
+        color: var(--ui-chip-text);
+        white-space: nowrap;
+    }
+
+        body.astra-ui .ui-pill .ui-ico {
+            width: 11px;
+            height: 11px;
+        }
+
+    body.astra-ui .ui-pill--success {
+        background: var(--ui-mint);
+        color: var(--ui-mint-text);
+    }
+
+    body.astra-ui .ui-pill--danger {
+        background: var(--ui-red-soft);
+        color: var(--ui-red);
+    }
+
+    body.astra-ui .ui-pill--warning {
+        background: var(--ui-amber-soft);
+        color: var(--ui-amber-text);
+    }
+
+    body.astra-ui .ui-pill--brand {
+        background: var(--ui-brand-soft);
+        color: var(--ui-brand);
+    }
+
+    body.astra-ui .ui-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #1fbf7a;
+        display: inline-block;
+    }
+
+    /* ------------------------------------------------------------------ TABS & TOOLBAR */
+    body.astra-ui .ui-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    body.astra-ui .ui-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    body.astra-ui .ui-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 13px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ui-tile);
+        color: #3b4764;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s;
+    }
+
+        body.astra-ui .ui-tab:hover {
+            background: var(--ui-tile-hover);
+        }
+
+        body.astra-ui .ui-tab span {
+            font-size: 10px;
+            font-weight: 700;
+            color: #5a6480;
+        }
+
+        body.astra-ui .ui-tab.active {
+            background: var(--ui-brand);
+            color: #fff;
+        }
+
+            body.astra-ui .ui-tab.active span {
+                background: rgba(255, 255, 255, .22);
+                color: #fff;
+                padding: 0 6px;
+                border-radius: 999px;
+            }
+
+    body.astra-ui .ui-search {
+        position: relative;
+        min-width: 230px;
+    }
+
+        body.astra-ui .ui-search .ui-ico {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7b8398;
+            pointer-events: none;
+        }
+
+        body.astra-ui .ui-search input {
+            width: 100%;
+            height: 36px;
+            padding: 0 12px 0 34px;
+            border: 1px solid var(--ui-field);
+            border-radius: 8px;
+            background: #fff;
+            font: inherit;
+            font-size: 12px;
+            color: var(--ui-ink);
+        }
+
+            body.astra-ui .ui-search input::placeholder {
+                color: #8b93a7;
+            }
+
+            body.astra-ui .ui-search input:focus {
+                outline: 0;
+                border-color: #d97a52;
+                box-shadow: 0 0 0 3px rgba(212, 80, 28, .12);
+            }
+
+    /* ------------------------------------------------------------------ FORM */
+    body.astra-ui .ui-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+        body.astra-ui .ui-field > label, body.astra-ui label.ui-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #2b3752;
+            margin: 0;
+        }
+
+            body.astra-ui .ui-field > label em, body.astra-ui .ui-label em {
+                font-style: normal;
+                font-weight: 500;
+                color: var(--ui-muted);
+            }
+
+            body.astra-ui .ui-field > label b, body.astra-ui .ui-label b {
+                color: #d92d20;
+                font-weight: 800;
+            }
+
+    body.astra-ui .ui-input, body.astra-ui .input {
+        width: 100%;
+        min-height: 38px;
+        padding: 0 12px;
+        border: 1px solid var(--ui-field);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ui-ink);
+        font: inherit;
+        font-size: 12.5px;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+    body.astra-ui textarea.ui-input, body.astra-ui textarea.input {
+        padding: 10px 12px;
+        min-height: 84px;
+        resize: vertical;
+        line-height: 1.5;
+    }
+
+    body.astra-ui select.ui-input, body.astra-ui select.input {
+        padding-right: 8px;
+    }
+
+    body.astra-ui .ui-input::placeholder, body.astra-ui .input::placeholder {
+        color: #98a1b3;
+    }
+
+    body.astra-ui .ui-input:focus, body.astra-ui .input:focus {
+        outline: 0;
+        border-color: #d97a52;
+        box-shadow: 0 0 0 3px rgba(212, 80, 28, .12);
+    }
+
+    body.astra-ui .ui-input[readonly], body.astra-ui .input[readonly] {
+        background: #f3f5fb;
+        color: #5d667c;
+        cursor: default;
+    }
+
+    body.astra-ui .ui-hint {
+        font-size: 10.5px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    body.astra-ui .ui-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    body.astra-ui .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+    }
+
+        body.astra-ui .form-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #2b3752;
+            margin: 0;
+        }
+
+    body.astra-ui .form-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    /* ------------------------------------------------------------------ STEP CARD */
+    body.astra-ui .ui-step-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        margin-bottom: 16px;
+    }
+
+    body.astra-ui .ui-step-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: var(--ui-brand);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        margin-top: 1px;
+    }
+
+    body.astra-ui .ui-step-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--ui-ink);
+        letter-spacing: -.01em;
+        line-height: 1.25;
+    }
+
+    body.astra-ui .ui-step-sub {
+        margin-top: 2px;
+        font-size: 10.5px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-ocr-tag {
+        display: inline-block;
+        padding: 1px 7px;
+        margin: 0 2px;
+        border-radius: 5px;
+        background: #fff0c7;
+        color: #8a5200;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .03em;
+    }
+
+    /* ------------------------------------------------------------------ DROPZONE */
+    body.astra-ui .ui-drop {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 82px;
+        padding: 16px;
+        text-align: center;
+        border: 1.5px dashed #ddc3b8;
+        border-radius: 12px;
+        background: #fffdfc;
+        cursor: pointer;
+        transition: background .15s, border-color .15s;
+    }
+
+        body.astra-ui .ui-drop:hover, body.astra-ui .ui-drop.is-over {
+            background: #fff6f1;
+            border-color: #d97a52;
+        }
+
+        body.astra-ui .ui-drop input[type=file] {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        body.astra-ui .ui-drop .ui-ico {
+            color: var(--ui-brand);
+            width: 18px;
+            height: 18px;
+        }
+
+    body.astra-ui .ui-drop-title {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .ui-drop-note {
+        font-size: 10px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-drop.has-file {
+        border-style: solid;
+        border-color: #bfe8d6;
+        background: #f3fcf8;
+    }
+
+        body.astra-ui .ui-drop.has-file .ui-ico {
+            color: var(--ui-green);
+        }
+
+    body.astra-ui .ui-drop--sm {
+        min-height: 82px;
+    }
+
+    body.astra-ui .ui-link-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 8px;
+    }
+
+    body.astra-ui .ui-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--ui-brand);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        font-family: inherit;
+    }
+
+        body.astra-ui .ui-link:hover {
+            text-decoration: underline;
+        }
+
+    /* ------------------------------------------------------------------ ROOM PICKER (pengajuan) */
+    body.astra-ui .room-checkbox-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding: 8px;
+        border: 1px solid var(--ui-line);
+        border-radius: 12px;
+        background: #f8f9fe;
+    }
+
+    body.astra-ui .room-checkbox-item {
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+        padding: 11px 12px;
+        background: #fff;
+        border: 1px solid #e8ecf5;
+        border-radius: 10px;
+        cursor: pointer;
+        margin: 0;
+        transition: border-color .15s, background .15s;
+    }
+
+        body.astra-ui .room-checkbox-item:hover {
+            border-color: #e2b8a6;
+        }
+
+        body.astra-ui .room-checkbox-item:has(input:checked) {
+            border-color: var(--ui-brand);
+            background: #fff7f3;
+        }
+
+        body.astra-ui .room-checkbox-item input {
+            margin-top: 3px;
+            accent-color: var(--ui-brand);
+            width: 15px;
+            height: 15px;
+        }
+
+    body.astra-ui .room-opt-title {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .room-opt-meta {
+        font-size: 10.5px;
+        color: var(--ui-muted);
+        margin: 2px 0 6px;
+    }
+
+    body.astra-ui .room-slot-info-bar {
+        margin-top: 8px;
+        font-size: 10.5px;
+        color: var(--ui-muted);
+    }
+
+        body.astra-ui .room-slot-info-bar.warn {
+            color: var(--ui-red);
+            font-weight: 600;
+        }
+
+        body.astra-ui .room-slot-info-bar:empty {
+            display: none;
+        }
+
+    body.astra-ui .room-empty-state {
+        padding: 22px 12px;
+        text-align: center;
+        color: var(--ui-muted);
+        font-size: 12px;
+    }
+
+    body.astra-ui .facility-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    body.astra-ui .facility-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: #fff;
+        border: 1px solid #e6eaf4;
+        color: #4a5470;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+        body.astra-ui .facility-chip i {
+            color: var(--ui-brand);
+            font-size: 11px;
+        }
+
+        body.astra-ui .facility-chip.empty, body.astra-ui .facility-chip.more {
+            background: #f3f5fb;
+            color: var(--ui-muted);
+        }
+
+    /* ------------------------------------------------------------------ TABLE */
+    body.astra-ui .ui-table-wrap {
+        overflow-x: auto;
+    }
+
+    body.astra-ui .ui-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        body.astra-ui .ui-table th {
+            padding: 9px 12px;
+            text-align: left;
+            white-space: nowrap;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #727b91;
+        }
+
+        body.astra-ui .ui-table td {
+            padding: 12px;
+            vertical-align: middle;
+            color: var(--ui-text);
+            font-size: 11.5px;
+        }
+
+    body.astra-ui .ui-table--rows {
+        border-spacing: 0 7px;
+        margin-top: -4px;
+    }
+
+        body.astra-ui .ui-table--rows tbody td {
+            background: var(--ui-tile);
+            font-weight: 600;
+            color: var(--ui-ink);
+        }
+
+            body.astra-ui .ui-table--rows tbody td:first-child {
+                border-radius: 10px 0 0 10px;
+                font-weight: 700;
+                padding-left: 14px;
+            }
+
+            body.astra-ui .ui-table--rows tbody td:last-child {
+                border-radius: 0 10px 10px 0;
+            }
+
+            body.astra-ui .ui-table--rows tbody td.muted-cell {
+                font-weight: 500;
+                color: #5a6480;
+            }
+
+        body.astra-ui .ui-table--rows tbody tr {
+            cursor: pointer;
+        }
+
+            body.astra-ui .ui-table--rows tbody tr:hover td {
+                background: var(--ui-tile-hover);
+            }
+
+    body.astra-ui .ui-table--plain thead th {
+        background: #eef2fc;
+    }
+
+        body.astra-ui .ui-table--plain thead th:first-child {
+            border-radius: 10px 0 0 10px;
+            padding-left: 14px;
+        }
+
+        body.astra-ui .ui-table--plain thead th:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+    body.astra-ui .ui-table--plain tbody td {
+        border-bottom: 1px solid #f0f2f8;
+    }
+
+        body.astra-ui .ui-table--plain tbody td:first-child {
+            padding-left: 14px;
+        }
+
+    body.astra-ui .ui-table--plain tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    body.astra-ui .ui-table--plain tbody tr:hover td {
+        background: #fafbff;
+    }
+
+    body.astra-ui .ui-table .col-end {
+        text-align: right;
+    }
+
+    body.astra-ui .ui-table .cell-strong {
+        font-weight: 800;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .ui-table .cell-sub {
+        display: block;
+        margin-top: 2px;
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-empty-row td {
+        text-align: center;
+        padding: 28px 12px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-sort {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: none;
+        border: 0;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        cursor: pointer;
+    }
+
+        body.astra-ui .ui-sort .ui-ico {
+            width: 11px;
+            height: 11px;
+            opacity: .7;
+        }
+
+    body.astra-ui .ui-dash {
+        color: #8b93a7;
+        font-weight: 600;
+    }
+
+    body.astra-ui .ui-action-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        font-weight: 800;
+        color: var(--ui-brand);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        font-family: inherit;
+    }
+
+        body.astra-ui .ui-action-link:hover {
+            text-decoration: underline;
+        }
+
+    body.astra-ui .ui-icon-btn {
+        width: 28px;
+        height: 28px;
+        display: inline-grid;
+        place-items: center;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #5d667c;
+        cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+
+        body.astra-ui .ui-icon-btn:hover {
+            background: var(--ui-tile);
+            color: var(--ui-ink);
+        }
+
+    body.astra-ui .ui-icon-btn--danger {
+        color: #c02f26;
+    }
+
+        body.astra-ui .ui-icon-btn--danger:hover {
+            background: var(--ui-red-soft);
+            color: var(--ui-red);
+        }
+
+    body.astra-ui .ui-icon-btn--ok {
+        color: var(--ui-green);
+    }
+
+        body.astra-ui .ui-icon-btn--ok:hover {
+            background: #dcfaee;
+            color: var(--ui-green);
+        }
+
+    body.astra-ui .ui-row-actions {
+        display: inline-flex;
+        gap: 6px;
+        justify-content: flex-end;
+    }
+
+    body.astra-ui .ui-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: #fde0d4;
+        color: var(--ui-brand);
+        font-size: 10px;
+        font-weight: 800;
+    }
+
+    body.astra-ui .ui-person {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }
+
+        body.astra-ui .ui-person strong {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ui-ink);
+            line-height: 1.3;
+        }
+
+    /* ------------------------------------------------------------------ EMPTY STATE */
+    body.astra-ui .ui-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 44px 16px;
+        color: var(--ui-muted);
+        text-align: center;
+        font-size: 12.5px;
+    }
+
+        body.astra-ui .ui-empty .ui-ico {
+            width: 24px;
+            height: 24px;
+            color: #8b7f7b;
+        }
+
+    /* ------------------------------------------------------------------ HERO */
+    body.astra-ui .ui-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 24px 26px;
+        border-radius: 16px;
+        color: #fff;
+        background: linear-gradient(100deg, #a83205 0%, #c43d0e 55%, #d9541f 100%);
+        box-shadow: 0 6px 18px rgba(168, 50, 5, .18);
+    }
+
+        body.astra-ui .ui-hero::after {
+            content: '';
+            position: absolute;
+            right: -60px;
+            top: -80px;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) 70%);
+            pointer-events: none;
+        }
+
+    body.astra-ui .ui-hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        margin-bottom: 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .17);
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+    }
+
+        body.astra-ui .ui-hero-kicker .ui-dot {
+            width: 6px;
+            height: 6px;
+            background: #7ee9b5;
+        }
+
+    body.astra-ui .ui-hero h2 {
+        color: #fff;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -.03em;
+        line-height: 1.2;
+        max-width: 620px;
+    }
+
+    body.astra-ui .ui-hero p {
+        margin-top: 8px;
+        max-width: 560px;
+        font-size: 12px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, .92);
+    }
+
+    body.astra-ui .ui-hero-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 1;
+    }
+
+    body.astra-ui .ui-hero .ui-btn--peach {
+        background: rgba(255, 255, 255, .22);
+        color: #fff;
+    }
+
+        body.astra-ui .ui-hero .ui-btn--peach:hover {
+            background: rgba(255, 255, 255, .32);
+        }
+
+    body.astra-ui .ui-hero .ui-btn--cream {
+        background: #fde8df;
+        color: var(--ui-brand);
+    }
+
+        body.astra-ui .ui-hero .ui-btn--cream:hover {
+            background: #fbd9ca;
+        }
+
+    /* ------------------------------------------------------------------ STAT CARDS */
+    body.astra-ui .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    body.astra-ui .stat-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        min-height: 0;
+        padding: 18px 20px 16px;
+        background: #fff !important;
+        border: 0 !important;
+        border-radius: 12px;
+        border-top: 3px solid var(--ui-slate) !important;
+        box-shadow: var(--ui-shadow);
+    }
+
+        body.astra-ui .stat-card.orange {
+            border-top-color: var(--ui-brand) !important;
+        }
+
+        body.astra-ui .stat-card.green {
+            border-top-color: #0b7a53 !important;
+        }
+
+        body.astra-ui .stat-card.red {
+            border-top-color: #b4231a !important;
+        }
+
+        body.astra-ui .stat-card.purple, body.astra-ui .stat-card.default {
+            border-top-color: var(--ui-slate) !important;
+        }
+
+        body.astra-ui .stat-card .stat-title {
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #5f6678;
+        }
+
+        body.astra-ui .stat-card .stat-value {
+            margin-top: 8px;
+            font-size: 40px;
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: -.03em;
+            color: var(--ui-ink);
+        }
+
+        body.astra-ui .stat-card .stat-subtitle {
+            margin-top: 6px;
+            font-size: 10.5px;
+            color: var(--ui-muted);
+        }
+
+        body.astra-ui .stat-card .stat-icon {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: #e5eafa;
+            color: #3f4f7a;
+        }
+
+        body.astra-ui .stat-card.orange .stat-icon {
+            background: #fde0d4;
+            color: var(--ui-brand);
+        }
+
+        body.astra-ui .stat-card.green .stat-icon {
+            background: #0b7a53;
+            color: #fff;
+        }
+
+        body.astra-ui .stat-card.red .stat-icon {
+            background: var(--ui-red-soft);
+            color: var(--ui-red);
+        }
+
+        body.astra-ui .stat-card.orange .stat-value {
+            color: var(--ui-brand);
+        }
+
+    /* ------------------------------------------------------------------ ROOM CARDS (dashboard mahasiswa) */
+    body.astra-ui .room-item-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    body.astra-ui .room-photo-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e8ecf5;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: transform .18s, box-shadow .18s, border-color .18s;
+    }
+
+        body.astra-ui .room-photo-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15, 31, 58, .09);
+            border-color: #e2b8a6;
+        }
+
+    body.astra-ui .room-photo-media {
+        position: relative;
+        height: 130px;
+        background: #e4ebfa;
+    }
+
+        body.astra-ui .room-photo-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    body.astra-ui .room-badge-status {
+        position: absolute;
+        top: 9px;
+        left: 9px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--ui-mint);
+        color: var(--ui-mint-text);
+        font-size: 9.5px;
+        font-weight: 800;
+    }
+
+        body.astra-ui .room-badge-status .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        body.astra-ui .room-badge-status.busy {
+            background: var(--ui-red-soft);
+            color: var(--ui-red);
+        }
+
+    body.astra-ui .room-badge-capacity {
+        position: absolute;
+        bottom: 9px;
+        left: 9px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(15, 31, 58, .72);
+        color: #fff;
+        font-size: 9.5px;
+        font-weight: 700;
+    }
+
+    body.astra-ui .room-badge-location {
+        display: none;
+    }
+
+    body.astra-ui .room-photo-body {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        flex: 1;
+        padding: 13px;
+    }
+
+        body.astra-ui .room-photo-body h4 {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--ui-ink);
+        }
+
+    body.astra-ui .room-spec-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        font-size: 10.5px;
+        color: var(--ui-muted);
+    }
+
+        body.astra-ui .room-spec-line span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+    body.astra-ui .room-photo-footer {
+        margin-top: auto;
+        padding-top: 4px;
+    }
+
+        body.astra-ui .room-photo-footer .ui-btn {
+            width: 100%;
+        }
+
+    body.astra-ui .room-count-label {
+        font-size: 11px;
+        color: var(--ui-muted);
+        white-space: nowrap;
+    }
+
+        body.astra-ui .room-count-label strong {
+            color: var(--ui-ink);
+        }
+
+    /* ------------------------------------------------------------------ REKOMENDASI */
+    body.astra-ui .ui-filter-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr 1fr 1.35fr auto;
+        gap: 14px;
+        align-items: end;
+    }
+
+    body.astra-ui .rec-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    body.astra-ui .rec-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e8ecf5;
+        border-radius: 14px;
+    }
+
+    body.astra-ui .rec-card-media {
+        position: relative;
+        height: 130px;
+        background: #e4ebfa;
+    }
+
+        body.astra-ui .rec-card-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    body.astra-ui .rec-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+        padding: 14px;
+    }
+
+        body.astra-ui .rec-card-body h4 {
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        body.astra-ui .rec-card-body .ui-btn {
+            margin-top: auto;
+            width: 100%;
+        }
+
+    body.astra-ui .ui-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px 13px;
+        border-radius: 10px;
+        background: #fff7e6;
+        color: #7a4b00;
+        font-size: 11.5px;
+    }
+
+        body.astra-ui .ui-note strong {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 1px;
+        }
+
+        body.astra-ui .ui-note .ui-ico {
+            margin-top: 1px;
+        }
+
+    /* ------------------------------------------------------------------ STAFF DASHBOARD */
+    body.astra-ui .ui-dash-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 16px;
+        align-items: start;
+    }
+
+    body.astra-ui .ui-guide {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+        body.astra-ui .ui-guide h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+            body.astra-ui .ui-guide h3 .ui-ico {
+                color: var(--ui-brand);
+            }
+
+        body.astra-ui .ui-guide li {
+            display: flex;
+            gap: 9px;
+            list-style: none;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: #3a4560;
+        }
+
+            body.astra-ui .ui-guide li .ui-ico {
+                color: #0b7a53;
+                margin-top: 2px;
+            }
+
+        body.astra-ui .ui-guide ul {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+    body.astra-ui .ui-queue-scroll {
+        max-height: 440px;
+        overflow-y: auto;
+    }
+
+        body.astra-ui .ui-queue-scroll .ui-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #eef2fc;
+        }
+
+    /* ------------------------------------------------------------------ VERIFIKASI */
+    body.astra-ui .ui-vhead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    body.astra-ui .ui-vchips {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+
+    body.astra-ui .ui-vhead h1 {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -.025em;
+    }
+
+    body.astra-ui .ui-vmeta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-top: 7px;
+        font-size: 11.5px;
+        color: var(--ui-muted);
+    }
+
+        body.astra-ui .ui-vmeta strong {
+            color: var(--ui-ink);
+            font-weight: 700;
+        }
+
+    body.astra-ui .ui-vlayout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        gap: 16px;
+        align-items: start;
+    }
+
+    body.astra-ui .ui-doc-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    body.astra-ui .ui-doc {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid #e8ecf5;
+        border-radius: 10px;
+        background: #fff;
+        text-align: left;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+    }
+
+        body.astra-ui .ui-doc:hover {
+            border-color: #e2b8a6;
+        }
+
+        body.astra-ui .ui-doc.active {
+            background: #ffe5df;
+            border-color: #e28a78;
+        }
+
+        body.astra-ui .ui-doc .ui-ico {
+            color: var(--ui-red);
+            width: 17px;
+            height: 17px;
+        }
+
+        body.astra-ui .ui-doc strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ui-ink);
+        }
+
+        body.astra-ui .ui-doc small {
+            display: block;
+            font-size: 10px;
+            color: #7a8196;
+            word-break: break-all;
+        }
+
+    body.astra-ui .ui-doc-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 13px;
+        border-radius: 8px;
+        background: var(--ui-tile);
+        font-size: 11px;
+        font-weight: 600;
+        color: #3b4764;
+    }
+
+        body.astra-ui .ui-doc-bar div {
+            display: flex;
+            gap: 6px;
+        }
+
+        body.astra-ui .ui-doc-bar a {
+            color: #4a5470;
+            display: inline-grid;
+            place-items: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+        }
+
+            body.astra-ui .ui-doc-bar a:hover {
+                background: #dbe3f6;
+            }
+
+    body.astra-ui .ui-preview {
+        margin-top: 10px;
+        min-height: 420px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #e8ecf7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        body.astra-ui .ui-preview iframe {
+            width: 100%;
+            height: 560px;
+            border: 0;
+            background: #fff;
+        }
+
+        body.astra-ui .ui-preview img {
+            width: 100%;
+            max-height: 560px;
+            object-fit: contain;
+        }
+
+    body.astra-ui .ui-preview-empty {
+        padding: 20px;
+        text-align: center;
+        color: var(--ui-muted);
+        font-size: 11.5px;
+    }
+
+    body.astra-ui .ui-section-label {
+        margin: 16px 0 8px;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #6d7488;
+    }
+
+        body.astra-ui .ui-section-label:first-of-type {
+            margin-top: 12px;
+        }
+
+    body.astra-ui .ui-tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    body.astra-ui .ui-tile {
+        padding: 9px 13px;
+        border-radius: 8px;
+        background: var(--ui-tile);
+        min-width: 0;
+    }
+
+    body.astra-ui .ui-tile--wide {
+        grid-column: 1 / -1;
+    }
+
+    body.astra-ui .ui-tile small {
+        display: block;
+        font-size: 10px;
+        color: #6d7488;
+    }
+
+    body.astra-ui .ui-tile strong {
+        display: block;
+        margin-top: 2px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ui-ink);
+        word-break: break-word;
+    }
+
+    body.astra-ui .ui-notes {
+        margin-top: 18px;
+    }
+
+        body.astra-ui .ui-notes label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #2b3752;
+        }
+
+            body.astra-ui .ui-notes label em {
+                font-style: normal;
+                font-weight: 500;
+                color: var(--ui-muted);
+            }
+
+    body.astra-ui .ui-decision {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+    }
+
+    /* ------------------------------------------------------------------ INVENTARIS RUANG */
+    body.astra-ui .ui-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 14px;
+        font-size: 11px;
+        color: var(--ui-muted);
+    }
+
+    body.astra-ui .ui-pager {
+        display: flex;
+        gap: 5px;
+    }
+
+        body.astra-ui .ui-pager button {
+            min-width: 28px;
+            height: 28px;
+            padding: 0 8px;
+            border: 0;
+            border-radius: 7px;
+            background: var(--ui-tile);
+            color: #3b4764;
+            font: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            body.astra-ui .ui-pager button:hover:not(:disabled) {
+                background: var(--ui-tile-hover);
+            }
+
+            body.astra-ui .ui-pager button.active {
+                background: var(--ui-brand);
+                color: #fff;
+            }
+
+            body.astra-ui .ui-pager button:disabled {
+                opacity: .45;
+                cursor: default;
+            }
+
+    /* ------------------------------------------------------------------ PROFIL */
+    body.astra-ui .ui-profile-sec h3 {
+        font-size: 15px;
+        font-weight: 800;
+        margin-bottom: 14px;
+    }
+
+    body.astra-ui .ui-profile-sec .ui-hint {
+        margin: -8px 0 12px;
+        display: block;
+    }
+
+    /* ------------------------------------------------------------------ MODAL / TOAST */
+    body.astra-ui .astra-modal-backdrop {
+        background: rgba(15, 31, 58, .45);
+    }
+
+    body.astra-ui .astra-modal {
+        border-radius: 16px;
+        width: min(600px, 92vw);
+        box-shadow: 0 24px 60px rgba(15, 31, 58, .25);
+    }
+
+    body.astra-ui .astra-modal-header {
+        padding: 16px 22px;
+        border-bottom: 1px solid var(--ui-line);
+    }
+
+        body.astra-ui .astra-modal-header h4 {
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+    body.astra-ui .astra-modal-close {
+        font-size: 22px;
+        color: #6b7385;
+    }
+
+    body.astra-ui .astra-modal-body {
+        padding: 18px 22px;
+        font-size: 12.5px;
+    }
+
+    body.astra-ui .astra-modal-footer {
+        padding: 14px 22px;
+        border-top: 1px solid var(--ui-line);
+    }
+
+        body.astra-ui .astra-modal-footer:empty {
+            display: none;
+        }
+
+    body.astra-ui .astra-toast {
+        background: #1c2740;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 10px;
+    }
+
+    body.astra-ui .astra-toast-success {
+        background: #0b7a53;
+    }
+
+    body.astra-ui .astra-toast-error {
+        background: #b4231a;
+    }
+
+    body.astra-ui .ui-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    body.astra-ui .ui-detail-row {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        background: var(--ui-tile);
+    }
+
+        body.astra-ui .ui-detail-row span {
+            font-size: 10.5px;
+            color: #6d7488;
+            font-weight: 600;
+        }
+
+        body.astra-ui .ui-detail-row strong {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ui-ink);
+            word-break: break-word;
+        }
+
+    body.astra-ui .ui-detail-note {
+        padding: 11px 13px;
+        border-radius: 10px;
+        background: #fff7e6;
+        color: #7a4b00;
+        font-size: 12px;
+    }
+
+        body.astra-ui .ui-detail-note strong {
+            display: block;
+            margin-bottom: 2px;
+            font-size: 11px;
+        }
+
+    body.astra-ui .ui-resubmit {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--ui-line);
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+        body.astra-ui .ui-resubmit h5 {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+    body.astra-ui .room-detail-specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    body.astra-ui .room-detail-spec {
+        padding: 9px 12px;
+        border-radius: 8px;
+        background: var(--ui-tile);
+    }
+
+        body.astra-ui .room-detail-spec small {
+            display: block;
+            font-size: 10px;
+            color: #6d7488;
+        }
+
+        body.astra-ui .room-detail-spec strong {
+            display: block;
+            font-size: 12.5px;
+            color: var(--ui-ink);
+        }
+
+    body.astra-ui .room-detail-section-title {
+        margin: 6px 0 8px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--ui-ink);
+    }
+
+    body.astra-ui .facility-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    body.astra-ui .panel-separator {
+        height: 1px;
+        background: var(--ui-line);
+        margin: 16px 0;
+    }
+
+    body.astra-ui .room-calendar-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+        body.astra-ui .room-calendar-toolbar h4 {
+            font-size: 13px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        body.astra-ui .room-calendar-toolbar p {
+            text-align: center;
+            font-size: 11px;
+            color: var(--ui-muted);
+        }
+
+    body.astra-ui .room-calendar-weekdays, body.astra-ui .calendar-weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        margin-bottom: 4px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 800;
+        color: #727b91;
+        text-transform: uppercase;
+    }
+
+    body.astra-ui .monthly-room-calendar, body.astra-ui .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+    }
+
+    body.astra-ui .calendar-cell {
+        min-height: 52px;
+        padding: 5px 3px;
+        border: 1px solid #e8ecf5;
+        border-radius: 8px;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        font: inherit;
+        color: var(--ui-ink);
+    }
+
+        body.astra-ui .calendar-cell strong {
+            font-size: 12px;
+        }
+
+        body.astra-ui .calendar-cell small {
+            font-size: 8.5px;
+            color: var(--ui-muted);
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        body.astra-ui .calendar-cell.available {
+            cursor: pointer;
+            background: #f1fbf6;
+            border-color: #bfe8d6;
+        }
+
+            body.astra-ui .calendar-cell.available:hover {
+                border-color: #0b7a53;
+            }
+
+        body.astra-ui .calendar-cell.selected {
+            background: var(--ui-brand);
+            border-color: var(--ui-brand);
+            color: #fff;
+        }
+
+            body.astra-ui .calendar-cell.selected small, body.astra-ui .calendar-cell.selected strong {
+                color: #fff;
+            }
+
+        body.astra-ui .calendar-cell.blocked {
+            background: #fff3f1;
+            border-color: #ffd6d0;
+            cursor: not-allowed;
+        }
+
+        body.astra-ui .calendar-cell.past {
+            opacity: .5;
+        }
+
+        body.astra-ui .calendar-cell.calendar-empty {
+            border: 0;
+            background: transparent;
+        }
+
+    body.astra-ui .booked-time {
+        display: block;
+        font-size: 8px;
+        color: var(--ui-red);
+    }
+
+        body.astra-ui .booked-time.lecture {
+            color: #2e5bb8;
+        }
+
+    body.astra-ui .field-error {
+        color: var(--ui-red);
+    }
+
+    body.astra-ui .muted {
+        color: var(--ui-muted);
+        font-size: 11.5px;
+    }
+
+    /* ------------------------------------------------------------------ LECTURE / ROOM FORM MODAL */
+    body.astra-ui .staff-room-form .facility-filter, body.astra-ui .facility-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+        body.astra-ui .facility-filter label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 7px;
+            background: var(--ui-tile);
+            font-size: 11px;
+            font-weight: 600;
+            color: #3b4764;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        body.astra-ui .facility-filter input {
+            accent-color: var(--ui-brand);
+        }
+
+    body.astra-ui .app-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+    }
+
+        body.astra-ui .app-table th {
+            text-align: left;
+            padding: 8px 10px;
+            font-size: 9.5px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #727b91;
+            background: #eef2fc;
+        }
+
+        body.astra-ui .app-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #f0f2f8;
+        }
+
+    body.astra-ui .table-responsive {
+        overflow-x: auto;
+    }
+
+    body.astra-ui .btn-table {
+        min-height: 28px;
+        padding: 0 10px;
+        font-size: 11px;
+    }
+
+    body.astra-ui .callout {
+        padding: 11px 13px;
+        border-radius: 10px;
+        background: #fff7e6;
+        color: #7a4b00;
+        font-size: 11.5px;
+    }
+
+        body.astra-ui .callout.success {
+            background: #e9fbf3;
+            color: #05603f;
+        }
+
+        body.astra-ui .callout p {
+            margin-top: 2px;
+        }
+
+/* ------------------------------------------------------------------ RESPONSIVE */
+@media (max-width: 1180px) {
+    body.astra-ui .room-item-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    body.astra-ui .ui-dash-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .ui-vlayout {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .ui-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    body.astra-ui .room-item-grid, body.astra-ui .rec-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.astra-ui .ui-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 760px) {
+    body.astra-ui .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        padding: 12px;
+    }
+
+    body.astra-ui .sidebar-section, body.astra-ui .sidebar-help {
+        display: none;
+    }
+
+    body.astra-ui .sidebar-menu {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    body.astra-ui .nav-link-custom {
+        flex: 0 0 auto;
+        width: auto;
+        white-space: nowrap;
+    }
+
+    body.astra-ui .sidebar-bottom {
+        margin-top: 8px;
+    }
+
+    body.astra-ui .main-content {
+        margin-left: 0;
+    }
+
+    body.astra-ui .top-navbar {
+        position: relative;
+        padding: 0 14px;
+    }
+
+    body.astra-ui .page {
+        padding: 16px 14px 28px;
+    }
+
+    body.astra-ui .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .ui-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .ui-search {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 520px) {
+    body.astra-ui .room-item-grid, body.astra-ui .rec-grid, body.astra-ui .ui-filter-grid, body.astra-ui .ui-tiles {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.astra-ui * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+/* =========================================================================
+   MANAGEMENT PORTALS — Wakil Dekan 3 & Bagian Umum
+   Reuse the ASTRA visual language used by Mahasiswa and Staf Akademik.
+   ========================================================================= */
+body.astra-ui .semester-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 14px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #f0f3fc;
+    color: #34415f;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+    body.astra-ui .semester-pill > span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #087653;
+    }
+
+body.astra-ui .stack-lg {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+body.astra-ui .panel {
+    min-width: 0;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #eef0f6;
+    border-radius: 14px;
+    box-shadow: var(--ui-shadow);
+}
+
+body.astra-ui .panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 15px;
+}
+
+    body.astra-ui .panel-header h3 {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -.02em;
+    }
+
+    body.astra-ui .panel-header p {
+        margin-top: 4px;
+        color: var(--ui-muted);
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+body.astra-ui .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+}
+
+body.astra-ui .stat-card.blue {
+    border-top-color: #526184 !important;
+}
+
+body.astra-ui .stat-card.yellow {
+    border-top-color: #d18a18 !important;
+}
+
+body.astra-ui .stat-card.blue .stat-icon {
+    background: #e3e9fa;
+    color: #35466e;
+}
+
+body.astra-ui .stat-card.yellow .stat-icon {
+    background: #fff0cf;
+    color: #9a6200;
+}
+
+body.astra-ui .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+body.astra-ui .table-responsive {
+    border-radius: 9px;
+}
+
+body.astra-ui .app-table {
+    min-width: 680px;
+}
+
+    body.astra-ui .app-table tbody tr {
+        transition: background .15s ease;
+    }
+
+        body.astra-ui .app-table tbody tr:hover {
+            background: #f8f9fd;
+        }
+
+    body.astra-ui .app-table td {
+        color: #28344d;
+        vertical-align: middle;
+    }
+
+        body.astra-ui .app-table td strong {
+            display: block;
+            color: var(--ui-ink);
+            font-size: 11px;
+        }
+
+        body.astra-ui .app-table td small {
+            display: block;
+            margin-top: 2px;
+            color: var(--ui-muted);
+            font-size: 9.5px;
+        }
+
+body.astra-ui .management-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+body.astra-ui .management-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 150px;
+    padding: 26px 30px;
+    border-radius: 14px;
+    color: #fff;
+    background: radial-gradient(circle at 72% 45%, rgba(255,255,255,.14), transparent 22%), linear-gradient(112deg, #cf4510 0%, #a83205 72%, #8e2c08 100%);
+    box-shadow: 0 5px 14px rgba(168,50,5,.16);
+}
+
+body.astra-ui .management-hero-copy {
+    max-width: 690px;
+}
+
+body.astra-ui .management-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 9px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.17);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+    body.astra-ui .management-eyebrow > span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #7de4b8;
+    }
+
+body.astra-ui .management-hero h1 {
+    color: #fff;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.035em;
+}
+
+body.astra-ui .management-hero p {
+    margin-top: 6px;
+    max-width: 650px;
+    color: rgba(255,255,255,.9);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+body.astra-ui .management-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+body.astra-ui .management-hero .btn-light {
+    background: #fff;
+    color: var(--ui-brand);
+}
+
+    body.astra-ui .management-hero .btn-light:hover {
+        background: #fff2ec;
+        color: var(--ui-brand-dark);
+    }
+
+body.astra-ui .management-hero .btn-hero-outline {
+    color: #fff;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.28);
+}
+
+body.astra-ui .management-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(245px, .9fr);
+    gap: 16px;
+    align-items: start;
+}
+
+body.astra-ui .management-queue-panel {
+    padding-bottom: 0;
+}
+
+body.astra-ui .section-kicker {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ui-brand);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+body.astra-ui .management-table {
+    min-width: 740px;
+}
+
+    body.astra-ui .management-table tbody tr {
+        cursor: pointer;
+    }
+
+body.astra-ui .room-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: #e8eefc;
+    color: #35466e;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+body.astra-ui .table-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ui-brand);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+    body.astra-ui .table-action:hover {
+        color: var(--ui-brand-dark);
+        text-decoration: underline;
+    }
+
+body.astra-ui .management-panel-foot {
+    margin: 14px -20px 0;
+    padding: 12px 20px;
+    border-radius: 0 0 14px 14px;
+    background: #f0f4ff;
+    color: #33415f;
+}
+
+    body.astra-ui .management-panel-foot span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        font-weight: 800;
+    }
+
+        body.astra-ui .management-panel-foot span i {
+            color: var(--ui-brand);
+        }
+
+    body.astra-ui .management-panel-foot p {
+        margin-top: 3px;
+        font-size: 10px;
+        color: #66718a;
+        line-height: 1.45;
+    }
+
+body.astra-ui .management-side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+body.astra-ui .management-util-card .panel-header h3 {
+    font-size: 14px;
+}
+
+    body.astra-ui .management-util-card .panel-header h3 i {
+        margin-right: 5px;
+        color: var(--ui-brand);
+    }
+
+body.astra-ui .util-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 4px 2px;
+    text-align: center;
+}
+
+body.astra-ui .util-ring {
+    width: 112px;
+    height: 112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 9px solid #e7edfb;
+    border-radius: 50%;
+    color: var(--ui-ink);
+}
+
+    body.astra-ui .util-ring strong {
+        font-size: 23px;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    body.astra-ui .util-ring span {
+        margin-top: 2px;
+        color: var(--ui-muted);
+        font-size: 9px;
+    }
+
+body.astra-ui .util-empty p {
+    margin: 12px 0 8px;
+    max-width: 230px;
+    color: var(--ui-muted);
+    font-size: 10px;
+}
+
+body.astra-ui .util-empty a {
+    color: var(--ui-brand);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+body.astra-ui .management-protocol {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #eff3ff;
+    border-color: #e6ebfa;
+    box-shadow: none;
+}
+
+    body.astra-ui .management-protocol > i {
+        color: var(--ui-brand);
+        font-size: 17px;
+    }
+
+    body.astra-ui .management-protocol strong {
+        color: var(--ui-ink);
+        font-size: 11px;
+    }
+
+    body.astra-ui .management-protocol p {
+        margin-top: 4px;
+        color: #68738b;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+body.astra-ui .management-history .panel-header {
+    align-items: center;
+}
+
+body.astra-ui .report-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+    body.astra-ui .report-page-head h1 {
+        margin-top: 2px;
+        color: var(--ui-ink);
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: -.035em;
+    }
+
+    body.astra-ui .report-page-head p {
+        margin-top: 5px;
+        color: var(--ui-muted);
+        font-size: 11.5px;
+    }
+
+body.astra-ui .report-eyebrow {
+    background: #e5eafb;
+    color: #465577;
+}
+
+    body.astra-ui .report-eyebrow > span {
+        background: #087653;
+    }
+
+body.astra-ui .report-chart-grid, body.astra-ui .report-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+    gap: 14px;
+}
+
+body.astra-ui .chart-bars {
+    min-height: 210px;
+    display: flex;
+    align-items: end;
+    justify-content: space-around;
+    gap: 14px;
+    padding: 16px 8px 4px;
+    border-bottom: 1px solid #e9edf5;
+}
+
+    body.astra-ui .chart-bars .bar-wrapper {
+        min-width: 28px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: end;
+        gap: 7px;
+        height: 205px;
+    }
+
+body.astra-ui .chart-bar {
+    width: min(38px, 72%);
+    min-height: 2px;
+    border-radius: 8px 8px 0 0;
+    background: var(--ui-brand);
+}
+
+    body.astra-ui .chart-bar.alt {
+        background: #f5aa91;
+    }
+
+body.astra-ui .chart-bars .bar-wrapper span {
+    color: #626d83;
+    font-size: 9px;
+    text-align: center;
+}
+
+body.astra-ui .report-page .empty-state {
+    padding: 36px 10px;
+    color: var(--ui-muted);
+    text-align: center;
+    font-size: 11px;
+}
+
+body.astra-ui .report-page .heatmap {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow-x: auto;
+}
+
+body.astra-ui .report-page .heatmap-head, body.astra-ui .report-page .heatmap-row {
+    min-width: 420px;
+    display: grid;
+    grid-template-columns: 92px repeat(5, 1fr);
+    gap: 6px;
+    align-items: center;
+}
+
+body.astra-ui .report-page .heatmap-head {
+    color: var(--ui-muted);
+    font-size: 9px;
+    font-weight: 800;
+    text-align: center;
+}
+
+body.astra-ui .report-page .heatmap-row > span {
+    color: #59647b;
+    font-size: 9px;
+}
+
+body.astra-ui .report-page .heat-cell {
+    min-height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    background: #e7eefc;
+}
+
+    body.astra-ui .report-page .heat-cell.level-1 {
+        background: #fde1d8;
+    }
+
+    body.astra-ui .report-page .heat-cell.level-2 {
+        background: #f9b7a4;
+    }
+
+    body.astra-ui .report-page .heat-cell.level-3, body.astra-ui .report-page .heat-cell.level-4 {
+        background: #cf4510;
+    }
+
+body.astra-ui .report-page .plain-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    body.astra-ui .report-page .plain-list li {
+        position: relative;
+        padding: 9px 4px 9px 16px;
+        border-bottom: 1px solid #edf0f6;
+        color: #36425a;
+        font-size: 11px;
+    }
+
+        body.astra-ui .report-page .plain-list li::before {
+            content: "";
+            position: absolute;
+            left: 2px;
+            top: 14px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ui-brand);
+        }
+
+@media (max-width: 1100px) {
+    body.astra-ui .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.astra-ui .management-content-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 850px) {
+    body.astra-ui .report-chart-grid, body.astra-ui .report-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .management-hero {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    body.astra-ui .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .management-hero {
+        padding: 21px;
+    }
+
+        body.astra-ui .management-hero h1, body.astra-ui .report-page-head h1 {
+            font-size: 21px;
+        }
+
+    body.astra-ui .management-hero-actions {
+        width: 100%;
+    }
+
+        body.astra-ui .management-hero-actions .btn {
+            flex: 1 1 auto;
+        }
+
+    body.astra-ui .panel {
+        padding: 15px;
+    }
+
+    body.astra-ui .management-panel-foot {
+        margin: 14px -15px 0;
+        padding: 12px 15px;
+    }
+
+    body.astra-ui .panel-header {
+        flex-direction: column;
+    }
+}
+
+
+/* Approval workspace: document review and leadership disposition */
+body.astra-ui .verification-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, .95fr) minmax(360px, 1.25fr);
+    gap: 16px;
+    align-items: start;
+}
+
+body.astra-ui .doc-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+body.astra-ui .doc-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 9px 11px;
+    border: 1px solid #e8ecf5;
+    border-radius: 9px;
+    background: #f8f9fd;
+    color: #35415e;
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+    body.astra-ui .doc-preview-item:hover {
+        border-color: #e8a18a;
+        background: #fff5f0;
+    }
+
+    body.astra-ui .doc-preview-item i {
+        color: var(--ui-brand);
+        font-size: 18px;
+    }
+
+    body.astra-ui .doc-preview-item img {
+        width: 32px;
+        height: 32px;
+        object-fit: cover;
+        border-radius: 5px;
+    }
+
+body.astra-ui #berkasPreviewBox {
+    min-height: 360px !important;
+    border: 1px solid #e8ecf5 !important;
+    border-radius: 10px !important;
+    background: #f5f7fc !important;
+}
+
+body.astra-ui .wadek-approval-panel {
+    position: sticky;
+    top: 68px;
+}
+
+body.astra-ui .wadek-detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+body.astra-ui .wadek-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #f0f4ff;
+}
+
+    body.astra-ui .wadek-detail-row span {
+        flex: 0 0 38%;
+        color: #66718a;
+        font-size: 10px;
+    }
+
+    body.astra-ui .wadek-detail-row strong {
+        color: var(--ui-ink);
+        font-size: 10.5px;
+        font-weight: 700;
+        text-align: right;
+    }
+
+body.astra-ui .wadek-note-area {
+    display: grid;
+    gap: 7px;
+    margin-top: 16px;
+}
+
+    body.astra-ui .wadek-note-area label {
+        color: var(--ui-ink);
+        font-size: 10.5px;
+        font-weight: 800;
+    }
+
+    body.astra-ui .wadek-note-area .input {
+        border: 1px solid #e4c9bf;
+        border-radius: 9px;
+        padding: 11px 12px;
+        font: inherit;
+        font-size: 11px;
+    }
+
+        body.astra-ui .wadek-note-area .input:focus {
+            outline: none;
+            border-color: var(--ui-brand);
+            box-shadow: 0 0 0 3px rgba(168,50,5,.1);
+        }
+
+body.astra-ui .actions-between {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 14px -20px -20px;
+    padding: 14px 20px;
+    border-radius: 0 0 14px 14px;
+    background: #f0f4ff;
+}
+
+    body.astra-ui .actions-between #btnTolak {
+        background: #fff;
+        color: #b4231a;
+        border: 1px solid #f0d5d2;
+    }
+
+    body.astra-ui .actions-between #btnKembalikan {
+        background: #fff;
+        color: #465577;
+        border: 1px solid #e1e6f1;
+    }
+
+    body.astra-ui .actions-between #btnSetuju {
+        background: var(--ui-brand);
+        color: #fff;
+    }
+
+@media (max-width: 980px) {
+    body.astra-ui .verification-layout {
+        grid-template-columns: 1fr;
+    }
+
+    body.astra-ui .wadek-approval-panel {
+        position: static;
+    }
+}
+
+@media (max-width: 600px) {
+    body.astra-ui .actions-between {
+        margin: 14px -15px -15px;
+        padding: 12px 15px;
+    }
+
+        body.astra-ui .actions-between .btn {
+            flex: 1 1 100%;
+        }
+
+    body.astra-ui .wadek-detail-row {
+        flex-direction: column;
+        gap: 3px;
+    }
+
+        body.astra-ui .wadek-detail-row strong {
+            text-align: left;
+        }
+}
+
+body.astra-ui .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+body.astra-ui .brand-logo {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    flex-shrink: 0;
+    background: white;
+    padding: 3px;
+    border-radius: 6px;
+}

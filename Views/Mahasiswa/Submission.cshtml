@@ -1,172 +1,159 @@
 @model SubmissionViewModel
 @{
     ViewData["Title"] = "Ajukan Peminjaman";
-    ViewData["PageSubtitle"] = "Lengkapi data peminjam, jadwal, ruangan, dan dokumen sebelum mengirim pengajuan.";
     Layout = "~/Views/Shared/_DashboardLayout.cshtml";
 }
 
-<section class="stack-lg">
-    <section class="panel panel-readable">
-        <div class="step-tracker">
-            <div class="step active"><span class="num">1</span> Data Peminjam &amp; Ruangan</div>
-            <div class="line"></div>
-            <div class="step"><span class="num">2</span> Upload Dokumen</div>
-            <div class="line"></div>
-            <div class="step"><span class="num">3</span> Detail Kegiatan</div>
-        </div>
+<div class="ui-head">
+    <h1>Ajukan Peminjaman</h1>
+    <p>Lengkapi data berikut untuk mengajukan peminjaman ruangan.</p>
+</div>
 
-        <div class="panel-header">
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="ui-note">
+        @UiIcons.Svg("alert", 15)
+        <div>@Model.Notice</div>
+    </div>
+}
+
+<form id="reservationForm" class="ui-stack" style="gap:16px;" enctype="multipart/form-data">
+
+    <!-- 1. Peminjam, waktu, dan ruangan -->
+    <section class="ui-card">
+        <div class="ui-step-head">
+            <span class="ui-step-num">1</span>
             <div>
-                <h3>ASTRA Student Booking Form</h3>
-                <p>Form disusun menurun agar mudah diisi dan diperiksa kembali.</p>
+                <h2 class="ui-step-title">Peminjam &amp; ruangan</h2>
+                <p class="ui-step-sub">Pilih jam kegiatan, lalu centang ruangan yang masih kosong.</p>
             </div>
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(Model.Notice))
-        {
-            <div class="callout warning">
-                <strong>Perhatian</strong>
-                <p>@Model.Notice</p>
-            </div>
-        }
-        else if (!string.IsNullOrWhiteSpace(Model.SelectedRoomName))
-        {
-            <div class="callout success">
-                <strong>Ruangan terpilih</strong>
-                <p>
-                    @Model.SelectedRoomName
-                    @if (Model.EventDate.HasValue && Model.StartTime.HasValue && Model.EndTime.HasValue)
-                    {
-                        <text>pada tanggal @(Model.EventDate.Value.ToString("dd MMM yyyy")) pukul @(Model.StartTime.Value.ToString(@"hh\:mm")) - @(Model.EndTime.Value.ToString(@"hh\:mm")).</text>
-                    }
-                </p>
-            </div>
-        }
-
-        <form id="reservationForm" class="form-stack" enctype="multipart/form-data">
-            <div class="form-section-title">
-                <span>1</span>
-                <div>
-                    <h4>Data peminjam, jadwal, dan ruangan</h4>
-                    <p>Pilih tanggal dan jam dulu, maka hanya ruangan yang masih kosong yang akan ditampilkan.</p>
+        <div class="ui-stack">
+            <div class="ui-grid-2">
+                <div class="ui-field">
+                    <label for="borrowerName">Nama peminjam <b>*</b></label>
+                    <input id="borrowerName" name="borrowerName" class="ui-input" value="@Model.BorrowerName" />
+                </div>
+                <div class="ui-field">
+                    <label for="borrowerIdentifier">NIM / NIP</label>
+                    <input id="borrowerIdentifier" name="borrowerIdentifier" class="ui-input" value="@Model.BorrowerIdentifier" readonly />
+                </div>
+                <div class="ui-field">
+                    <label for="startTime">Jam mulai <b>*</b></label>
+                    <input type="time" id="startTime" name="startTime" class="ui-input" value="@(Model.StartTime?.ToString(@"hh\:mm"))" />
+                </div>
+                <div class="ui-field">
+                    <label for="endTime">Jam selesai <b>*</b></label>
+                    <input type="time" id="endTime" name="endTime" class="ui-input" value="@(Model.EndTime?.ToString(@"hh\:mm"))" />
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Nama peminjam</label>
-                <input id="borrowerName" name="borrowerName" class="input" value="@Model.BorrowerName" />
-            </div>
-
-            <div class="form-group">
-                <label>NIM / NIP</label>
-                <input id="borrowerIdentifier" name="borrowerIdentifier" class="input" value="@Model.BorrowerIdentifier"
-                       readonly style="background-color: #f1f5f9; cursor: not-allowed;" />
-            </div>
-
-            @* Kolom "Jenis kegiatan" sudah dihapus dari form *@
-
-            <div class="form-group">
-                <label>Tanggal kegiatan</label>
-                <input type="date" id="eventDate" name="date" class="input"
-                       value="@(Model.EventDate?.ToString("yyyy-MM-dd"))" />
-            </div>
-
-            <div class="form-group">
-                <label>Jam mulai</label>
-                <input type="time" id="startTime" name="startTime" class="input"
-                       value="@(Model.StartTime?.ToString(@"hh\:mm"))" />
-            </div>
-
-            <div class="form-group">
-                <label>Jam selesai</label>
-                <input type="time" id="endTime" name="endTime" class="input"
-                       value="@(Model.EndTime?.ToString(@"hh\:mm"))" />
-                <small class="muted">Jam peminjaman: Senin&ndash;Jumat 16.00&ndash;18.00 WIB, Sabtu&ndash;Minggu 06.00&ndash;18.00 WIB. Ruangan yang dipakai jam kuliah tidak bisa dipinjam.</small>
-            </div>
-
-            <div class="form-group">
-                <label>Ruangan yang masih kosong (bisa pilih lebih dari satu)</label>
-                <input class="input" id="roomSearchBox" placeholder="Cari nama ruangan, lokasi, atau fasilitas..."
-                       style="margin-bottom:8px;" />
+            <div class="ui-field">
+                <label for="roomSearchBox">Ruangan <em>(bisa pilih lebih dari satu)</em> <b>*</b></label>
+                <label class="ui-search" style="min-width:0;">
+                    @UiIcons.Svg("search", 14)
+                    <input type="text" id="roomSearchBox" placeholder="Cari nama ruangan atau lokasi..." autocomplete="off" />
+                </label>
                 <div id="roomCheckboxList" class="room-checkbox-list"></div>
                 <div class="room-slot-info-bar" id="roomSlotInfo"></div>
-                <small class="muted" id="roomSelectedCount">0 ruangan dipilih</small>
+                <span class="ui-hint" id="roomSelectedCount">0 ruangan dipilih</span>
             </div>
-
-            <div class="form-section-title">
-                <span>2</span>
-                <div>
-                    <h4>Upload dokumen</h4>
-                    <p>Surat peminjaman akan menjadi sumber pembacaan OCR.</p>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
-                    <label style="margin-bottom: 0;">Dokumen surat peminjaman ruang (format PDF)</label>
-                    <a href="/templates/Template_Surat_Peminjaman.docx" download class="text-primary"
-                       style="font-size: 0.85em; text-decoration: none; font-weight: 500;">
-                        <i class="bi bi-download"></i> Unduh Template Surat
-                    </a>
-                </div>
-                <input type="file" id="letterDocument" name="letterDocument" class="input" accept=".pdf" />
-            </div>
-
-            <div class="form-group">
-                <label>Proposal kegiatan</label>
-                <input type="file" id="proposalDocument" name="proposalDocument" class="input"
-                       accept=".pdf,.doc,.docx" />
-            </div>
-
-            <div class="form-group">
-                <label>TTD peminjam</label>
-                <input type="file" id="signatureDocument" name="signatureDocument" class="input"
-                       accept=".jpg,.jpeg,.png,.pdf" />
-            </div>
-
-            <div class="actions-between compact-actions">
-                <p class="muted">Klik tombol OCR setelah surat peminjaman ruang diunggah. Tanggal dan jam di atas ikut terisi otomatis.</p>
-                <button type="button" id="btnOcr" class="btn btn-primary" onclick="fnExtractOcr(event)">
-                    Baca Surat Otomatis
-                </button>
-            </div>
-
-            <div class="form-section-title">
-                <span>3</span>
-                <div>
-                    <h4>Detail kegiatan</h4>
-                    <p>Field berikut akan terisi otomatis dari surat peminjaman setelah proses OCR selesai. Periksa kembali sebelum mengirim.</p>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Nama kegiatan</label>
-                <input id="activity" name="activityName" class="input" value="@Model.ActivityName" />
-            </div>
-
-            <div class="form-group">
-                <label>Nama organisasi</label>
-                <input id="organization" name="organization" class="input" value="@Model.Organization" />
-            </div>
-
-            <div class="form-group">
-                <label>Nomor surat peminjaman ruangan</label>
-                <input id="letterNumber" name="letterNumber" class="input" value="@Model.LetterNumber" />
-            </div>
-
-            <div class="form-group">
-                <label>Jumlah peserta</label>
-                <input type="number" id="participants" name="participantCount" class="input" min="1"
-                       value="@Model.Participants" />
-            </div>
-
-            <div class="actions-between">
-                <a asp-action="Index" class="btn btn-secondary">Kembali ke dashboard</a>
-                <button class="btn btn-primary" type="button" onclick="fnAjukan()">Ajukan sekarang</button>
-            </div>
-        </form>
+        </div>
     </section>
-</section>
+
+    <!-- 2. Unggah dokumen -->
+    <section class="ui-card">
+        <div class="ui-step-head">
+            <span class="ui-step-num">2</span>
+            <div>
+                <h2 class="ui-step-title">Unggah dokumen</h2>
+                <p class="ui-step-sub">Begitu surat dipilih, isinya langsung dibaca otomatis.</p>
+            </div>
+        </div>
+
+        <div class="ui-stack">
+            <div class="ui-field">
+                <label>Surat peminjaman ruang <b>*</b></label>
+                <div class="ui-drop">
+                    <input type="file" id="letterDocument" name="letterDocument" accept=".pdf" />
+                    @UiIcons.Svg("file-up", 20)
+                    <span class="ui-drop-title">Klik untuk memilih atau seret file ke sini</span>
+                    <span class="ui-drop-note">Format: PDF</span>
+                </div>
+                <div class="ui-link-row">
+                    <a href="/templates/Template_Surat_Peminjaman.docx" download class="ui-link">@UiIcons.Svg("download", 12) Unduh template surat</a>
+                </div>
+                <span class="ui-hint" id="ocrStatus" style="display:none;"></span>
+            </div>
+
+            <div class="ui-grid-2">
+                <div class="ui-field">
+                    <label>Proposal kegiatan <em>(opsional)</em></label>
+                    <div class="ui-drop ui-drop--sm">
+                        <input type="file" id="proposalDocument" name="proposalDocument" accept=".pdf,.doc,.docx" />
+                        @UiIcons.Svg("file-up", 20)
+                        <span class="ui-drop-title">Klik untuk memilih atau seret file ke sini</span>
+                        <span class="ui-drop-note">Format: PDF, DOC, DOCX</span>
+                    </div>
+                </div>
+                <div class="ui-field">
+                    <label>TTD peminjam <em>(opsional)</em></label>
+                    <div class="ui-drop ui-drop--sm">
+                        <input type="file" id="signatureDocument" name="signatureDocument" accept=".jpg,.jpeg,.png,.pdf" />
+                        @UiIcons.Svg("file-up", 20)
+                        <span class="ui-drop-title">Klik untuk memilih atau seret file ke sini</span>
+                        <span class="ui-drop-note">Format: JPG, PNG, PDF</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Detail kegiatan -->
+    <section class="ui-card">
+        <div class="ui-step-head">
+            <span class="ui-step-num">3</span>
+            <div>
+                <h2 class="ui-step-title">Detail kegiatan</h2>
+                <p class="ui-step-sub">Terisi otomatis dari surat. Kolom bertanda <span class="ui-ocr-tag">OCR</span> perlu diperiksa kembali; Anda tetap dapat mengubahnya.</p>
+            </div>
+        </div>
+
+        <div class="ui-stack">
+            <div class="ui-field">
+                <label for="activity">Nama kegiatan <b>*</b></label>
+                <input id="activity" name="activityName" class="ui-input" value="@Model.ActivityName" />
+            </div>
+
+            <div class="ui-grid-2">
+                <div class="ui-field">
+                    <label for="organization">Nama organisasi <em>(opsional)</em></label>
+                    <input id="organization" name="organization" class="ui-input" value="@Model.Organization" />
+                </div>
+                <div class="ui-field">
+                    <label for="letterNumber">Nomor surat <em>(opsional)</em></label>
+                    <input id="letterNumber" name="letterNumber" class="ui-input" value="@Model.LetterNumber" />
+                </div>
+                <div class="ui-field">
+                    <label for="eventDate">Tanggal kegiatan <b>*</b></label>
+                    <input type="date" id="eventDate" name="date" class="ui-input"
+                           value="@(Model.EventDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="ui-field">
+                    <label for="participants">Jumlah peserta <b>*</b></label>
+                    <input type="number" id="participants" name="participantCount" class="ui-input" min="1"
+                           value="@(Model.Participants > 0 ? Model.Participants.ToString() : "")" />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="ui-decision" style="margin-top:0;">
+        <a asp-action="Index" class="ui-btn ui-btn--ghost">Kembali ke dashboard</a>
+        <button class="ui-btn ui-btn--primary" type="button" onclick="fnAjukan()">Ajukan sekarang</button>
+    </div>
+</form>
 
 @section Scripts {
     <script>
@@ -209,7 +196,7 @@
 
                 var items = room.facilityItems || [];
                 var chips = items.length === 0
-                    ? '<span class="facility-chip empty">Fasilitas belum diisi</span>'
+                    ? ''
                     : items.slice(0, 6).map(function (f) {
                         return '<span class="facility-chip"><i class="bi ' + fnEscapeAttr(f.icon || 'bi-check2-circle') + '"></i>' + fnEscapeHtml(f.name) + '</span>';
                     }).join('') + (items.length > 6 ? '<span class="facility-chip more">+' + (items.length - 6) + ' lagi</span>' : '');
@@ -222,7 +209,7 @@
                     '<div>' +
                     '<div class="room-opt-title">' + fnEscapeHtml(room.name) + '</div>' +
                     '<div class="room-opt-meta">' + fnEscapeHtml(meta.join(' • ')) + '</div>' +
-                    '<div class="facility-row">' + chips + '</div>' +
+                    (chips ? '<div class="facility-row">' + chips + '</div>' : '') +
                     '</div>' +
                     '</label>';
             }).join('');
@@ -265,7 +252,7 @@
         // Dipanggil saat tanggal / jam berubah (juga setelah OCR mengisi form)
         function fnRefreshRoomOptions() {
             if (!fnSlotIsComplete()) {
-                fnSetSlotInfo('Isi tanggal dan jam kegiatan untuk menampilkan hanya ruangan yang masih kosong.', false);
+                fnSetSlotInfo('Isi tanggal dan jam kegiatan untuk menampilkan ruangan yang masih kosong.', false);
                 return;
             }
 
@@ -333,41 +320,45 @@
         // ------------------------------------------------------------
         //  OCR
         // ------------------------------------------------------------
+        // Isi kolom dari hasil OCR dan beri penanda "OCR" pada label agar diperiksa kembali.
+        function fnSetOcrField(selector, value) {
+            if (value === null || value === undefined || value === '' || value === 0) return;
+            var $el = $(selector);
+            if (!$el.length) return;
+            $el.val(value);
+
+            var $label = $el.closest('.ui-field').children('label').first();
+            if ($label.length && $label.find('.ui-ocr-tag').length === 0) {
+                $label.append(' <span class="ui-ocr-tag">OCR</span>');
+            }
+        }
+
         function fnApplyOcrData(data) {
             if (!data) return;
 
-            $('#borrowerName').val(data.borrowerName || $('#borrowerName').val());
-            $('#borrowerIdentifier').val(data.borrowerIdentifier || $('#borrowerIdentifier').val());
-            $('#activity').val(data.activityName || $('#activity').val());
-            $('#organization').val(data.organization || $('#organization').val());
-            $('#letterNumber').val(data.letterNumber || $('#letterNumber').val());
-            $('#eventDate').val(data.date || $('#eventDate').val());
-            $('#startTime').val(data.startTime || $('#startTime').val());
-            $('#endTime').val(data.endTime || $('#endTime').val());
-            $('#participants').val(data.participantCount || $('#participants').val());
+            fnSetOcrField('#borrowerName', data.borrowerName);
+            fnSetOcrField('#activity', data.activityName);
+            fnSetOcrField('#organization', data.organization);
+            fnSetOcrField('#letterNumber', data.letterNumber);
+            fnSetOcrField('#eventDate', data.date);
+            fnSetOcrField('#startTime', data.startTime);
+            fnSetOcrField('#endTime', data.endTime);
+            fnSetOcrField('#participants', data.participantCount);
 
             fnRefreshRoomOptions();
         }
 
-        function fnExtractOcr(event) {
-            if (event) {
-                event.preventDefault();
-            }
-
+        // Dipanggil otomatis begitu surat peminjaman dipilih.
+        function fnExtractOcr() {
             var fileInput = $('#letterDocument')[0];
             var file = fileInput ? fileInput.files[0] : null;
-
-            if (!file) {
-                fnToast('Unggah Dokumen Surat Peminjaman Ruang terlebih dahulu.', 'error');
-                return;
-            }
+            if (!file) return;
 
             var fd = new FormData();
             fd.append('letterDocument', file);
 
-            var $btn = $('#btnOcr');
-            var originalText = $btn.text() || 'Baca Surat Otomatis';
-            $btn.text('Sedang memindai...').prop('disabled', true);
+            var $status = $('#ocrStatus');
+            $status.removeClass('warn').text('Membaca isi surat...').show();
 
             $.ajax({
                 type: 'POST',
@@ -376,19 +367,16 @@
                 processData: false,
                 contentType: false,
                 success: function (res) {
-                    $btn.text(originalText).prop('disabled', false);
-
                     if (!res.success) {
-                        fnToast(res.message, 'error');
+                        $status.addClass('warn').text('Surat belum dapat dibaca. Isi detail kegiatan secara manual.');
                         return;
                     }
 
                     fnApplyOcrData(res);
-                    fnToast(res.message || 'OCR berhasil membaca surat.', 'success');
+                    $status.removeClass('warn').text('Isi surat berhasil dibaca. Periksa kembali kolom bertanda OCR.');
                 },
                 error: function () {
-                    $btn.text(originalText).prop('disabled', false);
-                    fnToast('Terjadi kesalahan saat memproses OCR.', 'error');
+                    $status.addClass('warn').text('Surat belum dapat dibaca. Isi detail kegiatan secara manual.');
                 }
             });
         }
@@ -452,7 +440,31 @@
         // ------------------------------------------------------------
         //  Inisialisasi
         // ------------------------------------------------------------
+        function fnBindDropzones() {
+            $('.ui-drop').each(function () {
+                var $zone = $(this);
+                var $input = $zone.find('input[type=file]');
+                var $title = $zone.find('.ui-drop-title');
+                var original = $title.text();
+
+                $zone.on('dragenter dragover', function () { $zone.addClass('is-over'); });
+                $zone.on('dragleave drop', function () { $zone.removeClass('is-over'); });
+
+                $input.on('change', function () {
+                    var file = this.files && this.files[0];
+                    $zone.toggleClass('has-file', !!file);
+                    $title.text(file ? file.name : original);
+
+                    if (this.id === 'letterDocument') {
+                        $('#ocrStatus').hide();
+                        if (file) fnExtractOcr();
+                    }
+                });
+            });
+        }
+
         $(function () {
+            fnBindDropzones();
             $('#roomSearchBox').on('input', fnFilterRoomCheckbox);
             $(document).on('change', 'input[name="roomIds"]', fnUpdateSelectedCount);
             // Pilih tanggal -> jam terisi otomatis sesuai jam peminjaman hari itu (bisa diubah)
@@ -477,8 +489,8 @@
             if (fnSlotIsComplete()) {
                 fnRefreshRoomOptions();
             } else {
-                fnSetSlotInfo('Isi tanggal dan jam kegiatan untuk menampilkan hanya ruangan yang masih kosong.', false);
+                fnSetSlotInfo('Isi tanggal dan jam kegiatan untuk menampilkan ruangan yang masih kosong.', false);
             }
         });
     </script>
-}
+}

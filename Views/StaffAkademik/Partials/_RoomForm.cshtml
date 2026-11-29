@@ -1,22 +1,22 @@
 @model RoomFormViewModel
 @* Partial ini dimuat via AJAX ke dalam modal pada halaman Data Ruangan. *@
 
-<div class="form-stack staff-room-form">
+<div class="ui-stack staff-room-form">
     <input type="hidden" id="modalRoomId" value="@Model.Id" />
 
-    <div class="form-group">
-        <label>Nama ruangan</label>
-        <input class="input" id="modalRoomName" value="@Model.RoomName" placeholder="Contoh: Ruang Sidang 2" />
+    <div class="ui-field">
+        <label for="modalRoomName">Nama ruangan <b>*</b></label>
+        <input class="ui-input" id="modalRoomName" value="@Model.RoomName" placeholder="Contoh: R. 6.1" />
     </div>
 
-    <div class="form-group">
-        <label>Lokasi</label>
-        <input class="input" id="modalLocation" value="@Model.Location" placeholder="Contoh: Gedung FST Lt. 3" />
+    <div class="ui-field">
+        <label for="modalLocation">Lokasi</label>
+        <input class="ui-input" id="modalLocation" value="@Model.Location" placeholder="Contoh: Gedung Terpadu" />
     </div>
 
-    <div class="form-group">
+    <div class="ui-field">
         <label>Fasilitas</label>
-        <div class="facility-filter" id="facilityQuickPick" style="margin:0 0 8px;">
+        <div class="facility-filter" id="facilityQuickPick">
             @foreach (var name in new[] { "AC", "Proyektor", "Papan tulis", "Sound system", "WiFi", "Colokan listrik", "Podium", "Komputer", "Layar / TV" })
             {
                 <label>
@@ -24,71 +24,66 @@
                 </label>
             }
         </div>
-        <input class="input" id="modalFacilities" value="@Model.Facilities" placeholder="Pisahkan dengan koma. Contoh: AC, Proyektor, Papan tulis" />
-        <small class="muted">Centang fasilitas yang ada, atau ketik sendiri (pisahkan dengan koma). Fasilitas ini tampil ke mahasiswa.</small>
+        <input class="ui-input" id="modalFacilities" value="@Model.Facilities" placeholder="Fasilitas lain, pisahkan dengan koma" />
     </div>
 
-    <div class="form-group">
-        <label>Kapasitas (orang)</label>
-        <input class="input" id="modalCapacity" value="@Model.Capacity" type="number" min="1" placeholder="Contoh: 40" />
+    <div class="ui-grid-2">
+        <div class="ui-field">
+            <label for="modalCapacity">Kapasitas (orang) <b>*</b></label>
+            <input class="ui-input" id="modalCapacity" value="@Model.Capacity" type="number" min="1" placeholder="Contoh: 40" />
+        </div>
+
+        <div class="ui-field">
+            <label for="modalStatus">Status ruangan</label>
+            <select class="ui-input" id="modalStatus">
+                @if (Model.Status == "Layak")
+                {
+                    <option value="Layak" selected>Layak</option>
+                    <option value="Tidak Layak">Tidak Layak</option>
+                }
+                else
+                {
+                    <option value="Layak">Layak</option>
+                    <option value="Tidak Layak" selected>Tidak Layak</option>
+                }
+            </select>
+        </div>
     </div>
 
-    <div class="form-group">
-        <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+    <label class="facility-filter" style="margin:0;">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
             <input type="checkbox" id="modalLabPermit" @(Model.RequiresLabPermit ? "checked" : "") />
             Butuh izin Kepala Laboratorium
-        </label>
+        </span>
+    </label>
+
+    <div class="ui-field">
+        <label for="modalDescription">Deskripsi singkat</label>
+        <textarea class="ui-input" id="modalDescription" placeholder="Deskripsi singkat ruangan.">@Model.Description</textarea>
     </div>
 
-    <div class="form-group">
-        <label>Status ruangan</label>
-        <select class="input" id="modalStatus">
-            @if (Model.Status == "Layak")
-            {
-                <option value="Layak" selected>Layak</option>
-                <option value="Tidak Layak">Tidak Layak</option>
-            }
-            else
-            {
-                <option value="Layak">Layak</option>
-                <option value="Tidak Layak" selected>Tidak Layak</option>
-            }
-        </select>
+    <div class="ui-field">
+        <label for="modalNotes">Catatan</label>
+        <textarea class="ui-input" id="modalNotes" placeholder="Kondisi atau informasi lain.">@Model.Notes</textarea>
     </div>
 
-    <div class="form-group">
-        <label>Deskripsi singkat</label>
-        <textarea class="input textarea" id="modalDescription" placeholder="Tuliskan deskripsi singkat terkait ruangan.">@Model.Description</textarea>
-    </div>
-
-    <div class="form-group">
-        <label>Catatan</label>
-        <textarea class="input textarea" id="modalNotes" placeholder="Tambahkan catatan kondisi atau informasi lain.">@Model.Notes</textarea>
-    </div>
-
-    <div class="form-group">
-        <label>Foto ruangan</label>
-        <div id="existingRoomImages" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+    <div class="ui-field">
+        <label for="modalRoomImages">Foto ruangan</label>
+        <div id="existingRoomImages" style="display:flex;gap:8px;flex-wrap:wrap;">
             @foreach (var url in Model.ImageUrls)
             {
                 <div class="room-photo-thumb" data-url="@url" style="position:relative;">
                     <img src="@url" style="width:80px;height:60px;object-fit:cover;border-radius:8px;"
                          onerror="this.onerror=null;this.src='/images/rooms/default-room.svg';" />
-                    <button type="button" class="room-photo-remove" onclick="fnRemoveExistingPhoto(this)"
-                            style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#b23b3b;color:#fff;cursor:pointer;line-height:1;">
+                    <button type="button" class="room-photo-remove" onclick="fnRemoveExistingPhoto(this)" aria-label="Hapus foto"
+                            style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#b4231a;color:#fff;cursor:pointer;line-height:1;">
                         ×
                     </button>
                 </div>
             }
         </div>
-        <input type="file" class="input" id="modalRoomImages" accept="image/*" multiple onchange="fnPreviewNewPhotos(this)" />
-        <div id="newRoomImagesPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
-        <small class="muted">Bisa pilih beberapa foto sekaligus. Klik × pada foto untuk membatalkannya.</small>
-        <small class="muted" style="display:block;margin-top:6px;">
-            Foto yang di-upload lewat form ini hanya tersimpan di komputer yang menjalankan aplikasi.
-            Supaya foto tampil juga di komputer seluruh anggota tim, taruh file foto di folder
-            <code>wwwroot/images/rooms/</code> dengan nama sesuai nama ruangan (contoh: <code>r-6-1.jpg</code>), lalu commit &amp; push.
-        </small>lu commit &amp; push.
+        <input type="file" class="ui-input" id="modalRoomImages" accept="image/*" multiple onchange="fnPreviewNewPhotos(this)" style="padding-top:7px;" />
+        <div id="newRoomImagesPreview" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     </div>
 </div>
 

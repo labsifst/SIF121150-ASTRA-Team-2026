@@ -11,24 +11,28 @@ public class EmailService
         string body,
         string? attachmentPath = null)
     {
-        using var smtp = new SmtpClient("smtp.gmail.com", 587)
-        {
-            Credentials = new NetworkCredential(
+        using var smtp =
+            new SmtpClient(
+                "smtp.gmail.com",
+                587);
+
+        smtp.Credentials =
+            new NetworkCredential(
                 "qomariasiti17@gmail.com",
-                "kvsj etnp jtmm mlcw"),
-            EnableSsl = true
-        };
+                "kvsj etnp jtmm mlcw");
 
-        using var mail = new MailMessage(
-            "qomariasiti17@gmail.com",
-            toEmail,
-            subject,
-            body);
+        smtp.EnableSsl = true;
 
+        using var mail =
+            new MailMessage(
+                "qomariasiti17@gmail.com",
+                toEmail,
+                subject,
+                body);
+
+        // Lampiran opsional (mis. PDF Nota Dinas). Dilewati bila path kosong / file tidak ada.
         if (!string.IsNullOrWhiteSpace(attachmentPath) && File.Exists(attachmentPath))
-        {
             mail.Attachments.Add(new Attachment(attachmentPath));
-        }
 
         await smtp.SendMailAsync(mail);
     }

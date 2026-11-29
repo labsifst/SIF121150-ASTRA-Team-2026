@@ -66,9 +66,9 @@ public class MahasiswaController : BaseDashboardController
             HeroSubtitle = "Lihat daftar ruang, cek detail ketersediaan, lalu ajukan peminjaman dari slot yang masih kosong.",
             Stats =
             [
-                new StatCardViewModel { Title = "Pengajuan aktif", Value = activeReservations.Count.ToString("D2"), Subtitle = $"{history.Count} total pengajuan tercatat", Tone = "orange" },
-                new StatCardViewModel { Title = "Ruang tersedia", Value = activeRooms.Count.ToString(), Subtitle = "Berdasarkan data ruangan aktif", Tone = "green" },
-                new StatCardViewModel { Title = "Dikembalikan (Revisi)", Value = needRevision.Count.ToString("D2"), Subtitle = "Perbaiki lalu ajukan ulang di menu Riwayat", Tone = "purple" }
+                new StatCardViewModel { Title = "Pengajuan aktif", Value = activeReservations.Count.ToString("D2"), Subtitle = $"{history.Count} total pengajuan tercatat", Tone = "orange", Icon = "file-text" },
+                new StatCardViewModel { Title = "Ruang tersedia", Value = activeRooms.Count.ToString(), Subtitle = "Berdasarkan data ruangan aktif", Tone = "green", Icon = "door" },
+                new StatCardViewModel { Title = "Dikembalikan (Revisi)", Value = needRevision.Count.ToString("D2"), Subtitle = "Perbaiki lalu ajukan ulang di menu Riwayat", Tone = "purple", Icon = "rotate-ccw" }
             ],
             Rooms = activeRooms.Select(BuildRoomItem).ToList()
         };

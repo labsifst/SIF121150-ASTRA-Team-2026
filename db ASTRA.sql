@@ -740,47 +740,277 @@ VALUES
      'Hubungi tim media FST untuk peminjaman.')
 ON CONFLICT (room_name) DO NOTHING;
 
-COMMIT;
 
--- ============================================================
--- RINGKASAN DATABASE ASTRA v2
--- ============================================================
---
--- TABEL (9):
---   roles           → 4 role pengguna sistem
---   users           → akun semua pengguna
---   sessions        → token autentikasi login
---   rooms           → 42 ruangan FST (kapasitas range)
---   reservations    → pengajuan peminjaman ruangan
---   schedules       → kalender visual per ruangan
---   saw_criteria    → 2 kriteria SAW
---   saw_scores      → detail perhitungan SAW per ruangan
---   approvals       → riwayat keputusan persetujuan
---
--- DIHAPUS DARI VERSI SEBELUMNYA:
---   facilities        → fasilitas dikelola terpusat akademik
---   room_facilities   → tidak relevan setelah facilities dihapus
---   notification_logs → implementasi belum ditentukan
---
--- VIEWS (3):
---   v_available_rooms      → ruangan aktif yang bisa dipinjam
---   v_active_reservations  → reservasi yang sedang berjalan
---   v_room_daily_usage     → pemakaian ruangan per hari
---
--- FUNGSI (4):
---   fn_is_time_overlapping → cek tumpang tindih dua interval waktu
---   fn_detect_collision    → kembalikan daftar reservasi yang bentrok
---   fn_get_free_hours      → hitung jam bebas ruangan (untuk SAW)
---   fn_capacity_fit        → hitung skor kesesuaian kapasitas (untuk SAW)
---
--- INDEX KRITIS:
---   idx_res_collision → (room_id, reservation_date, start_time, end_time)
---                       Composite index untuk collision detection cepat
---
--- ATURAN BISNIS (dari data historis FST UINSA 2024-2025):
---   1. Jam kegiatan dibatasi 05:00 - 17:00 (CHECK constraint)
---   2. Laboratorium wajib izin kalab (requires_lab_permit)
---   3. R.9.5, Studio TA Lt.3 Selatan dinonaktifkan
---   4. availability bobot 0.6, capacity_fit bobot 0.4
---   5. group_id untuk pengajuan multi-ruangan (45% kasus 2025)
--- ============================================================
+CREATE TABLE IF NOT EXISTS public."__EFMigrationsHistory"
+(
+    "MigrationId" character varying(150) COLLATE pg_catalog."default" NOT NULL,
+    "ProductVersion" character varying(32) COLLATE pg_catalog."default" NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+
+CREATE TABLE IF NOT EXISTS public.approvals
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    reservation_id uuid NOT NULL,
+    approver_id uuid NOT NULL,
+    status text COLLATE pg_catalog."default" NOT NULL,
+    notes text COLLATE pg_catalog."default",
+    action_date timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT approvals_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS public.reservations
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    group_id uuid,
+    user_id uuid NOT NULL,
+    room_id uuid NOT NULL,
+    nim character varying(20) COLLATE pg_catalog."default",
+    semester integer,
+    prodi character varying(100) COLLATE pg_catalog."default",
+    organization character varying(150) COLLATE pg_catalog."default",
+    activity_name character varying(200) COLLATE pg_catalog."default" NOT NULL,
+    activity_type activity_type NOT NULL DEFAULT 'lainnya'::activity_type,
+    participant_count integer NOT NULL,
+    reservation_date date NOT NULL,
+    start_time time without time zone NOT NULL,
+    end_time time without time zone NOT NULL,
+    no_surat character varying(100) COLLATE pg_catalog."default",
+    tanggal_surat date,
+    document_path text COLLATE pg_catalog."default",
+    status reservation_status NOT NULL DEFAULT 'diajukan'::reservation_status,
+    saw_score numeric(10, 4),
+    rejection_reason text COLLATE pg_catalog."default",
+    notes text COLLATE pg_catalog."default",
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    proposal_path text COLLATE pg_catalog."default",
+    signature_path text COLLATE pg_catalog."default",
+    "NodinNumber" text COLLATE pg_catalog."default",
+    "NodinPath" text COLLATE pg_catalog."default",
+    CONSTRAINT reservations_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS public.roles
+(
+    id serial NOT NULL,
+    role_name user_role NOT NULL,
+    description text COLLATE pg_catalog."default",
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT roles_pkey PRIMARY KEY (id),
+    CONSTRAINT roles_role_name_key UNIQUE (role_name)
+);
+
+CREATE TABLE IF NOT EXISTS public.rooms
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    room_name character varying(100) COLLATE pg_catalog."default" NOT NULL,
+    room_code character varying(20) COLLATE pg_catalog."default",
+    room_type room_type NOT NULL DEFAULT 'ruang_kelas'::room_type,
+    floor integer,
+    building character varying(50) COLLATE pg_catalog."default",
+    location character varying(150) COLLATE pg_catalog."default",
+    capacity_min integer NOT NULL DEFAULT 0,
+    capacity_default integer NOT NULL DEFAULT 0,
+    capacity_max integer NOT NULL DEFAULT 0,
+    is_active boolean NOT NULL DEFAULT true,
+    status room_status NOT NULL DEFAULT 'aktif'::room_status,
+    requires_lab_permit boolean NOT NULL DEFAULT false,
+    notes text COLLATE pg_catalog."default",
+    description text COLLATE pg_catalog."default",
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    image_urls text[] COLLATE pg_catalog."default" NOT NULL DEFAULT '{}'::text[],
+    CONSTRAINT rooms_pkey PRIMARY KEY (id),
+    CONSTRAINT rooms_room_name_key UNIQUE (room_name)
+);
+
+CREATE TABLE IF NOT EXISTS public.saw_criteria
+(
+    id serial NOT NULL,
+    name character varying(100) COLLATE pg_catalog."default" NOT NULL,
+    weight numeric(5, 4) NOT NULL,
+    description text COLLATE pg_catalog."default",
+    is_active boolean NOT NULL DEFAULT true,
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT saw_criteria_pkey PRIMARY KEY (id),
+    CONSTRAINT saw_criteria_name_key UNIQUE (name)
+);
+
+CREATE TABLE IF NOT EXISTS public.saw_scores
+(
+    room_id uuid NOT NULL,
+    criteria_id integer NOT NULL,
+    participant_count_ref integer,
+    reservation_id uuid,
+    raw_value numeric(10, 4) NOT NULL,
+    normalized_value numeric(10, 4),
+    weighted_score numeric(10, 4),
+    calculated_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT saw_scores_pkey PRIMARY KEY (room_id, criteria_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.schedules
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    room_id uuid NOT NULL,
+    slot_date date NOT NULL,
+    start_time time without time zone NOT NULL,
+    end_time time without time zone NOT NULL,
+    status slot_status NOT NULL DEFAULT 'tersedia'::slot_status,
+    label character varying(150) COLLATE pg_catalog."default",
+    reservation_id uuid,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT schedules_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS public.sessions
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    user_id uuid NOT NULL,
+    token text COLLATE pg_catalog."default" NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT sessions_pkey PRIMARY KEY (id),
+    CONSTRAINT sessions_token_key UNIQUE (token)
+);
+
+CREATE TABLE IF NOT EXISTS public.users
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    username character varying(50) COLLATE pg_catalog."default" NOT NULL,
+    full_name character varying(100) COLLATE pg_catalog."default" NOT NULL,
+    password text COLLATE pg_catalog."default" NOT NULL,
+    email character varying(150) COLLATE pg_catalog."default" NOT NULL,
+    phone_number character varying(20) COLLATE pg_catalog."default",
+    profile_picture_path text COLLATE pg_catalog."default",
+    role_id integer NOT NULL,
+    is_active boolean NOT NULL DEFAULT true,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    nim character varying(20) COLLATE pg_catalog."default",
+    nip character varying(30) COLLATE pg_catalog."default",
+    CONSTRAINT users_pkey PRIMARY KEY (id),
+    CONSTRAINT users_email_key UNIQUE (email),
+    CONSTRAINT users_nim_unique UNIQUE (nim),
+    CONSTRAINT users_nip_unique UNIQUE (nip),
+    CONSTRAINT users_username_key UNIQUE (username)
+);
+
+ALTER TABLE IF EXISTS public.approvals
+    ADD CONSTRAINT approvals_approver_id_fkey FOREIGN KEY (approver_id)
+    REFERENCES public.users (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE NO ACTION;
+CREATE INDEX IF NOT EXISTS idx_approval_approver
+    ON public.approvals(approver_id);
+
+
+ALTER TABLE IF EXISTS public.approvals
+    ADD CONSTRAINT approvals_reservation_id_fkey FOREIGN KEY (reservation_id)
+    REFERENCES public.reservations (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS idx_approval_res
+    ON public.approvals(reservation_id);
+
+
+ALTER TABLE IF EXISTS public.reservations
+    ADD CONSTRAINT reservations_room_id_fkey FOREIGN KEY (room_id)
+    REFERENCES public.rooms (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE NO ACTION;
+CREATE INDEX IF NOT EXISTS idx_res_room
+    ON public.reservations(room_id);
+
+
+ALTER TABLE IF EXISTS public.reservations
+    ADD CONSTRAINT reservations_user_id_fkey FOREIGN KEY (user_id)
+    REFERENCES public.users (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE NO ACTION;
+CREATE INDEX IF NOT EXISTS idx_res_user
+    ON public.reservations(user_id);
+
+
+ALTER TABLE IF EXISTS public.saw_scores
+    ADD CONSTRAINT saw_scores_criteria_id_fkey FOREIGN KEY (criteria_id)
+    REFERENCES public.saw_criteria (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE CASCADE;
+
+
+ALTER TABLE IF EXISTS public.saw_scores
+    ADD CONSTRAINT saw_scores_reservation_id_fkey FOREIGN KEY (reservation_id)
+    REFERENCES public.reservations (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE SET NULL;
+
+
+ALTER TABLE IF EXISTS public.saw_scores
+    ADD CONSTRAINT saw_scores_room_id_fkey FOREIGN KEY (room_id)
+    REFERENCES public.rooms (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE CASCADE;
+
+
+ALTER TABLE IF EXISTS public.schedules
+    ADD CONSTRAINT schedules_reservation_id_fkey FOREIGN KEY (reservation_id)
+    REFERENCES public.reservations (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE SET NULL;
+
+
+ALTER TABLE IF EXISTS public.schedules
+    ADD CONSTRAINT schedules_room_id_fkey FOREIGN KEY (room_id)
+    REFERENCES public.rooms (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE CASCADE;
+
+
+ALTER TABLE IF EXISTS public.sessions
+    ADD CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id)
+    REFERENCES public.users (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS idx_sessions_user
+    ON public.sessions(user_id);
+
+
+ALTER TABLE IF EXISTS public.users
+    ADD CONSTRAINT users_role_id_fkey FOREIGN KEY (role_id)
+    REFERENCES public.roles (id) MATCH SIMPLE
+    ON UPDATE NO ACTION
+    ON DELETE NO ACTION;
+CREATE INDEX IF NOT EXISTS idx_users_role
+    ON public.users(role_id);
+
+-- Menambah status "dikembalikan" (revisi) pada enum reservation_status.
+-- Jalankan SEKALI di database ASTRA (di luar transaksi bila PostgreSQL < 12).
+ALTER TYPE reservation_status ADD VALUE IF NOT EXISTS 'dikembalikan';
+
+-- Data lama: revisi sebelumnya dicatat sebagai baris 'diajukan' yang berisi catatan staf
+-- (dan mengisi rejection_reason). Ubah menjadi 'dikembalikan' agar konsisten.
+-- Aman dijalankan setelah ALTER TYPE di atas ter-commit.
+UPDATE approvals a
+SET status = 'dikembalikan'
+WHERE a.status = 'diajukan'
+  AND a.notes IS NOT NULL
+  AND EXISTS (
+        SELECT 1 FROM reservations r
+        WHERE r.id = a.reservation_id
+          AND r.rejection_reason IS NOT NULL
+          AND r.rejection_reason = a.notes)
+  AND NOT EXISTS (
+        SELECT 1 FROM approvals a2
+        WHERE a2.reservation_id = a.reservation_id
+          AND a2.action_date > a.action_date
+          AND a2.status IN ('disetujui','ditolak'));
+
+-- Alasan penolakan hanya untuk pengajuan yang benar-benar ditolak.
+UPDATE reservations r
+SET rejection_reason = NULL
+WHERE r.rejection_reason IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.reservation_id = r.id AND a.status = 'ditolak');
+
+END;

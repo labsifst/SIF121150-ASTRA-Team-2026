@@ -83,12 +83,14 @@ public abstract class BaseDashboardController : Controller
             {
                 Item("D", "Dashboard",          "Index"),
                 Item("V", "Verifikasi Dokumen", "Verification"),
-                Item("R", "Data Ruangan",       "Rooms")
+                Item("R", "Data Ruangan",       "Rooms"),
+                Item("N", "Antrean Nota Dinas", "NodinQueue")
             }),
             "Wadek3" => Build(currentAction, "Wadek3", new[]
             {
-                Item("D", "Dashboard", "Index"),
-                Item("L", "Laporan",     "Reports")
+                Item("D", "Dashboard",    "Index"),
+                Item("P", "Persetujuan",  "Approval"),
+                Item("L", "Laporan & Statistik", "Reports")
             }),
             "Kabag" => Build(currentAction, "Kabag", new[]
             {

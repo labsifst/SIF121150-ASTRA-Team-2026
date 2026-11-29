@@ -1,98 +1,118 @@
 @model WadekDashboardViewModel
 @{
-    ViewData["Title"] = "Dashboard Wadek 3";
-    ViewData["PageSubtitle"] = "Memantau antrean peminjaman dan memberi keputusan akhir persetujuan peminjaman ruangan.";
+    ViewData["Title"] = "Dashboard Wakil Dekan 3";
+    ViewData["PageSubtitle"] = "Pantau dan putuskan permohonan peminjaman sarana prasarana kegiatan kemahasiswaan Fakultas Sains dan Teknologi.";
 }
 
-<section class="stack-lg">
+<section class="management-dashboard">
+    <section class="management-hero">
+        <div class="management-hero-copy">
+            <span class="management-eyebrow"><span></span> Portal Disposisi &amp; Pengesahan Pimpinan</span>
+            <h1>Selamat Datang, Wakil Dekan 3</h1>
+            <p>Pantau dan putuskan permohonan peminjaman sarana prasarana kegiatan ormawa &amp; kemahasiswaan Fakultas Sains dan Teknologi UINSA.</p>
+        </div>
+        <div class="management-hero-actions">
+            <a asp-action="Approval" class="btn btn-light"><i class="bi bi-lightning-charge"></i> Antrean Persetujuan</a>
+            <a asp-action="ExportCsv" class="btn btn-hero-outline"><i class="bi bi-cloud-download"></i> Unduh Rekap</a>
+        </div>
+    </section>
+
     @await Html.PartialAsync("/Views/Shared/Partials/_StatCards.cshtml", Model.Stats)
 
-    <div class="panel">
-        <div class="panel-header">
-            <div>
-                <h3>Antrean Persetujuan Peminjaman</h3>
-                <p>Pengajuan yang sudah diverifikasi dan menunggu keputusan Wakil Dekan 3, urut berdasarkan prioritas.</p>
+    <div class="management-content-grid">
+        <section class="panel management-queue-panel">
+            <div class="panel-header">
+                <div>
+                    <span class="section-kicker">Perlu Tindakan</span>
+                    <h3>Antrean Persetujuan Peminjaman</h3>
+                    <p>Permohonan yang sudah diverifikasi staf dan menunggu keputusan Wakil Dekan III.</p>
+                </div>
+                <a asp-action="Approval" class="btn btn-primary"><i class="bi bi-list-check"></i> Lihat Antrean</a>
             </div>
-            <a asp-action="Approval" class="btn btn-secondary">Buka menu Persetujuan</a>
-        </div>
 
-        @if (Model.QueueItems.Count == 0)
-        {
-            <div class="callout success">Tidak ada pengajuan yang menunggu keputusan saat ini.</div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="app-table">
-                    <thead>
-                        <tr>
-                            <th>Pemohon</th>
-                            <th>Kegiatan</th>
-                            <th>Ruang</th>
-                            <th>Status</th>
-                            <th>Tanggal &amp; Waktu</th>
-                            <th>Prioritas</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.QueueItems)
-                        {
-                            <tr style="cursor:pointer;" onclick="fnBukaApproval('@item.ReservationId')">
-                                <td>@item.Applicant<br /><small class="muted">@item.Unit</small></td>
-                                <td>@item.Activity</td>
-                                <td>@item.Room</td>
-                                <td><span class="badge @item.StatusBadge">@item.Status</span></td>
-                                <td>@item.EventDate<br /><small class="muted">@item.Time</small></td>
-                                <td><span class="badge @item.PriorityBadge" title="@item.PriorityReason">@item.Priority</span></td>
+            @if (Model.QueueItems.Count == 0)
+            {
+                <div class="callout success">Tidak ada pengajuan yang menunggu keputusan saat ini.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="app-table management-table">
+                        <thead>
+                            <tr>
+                                <th>Pemohon &amp; Ormawa</th>
+                                <th>Nama Kegiatan</th>
+                                <th>Ruangan</th>
+                                <th>Status Staf</th>
+                                <th>Jadwal Acara</th>
+                                <th></th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.QueueItems)
+                            {
+                                <tr onclick="fnBukaApproval('@item.ReservationId')" tabindex="0" role="link" onkeydown="if(event.key==='Enter') fnBukaApproval('@item.ReservationId')">
+                                    <td><strong>@item.Applicant</strong><small>@item.Unit</small></td>
+                                    <td>@item.Activity</td>
+                                    <td><span class="room-chip"><i class="bi bi-geo-alt"></i> @item.Room</span></td>
+                                    <td><span class="badge @item.StatusBadge">@item.Status</span></td>
+                                    <td>@item.EventDate<small>@item.Time</small></td>
+                                    <td><a asp-action="Approval" asp-route-reservationId="@item.ReservationId" class="table-action">Disposisi <i class="bi bi-arrow-up-right"></i></a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="management-panel-foot">
+                <span><i class="bi bi-shield-check"></i> Protokol pengesahan Wadek 3</span>
+                <p>Kegiatan mahasiswa melewati pukul 21.00 WIB wajib menyertakan surat izin bermaterai dan rekomendasi Dosen Pembina Ormawa.</p>
             </div>
-        }
+        </section>
+
+        <aside class="management-side-stack">
+            <section class="panel management-util-card">
+                <div class="panel-header">
+                    <div><h3><i class="bi bi-pie-chart"></i> Utilisasi Fasilitas</h3><p>Ringkasan pemakaian ruang</p></div>
+                </div>
+                <div class="util-empty">
+                    <div class="util-ring"><strong>—</strong><span>Data utilisasi</span></div>
+                    <p>Ringkasan pemanfaatan fasilitas tersedia pada menu Laporan &amp; Statistik.</p>
+                    <a asp-action="Reports">Buka laporan <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </section>
+            <section class="panel management-protocol">
+                <i class="bi bi-shield-check"></i>
+                <div><strong>Catatan Protokol</strong><p>Pastikan kelengkapan dokumen dan hasil verifikasi staf ditinjau sebelum keputusan diterbitkan.</p></div>
+            </section>
+        </aside>
     </div>
 
-    @await Html.PartialAsync("/Views/Shared/Partials/_PriorityLegend.cshtml")
-</section>
-<section class="panel">
-    <div class="panel-header">
-        <div>
-            <h3>Riwayat Keputusan</h3>
-            <p>Pengajuan yang sudah diputuskan Wakil Dekan 3 (disetujui, ditolak, atau dikembalikan untuk revisi).</p>
+    <section class="panel management-history">
+        <div class="panel-header">
+            <div><h3>Riwayat Keputusan Terakhir</h3><p>Permohonan yang telah disetujui, ditolak, atau dikembalikan oleh Wakil Dekan III.</p></div>
+            <a asp-action="Reports" class="table-action">Lihat Laporan <i class="bi bi-arrow-right"></i></a>
         </div>
-    </div>
-
-    <div class="table-responsive">
-        <table class="app-table">
-            <thead>
-                <tr>
-                    <th>Pemohon</th>
-                    <th>Kegiatan</th>
-                    <th>Ruang</th>
-                    <th>Status</th>
-                    <th>Tanggal Keputusan</th>
-                </tr>
-            </thead>
-
-            <tbody>
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead><tr><th>Pemohon</th><th>Nama Kegiatan</th><th>Ruang</th><th>Keputusan</th><th>Waktu Keputusan</th></tr></thead>
+                <tbody>
                 @foreach (var item in Model.ApprovalHistory)
                 {
-                    <tr style="cursor:pointer;"
-                        data-applicant="@item.Applicant" data-activity="@item.Activity" data-room="@item.Room"
+                    <tr style="cursor:pointer;" data-applicant="@item.Applicant" data-activity="@item.Activity" data-room="@item.Room"
                         data-unit="@item.Unit" data-time="@item.TimeRange" data-status="@item.Status"
-                        data-note="@item.Note" data-date="@item.Date"
-                        onclick="fnDetailRiwayat(this)">
-                        <td>@item.Applicant</td>
-                        <td>@item.Activity</td>
-                        <td>@item.Room</td>
-                        <td><span class="badge @item.StatusBadge">@item.Status</span></td>
-                        <td>@item.Date</td>
+                        data-note="@item.Note" data-date="@item.Date" onclick="fnDetailRiwayat(this)">
+                        <td><strong>@item.Applicant</strong><small>@item.Unit</small></td>
+                        <td>@item.Activity</td><td><span class="room-chip">@item.Room</span></td>
+                        <td><span class="badge @item.StatusBadge">@item.Status</span></td><td>@item.Date</td>
                     </tr>
                 }
-            </tbody>
-        </table>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </section>
+
 @section Scripts {
     <script>
         function fnBukaApproval(id) {
@@ -123,4 +143,4 @@
             $('#astraModalBody').empty().append($card);
         }
     </script>
-}
+}

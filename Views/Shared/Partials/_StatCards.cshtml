@@ -4,6 +4,10 @@
     @foreach (var stat in Model)
     {
         <div class="stat-card @stat.Tone">
+            @if (!string.IsNullOrWhiteSpace(stat.Icon))
+            {
+                <span class="stat-icon">@Astra.Mvc.Helpers.UiIcons.Svg(stat.Icon, 17)</span>
+            }
             <span class="stat-title">@stat.Title</span>
             <strong class="stat-value">@stat.Value</strong>
             <small class="stat-subtitle">@stat.Subtitle</small>

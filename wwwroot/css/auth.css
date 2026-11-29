@@ -1,0 +1,681 @@
+﻿/* =========================================================
+   ASTRA AUTHENTICATION UI
+   Shared styling for Login and Register
+   ========================================================= */
+
+:root {
+    --astra-orange: #F05A28;
+    --astra-orange-dark: #C2410C;
+    --astra-orange-hover: #D9481A;
+    --astra-orange-light: #FFF7ED;
+    --astra-emerald: #047857;
+    --astra-navy: #0F172A;
+    --astra-text: #334155;
+    --astra-muted: #64748B;
+    --astra-border: #E2E8F0;
+    --astra-danger: #B91C1C;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    font-size: 16px;
+    background: #FFFFFF !important;
+}
+
+/* =========================================================
+   BODY
+   ========================================================= */
+
+body.astra-auth-body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    color: var(--astra-text);
+    background: #FFFFFF !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================================
+   MAIN WRAPPER
+   Background putih polos
+   ========================================================= */
+
+.astra-auth-page {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    background: #FFFFFF !important;
+}
+
+    /* Menghilangkan dekorasi oranye dan hijau */
+
+    .astra-auth-page::before,
+    .astra-auth-page::after {
+        display: none !important;
+        content: none !important;
+    }
+
+/* =========================================================
+   INSTITUTIONAL HEADER
+   ========================================================= */
+
+.astra-auth-header {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: relative;
+    z-index: 2;
+}
+
+.astra-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* LOGO FST */
+
+.astra-brand-logo {
+    width: auto;
+    height: 72px;
+    border-radius: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+}
+
+    .astra-brand-logo img {
+        display: block;
+        width: auto;
+        height: 100%;
+        max-width: none;
+        object-fit: contain;
+        padding: 0;
+        background: transparent !important;
+        border: none;
+        border-radius: 0;
+    }
+
+.astra-brand-logo-text {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    background: transparent;
+    color: var(--astra-emerald);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12px;
+}
+
+    .astra-brand-logo-text span {
+        color: #FCD34D;
+    }
+
+.astra-brand-info {
+    min-width: 0;
+}
+
+.astra-brand-title {
+    margin: 0;
+    color: #1E293B;
+    font-size: clamp(11px, 1.5vw, 14px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.5;
+}
+
+.astra-brand-subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #64748B;
+    font-weight: 500;
+}
+
+.astra-accreditation {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #047857;
+    font-size: 10px;
+    text-transform: none;
+    letter-spacing: 0;
+    vertical-align: middle;
+}
+
+/* SSO STATUS */
+
+.astra-auth-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 8px 12px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.astra-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   MAIN CONTENT
+   ========================================================= */
+
+.astra-auth-main {
+    width: 100%;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px clamp(16px, 4vw, 32px);
+    position: relative;
+    z-index: 1;
+}
+
+.astra-auth-card {
+    width: 100%;
+    max-width: 460px;
+    padding: clamp(24px, 5vw, 40px);
+    background: #FFFFFF;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.045);
+    transition: box-shadow 0.2s ease;
+}
+
+    .astra-auth-card:hover {
+        box-shadow: 0 22px 55px rgba(15, 23, 42, 0.07);
+    }
+
+    .astra-auth-card.register-card {
+        max-width: 520px;
+    }
+
+/* =========================================================
+   AUTH HEADER AND ASTRA LOGO
+   ========================================================= */
+
+.astra-auth-card-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+/* LOGO ASTRA TANPA BACKGROUND */
+
+.astra-auth-emblem {
+    width: 90px;
+    height: 90px;
+    border-radius: 0;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    position: relative;
+}
+
+    .astra-auth-emblem img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        padding: 0;
+        background: transparent !important;
+        border: none;
+        border-radius: 0;
+    }
+
+    /* Titik status hijau */
+
+    .astra-auth-emblem::after {
+        content: "";
+        width: 14px;
+        height: 14px;
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        background: #10B981;
+        border: 2px solid #FFFFFF;
+        border-radius: 50%;
+    }
+
+.astra-auth-title {
+    margin: 0;
+    font-size: clamp(21px, 4vw, 26px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #0F172A;
+}
+
+.astra-auth-description {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #64748B;
+}
+
+.astra-auth-tagline {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--astra-orange-dark);
+    font-weight: 700;
+}
+
+/* =========================================================
+   FORM
+   ========================================================= */
+
+.astra-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+    .astra-auth-form .form-group {
+        margin: 0;
+    }
+
+.astra-auth-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: #334155;
+}
+
+    .astra-auth-label .required {
+        color: #F43F5E;
+    }
+
+/* INPUT */
+
+.astra-auth-input,
+.astra-auth-form input.input,
+.astra-auth-form input.form-control {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 14px;
+    border-radius: 9px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    outline: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+    .astra-auth-input::placeholder,
+    .astra-auth-form input::placeholder {
+        color: #94A3B8;
+    }
+
+    .astra-auth-input:focus,
+    .astra-auth-form input.input:focus,
+    .astra-auth-form input.form-control:focus {
+        border-color: var(--astra-orange);
+        box-shadow: 0 0 0 3px rgba(240, 90, 40, 0.15);
+    }
+
+    .astra-auth-input:disabled,
+    .astra-auth-form input:disabled {
+        background: #F1F5F9;
+        cursor: not-allowed;
+    }
+
+/* VALIDATION */
+
+.astra-auth-validation {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #DC2626;
+}
+
+    .astra-auth-validation:empty {
+        display: none;
+    }
+
+/* ALERT */
+
+.astra-auth-summary,
+.astra-auth-alert {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+    .astra-auth-summary,
+    .astra-auth-alert.error {
+        color: #B91C1C;
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+    }
+
+    .astra-auth-alert.success {
+        color: #166534;
+        background: #DCFCE7;
+        border: 1px solid #BBF7D0;
+    }
+
+/* =========================================================
+   BUTTON
+   ========================================================= */
+
+.astra-auth-button {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 9px;
+    background: var(--astra-orange);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.15);
+    transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+    .astra-auth-button:hover {
+        background: var(--astra-orange-hover);
+        box-shadow: 0 6px 16px rgba(249, 115, 22, 0.23);
+    }
+
+    .astra-auth-button:active {
+        transform: scale(0.99);
+    }
+
+    .astra-auth-button:focus-visible {
+        outline: 3px solid rgba(240, 90, 40, 0.3);
+        outline-offset: 3px;
+    }
+
+    .astra-auth-button:disabled {
+        opacity: 0.7;
+        cursor: wait;
+    }
+
+/* =========================================================
+   FOOTER LINKS
+   ========================================================= */
+
+.astra-auth-links {
+    margin: 20px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: #64748B;
+    line-height: 1.8;
+}
+
+    .astra-auth-links a {
+        color: var(--astra-orange-dark);
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .astra-auth-links a:hover {
+            color: var(--astra-orange-hover);
+            text-decoration: underline;
+        }
+
+.astra-auth-divider {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #F1F5F9;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #64748B;
+}
+
+/* =========================================================
+   INSTITUTIONAL FOOTER
+   ========================================================= */
+
+.astra-auth-footer {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 18px clamp(16px, 3vw, 40px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 2;
+    border-top: 1px solid rgba(226, 232, 240, 0.65);
+    color: #64748B;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+    .astra-auth-footer p {
+        margin: 0;
+    }
+
+.astra-auth-footer-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #94A3B8;
+    text-align: right;
+}
+
+/* =========================================================
+   RESPONSIVE - TABLET AND MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+    .astra-auth-header {
+        width: 100%;
+        max-width: none;
+        padding: 16px 18px;
+    }
+
+    .astra-auth-status {
+        padding: 7px 9px;
+        font-size: 10px;
+    }
+
+    /* Logo FST mobile */
+    .astra-brand-logo {
+        width: auto !important;
+        height: 52px !important;
+    }
+
+    /* Nama fakultas sudah ada di dalam logo */
+    .astra-brand-info {
+        display: none;
+    }
+
+    .astra-brand {
+        gap: 9px;
+    }
+
+    .astra-brand-subtitle {
+        font-size: 11px;
+    }
+
+    /* Logo ASTRA mobile */
+    .astra-auth-emblem {
+        width: 76px;
+        height: 76px;
+        margin-bottom: 14px;
+    }
+
+    .astra-auth-main {
+        padding: 16px;
+        align-items: flex-start;
+    }
+
+    .astra-auth-card {
+        padding: 24px 20px;
+        border-radius: 16px;
+    }
+
+    .astra-auth-card-header {
+        margin-bottom: 22px;
+    }
+
+    .astra-auth-footer {
+        width: 100%;
+        padding: 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: left;
+        gap: 8px;
+    }
+
+    .astra-auth-footer-meta {
+        justify-content: flex-start;
+        text-align: left;
+        gap: 6px;
+    }
+}
+
+/* =========================================================
+   SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 380px) {
+
+    .astra-auth-status {
+        display: none;
+    }
+
+    .astra-auth-card {
+        padding: 22px 16px;
+    }
+
+    .astra-auth-title {
+        font-size: 21px;
+    }
+
+    .astra-brand-logo {
+        width: auto !important;
+        height: 44px !important;
+    }
+
+    .astra-brand-title {
+        font-size: 10px;
+    }
+}
+
+/* =========================================================
+   SHORT SCREEN / ZOOM RESILIENCE
+   ========================================================= */
+
+@media (max-height: 700px) and (min-width: 601px) {
+
+    .astra-auth-main {
+        align-items: flex-start;
+        padding-top: 20px;
+        padding-bottom: 20px;
+    }
+
+    .astra-auth-card-header {
+        margin-bottom: 20px;
+    }
+
+    .astra-auth-emblem {
+        width: 54px;
+        height: 54px;
+        margin-bottom: 12px;
+    }
+
+    .astra-auth-footer {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+}
+
+/* =========================================================
+   ACCESSIBILITY - REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* =========================================================
+   FINAL OVERRIDE
+   Memastikan background tetap putih
+   ========================================================= */
+
+html,
+body.astra-auth-body,
+.astra-auth-page {
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+}
+
+    .astra-auth-page::before,
+    .astra-auth-page::after {
+        display: none !important;
+        content: none !important;
+    }

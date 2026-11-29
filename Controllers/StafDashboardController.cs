@@ -36,16 +36,16 @@ public class StaffAkademikController : BaseDashboardController
             r.Approvals.Any(a => a.Status == "diverifikasi"));
 
         // Antrean sudah diurutkan berdasarkan prioritas (tanggal kegiatan + jenis pemohon) — lihat PriorityPolicy
-        var sortedPending = pending.Take(10).ToList();
+        var sortedPending = pending.ToList();
         var today = PriorityPolicy.TodayWib();
 
         var vm = new StaffDashboardViewModel
         {
             Stats =
             [
-                new StatCardViewModel { Title = "Menunggu verifikasi", Value = pending.Count.ToString("D2"), Subtitle = "Antrean dokumen masuk", Tone = "orange" },
-                new StatCardViewModel { Title = "Ruang aktif", Value = rooms.Count(r => r.IsActive).ToString(), Subtitle = $"{rooms.Count(r => !r.IsActive)} ruang tidak layak", Tone = "green" },
-                new StatCardViewModel { Title = "Sudah diverifikasi", Value = sudahDiverifikasi.ToString("D2"), Subtitle = "Diteruskan ke Wakil Dekan 3", Tone = "purple" }
+                new StatCardViewModel { Title = "Menunggu verifikasi", Value = pending.Count.ToString("D2"), Subtitle = "Antrean dokumen masuk", Tone = "orange", Icon = "clipboard-clock" },
+                new StatCardViewModel { Title = "Ruang aktif", Value = rooms.Count(r => r.IsActive).ToString(), Subtitle = $"{rooms.Count(r => !r.IsActive)} ruang tidak layak", Tone = "green", Icon = "building" },
+                new StatCardViewModel { Title = "Sudah diverifikasi", Value = sudahDiverifikasi.ToString("D2"), Subtitle = "Diteruskan ke Wakil Dekan 3", Tone = "purple", Icon = "check-circle" }
             ],
             QueueItems = sortedPending.Select(r =>
             {
@@ -64,7 +64,10 @@ public class StaffAkademikController : BaseDashboardController
                     PriorityBadge = priority.Badge,
                     PriorityReason = priority.Reason,
                     TimeRange = $"{r.StartTime:HH\\:mm} - {r.EndTime:HH\\:mm}",
-                    Date = WibDateTimeHelper.Format(r.CreatedAt)
+                    Date = WibDateTimeHelper.Format(r.CreatedAt),
+                    EventDate = FormatIdDate(r.ReservationDate.Day, r.ReservationDate.Month, r.ReservationDate.Year),
+                    EventDateSort = r.ReservationDate.ToString("yyyyMMdd"),
+                    SubmittedSort = r.CreatedAt.ToString("yyyyMMddHHmmss")
                 };
             }).ToList(),
             ApprovedAgenda = pending
@@ -92,6 +95,33 @@ public class StaffAkademikController : BaseDashboardController
         };
 
         return View(vm);
+    }
+
+    public async Task<IActionResult> NodinQueue()
+    {
+        ConfigureShell("StaffAkademik", nameof(NodinQueue));
+        var reservations = await _approvalSvc.GetApprovedWithoutNodinAsync();
+        var vm = reservations.Select(r => new NodinQueueItemViewModel
+        {
+            ReservationId = r.Id,
+            Applicant = r.User?.FullName ?? "-",
+            Activity = r.ActivityName,
+            Room = r.Room?.RoomName ?? "-",
+            EventDate = r.ReservationDate.ToString("dd MMMM yyyy")
+        }).ToList();
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> IssueNodin(Guid reservationId, string nodinNumber)
+    {
+        if (CurrentUserId() == Guid.Empty) return Unauthorized();
+        var result = await _approvalSvc.IssueNodinAsync(reservationId, nodinNumber);
+        TempData[result.Ok ? "Success" : "Error"] = result.Ok
+            ? "Nota Dinas berhasil diterbitkan dan dikirim kepada pemohon."
+            : result.Error;
+        return RedirectToAction(nameof(NodinQueue));
     }
 
     public async Task<IActionResult> Verification(Guid? reservationId)
@@ -141,6 +171,15 @@ public class StaffAkademikController : BaseDashboardController
                 first.SignaturePath ?? ""
             }
             .Where(x => !string.IsNullOrWhiteSpace(x))
+            .ToList(),
+            DocumentItems = new[]
+            {
+                (Label: "Surat Peminjaman", Path: first.DocumentPath),
+                (Label: "Proposal Kegiatan", Path: first.ProposalPath),
+                (Label: "TTD Peminjam", Path: first.SignaturePath)
+            }
+            .Where(d => !string.IsNullOrWhiteSpace(d.Path))
+            .Select(d => new VerificationDocumentViewModel { Label = d.Label, Path = d.Path! })
             .ToList()
         };
 
@@ -159,9 +198,9 @@ public class StaffAkademikController : BaseDashboardController
         {
             Stats =
             [
-                new StatCardViewModel { Title = "Total ruang", Value = rooms.Count.ToString(), Subtitle = "Inventaris ruang fakultas", Tone = "default" },
-                new StatCardViewModel { Title = "Siap pakai", Value = layak.ToString(), Subtitle = "Ruang aktif dan dapat dipinjam", Tone = "green" },
-                new StatCardViewModel { Title = "Tidak layak", Value = tidakLayak.ToString(), Subtitle = "Gabungan maintenance/nonaktif", Tone = "red" }
+                new StatCardViewModel { Title = "Total ruang", Value = rooms.Count.ToString(), Subtitle = "Inventaris ruang fakultas", Tone = "default", Icon = "building" },
+                new StatCardViewModel { Title = "Siap pakai", Value = layak.ToString(), Subtitle = "Ruang aktif dan dapat dipinjam", Tone = "green", Icon = "check-circle" },
+                new StatCardViewModel { Title = "Tidak layak", Value = tidakLayak.ToString(), Subtitle = "Gabungan maintenance/nonaktif", Tone = "red", Icon = "alert" }
             ],
             Rooms = rooms.Select(r => new RoomInventoryItemViewModel
             {
@@ -484,6 +523,13 @@ List<IFormFile>? roomImages)
         });
     }
 
+    private static readonly string[] IdMonthsShort =
+        { "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des" };
+
+    // "25 Apr 2026" — tidak bergantung pada culture server.
+    private static string FormatIdDate(int day, int month, int year) =>
+        $"{day:00} {IdMonthsShort[Math.Clamp(month, 1, 12) - 1]} {year}";
+
     private static bool IsRoomActive(string? status) =>
         !string.Equals(status, "Tidak Layak", StringComparison.OrdinalIgnoreCase) &&
         !string.Equals(status, "Nonaktif", StringComparison.OrdinalIgnoreCase) &&
@@ -515,4 +561,4 @@ List<IFormFile>? roomImages)
         var descLine = lines.FirstOrDefault(line => line.StartsWith("Deskripsi:", StringComparison.OrdinalIgnoreCase));
         return descLine is null ? string.Empty : descLine.Replace("Deskripsi:", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
     }
-}
+}
