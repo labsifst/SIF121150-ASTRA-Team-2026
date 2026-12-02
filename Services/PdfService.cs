@@ -1,5 +1,6 @@
 using System.Globalization;
 using ASTRA.Models;
+using Astra.Mvc.Helpers;
 using Spire.Doc; 
 
 namespace ASTRA.Services;
@@ -17,11 +18,16 @@ public class PdfService
     {
         var templatePath = Path.Combine(_env.WebRootPath, "templates", "NodinTemplate.docx");
 
+        if (!File.Exists(templatePath))
+            throw new FileNotFoundException(
+                "Template Nota Dinas tidak ditemukan. Pastikan file wwwroot/templates/NodinTemplate.docx ikut ter-deploy.",
+                templatePath);
+
         Document document = new Document();
         document.LoadFromFile(templatePath);
 
         var culture = new CultureInfo("id-ID");
-        var tanggalNodin = DateTime.Now.ToString("dd MMMM yyyy", culture);
+        var tanggalNodin = WibDateTimeHelper.ToWib(DateTime.UtcNow).ToString("dd MMMM yyyy", culture);
         var tanggalSurat = reservation.CreatedAt.ToString("dd MMMM yyyy", culture);
         var jadwal = reservation.ReservationDate.ToString("dddd, dd MMMM yyyy", culture);
         var waktu = $"{reservation.StartTime:HH\\.mm} - {reservation.EndTime:HH\\.mm}";
@@ -47,4 +53,8 @@ public class PdfService
 
         return $"/uploads/nodin/{fileName}";
     }
+
+    /// <summary>Ubah path web (mis. /uploads/nodin/x.pdf) menjadi path fisik di wwwroot.</summary>
+    public string ToPhysicalPath(string webPath) =>
+        Path.Combine(_env.WebRootPath, webPath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
 }
