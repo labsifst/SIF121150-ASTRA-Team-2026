@@ -232,13 +232,13 @@
         }
 
         // Jendela jam peminjaman (harus sama dengan BookingHoursPolicy.cs):
-        // Senin-Jumat 16:00-18:00, Sabtu-Minggu 06:00-18:00
+        // Senin-Jumat 16:00-17:00, Sabtu-Minggu 06:00-17:00 (batas atas 17:00 sesuai database)
         function fnBookingWindow(dateStr) {
             var day = new Date(dateStr + 'T00:00:00').getDay();   // 0 = Minggu, 6 = Sabtu
             var weekend = (day === 0 || day === 6);
             return weekend
-                ? { start: '06:00', end: '18:00', message: 'Pada hari Sabtu dan Minggu, peminjaman hanya bisa pukul 06.00 - 18.00 WIB.' }
-                : { start: '16:00', end: '18:00', message: 'Pada hari Senin sampai Jumat, peminjaman hanya bisa pukul 16.00 - 18.00 WIB.' };
+                ? { start: '06:00', end: '17:00', message: 'Pada hari Sabtu dan Minggu, peminjaman hanya bisa pukul 06.00 - 17.00 WIB.' }
+                : { start: '16:00', end: '17:00', message: 'Pada hari Senin sampai Jumat, peminjaman hanya bisa pukul 16.00 - 17.00 WIB.' };
         }
 
         function fnSlotIsComplete() {

@@ -1,6 +1,4 @@
 using System.Text.RegularExpressions;
-using System.Drawing;
-using System.Drawing.Imaging;
 using Tesseract;
 using Docnet.Core;
 using Docnet.Core.Models;
@@ -33,213 +31,195 @@ public class OcrService
         _logger = logger;
     }
 
+    // Jumlah halaman maksimal yang dibaca & batas minimal teks agar text layer PDF dianggap cukup
+    private const int MaxPages = 3;
+    private const int MinTextLayerChars = 80;
+
     public async Task<OcrExtractionResult> ExtractAsync(
-    byte[] fileBytes,
-    string fileName)
+        byte[] fileBytes,
+        string fileName)
     {
         try
         {
-            var imageBytes =
-                await ConvertToPngBytesAsync(
-                    fileBytes,
-                    fileName);
+            var ext = Path.GetExtension(fileName).ToLowerInvariant();
+            string? text;
 
-            if (imageBytes == null)
+            if (ext == ".pdf")
             {
-                return Fail(
-                    "Dokumen tidak dapat diproses."
-                );
+                text = await ReadPdfTextAsync(fileBytes);
             }
-
-            var text = RunTesseract(imageBytes);
+            else if (ext is ".jpg" or ".jpeg" or ".png")
+            {
+                text = RunTesseract(new[] { fileBytes });
+            }
+            else
+            {
+                _logger.LogWarning("Format file {Ext} tidak didukung untuk OCR.", ext);
+                return Fail("Format file tidak didukung untuk pembacaan otomatis.");
+            }
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                return Fail(
-                    "OCR gagal membaca isi surat."
-                );
+                return Fail("OCR gagal membaca isi surat.");
             }
 
-            var result =
-                ParseStructuredFields(text);
-
-            result.Source = "tesseract";
-
-            result.Message =
-                "Surat berhasil diproses.";
-
+            var result = ParseStructuredFields(text);
+            result.Source = "ocr";
+            result.Message = "Surat berhasil diproses.";
             return result;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Gagal convert PDF ke image");
-
-            Console.WriteLine(ex.ToString());
-
-            return Fail(
-                "Terjadi kesalahan saat memproses surat."
-            );
+            _logger.LogError(ex, "Gagal memproses surat untuk OCR");
+            return Fail("Terjadi kesalahan saat memproses surat.");
         }
     }
-    private string? RunTesseract(byte[] imageBytes)
+
+    /// <summary>
+    /// PDF hasil export Word memiliki text layer, jadi teksnya dibaca langsung (lebih akurat & cepat).
+    /// Jika teks tidak cukup (PDF hasil scan), halaman dirender ke gambar lalu di-OCR.
+    /// </summary>
+    private Task<string?> ReadPdfTextAsync(byte[] pdfBytes)
+    {
+        using var docReader = DocLib.Instance.GetDocReader(pdfBytes, new PageDimensions(2000, 2000));
+
+        var pageCount = Math.Min(docReader.GetPageCount(), MaxPages);
+        _logger.LogInformation("PDF dibuka. Halaman dibaca: {Count}", pageCount);
+
+        // 1) Coba text layer
+        var layerText = new System.Text.StringBuilder();
+        for (var i = 0; i < pageCount; i++)
+        {
+            using var pageReader = docReader.GetPageReader(i);
+            layerText.AppendLine(pageReader.GetText());
+        }
+
+        var layer = layerText.ToString();
+        if (layer.Count(c => !char.IsWhiteSpace(c)) >= MinTextLayerChars)
+        {
+            _logger.LogInformation("Memakai text layer PDF ({Count} karakter)", layer.Length);
+            return Task.FromResult<string?>(layer);
+        }
+
+        // 2) Tidak ada text layer -> render halaman lalu OCR
+        var pages = new List<byte[]>();
+        for (var i = 0; i < pageCount; i++)
+        {
+            using var pageReader = docReader.GetPageReader(i);
+            pages.Add(BgraToPng(
+                pageReader.GetImage(),
+                pageReader.GetPageWidth(),
+                pageReader.GetPageHeight()));
+        }
+
+        return Task.FromResult(RunTesseract(pages));
+    }
+
+    /// <summary>
+    /// Docnet menghasilkan piksel BGRA dengan latar transparan. Dicampur ke latar putih agar teks
+    /// hitam terbaca, lalu dibungkus sebagai BMP 24-bit. Dibuat manual tanpa library tambahan,
+    /// sehingga jalan di Windows maupun Linux/Docker (System.Drawing tidak didukung di Linux).
+    /// </summary>
+    private static byte[] BgraToPng(byte[] bgra, int width, int height)
+    {
+        var rowSize = (width * 3 + 3) & ~3;          // setiap baris BMP dipadatkan ke kelipatan 4 byte
+        var dataSize = rowSize * height;
+        var fileSize = 54 + dataSize;
+        var bmp = new byte[fileSize];
+
+        // File header
+        bmp[0] = (byte)'B'; bmp[1] = (byte)'M';
+        BitConverter.GetBytes(fileSize).CopyTo(bmp, 2);
+        BitConverter.GetBytes(54).CopyTo(bmp, 10);
+
+        // DIB header (BITMAPINFOHEADER)
+        BitConverter.GetBytes(40).CopyTo(bmp, 14);
+        BitConverter.GetBytes(width).CopyTo(bmp, 18);
+        BitConverter.GetBytes(height).CopyTo(bmp, 22);
+        BitConverter.GetBytes((short)1).CopyTo(bmp, 26);
+        BitConverter.GetBytes((short)24).CopyTo(bmp, 28);
+        BitConverter.GetBytes(dataSize).CopyTo(bmp, 34);
+
+        for (var y = 0; y < height; y++)
+        {
+            var src = y * width * 4;
+            var dst = 54 + (height - 1 - y) * rowSize;   // BMP menyimpan baris dari bawah ke atas
+
+            for (var x = 0; x < width; x++)
+            {
+                int b = bgra[src + x * 4];
+                int g = bgra[src + x * 4 + 1];
+                int r = bgra[src + x * 4 + 2];
+                int a = bgra[src + x * 4 + 3];
+                int inv = 255 - a;
+
+                bmp[dst + x * 3]     = (byte)((b * a + 255 * inv) / 255);
+                bmp[dst + x * 3 + 1] = (byte)((g * a + 255 * inv) / 255);
+                bmp[dst + x * 3 + 2] = (byte)((r * a + 255 * inv) / 255);
+            }
+        }
+
+        return bmp;
+    }
+
+    private string? ResolveTessDataPath()
+    {
+        var candidates = new[]
+        {
+            _config["Ocr:TessdataPath"],
+            Path.Combine(AppContext.BaseDirectory, "tessdata"),
+            Path.Combine(Directory.GetCurrentDirectory(), "tessdata")
+        };
+
+        foreach (var path in candidates)
+        {
+            if (!string.IsNullOrWhiteSpace(path) &&
+                Directory.Exists(path) &&
+                File.Exists(Path.Combine(path, "eng.traineddata")))
+            {
+                return path;
+            }
+        }
+
+        _logger.LogWarning(
+            "Folder tessdata (berisi eng.traineddata) tidak ditemukan. Dicari di: {Paths}",
+            string.Join(" | ", candidates.Where(c => !string.IsNullOrWhiteSpace(c))));
+
+        return null;
+    }
+
+    private string? RunTesseract(IEnumerable<byte[]> images)
     {
         try
         {
-            var tessDataPath =
-                Path.Combine(
-                    Directory.GetCurrentDirectory(),
-                    "tessdata");
-
-            if (!Directory.Exists(tessDataPath))
-            {
-                _logger.LogWarning(
-                    "Direktori tessdata tidak ditemukan: {Path}",
-                    tessDataPath);
-
+            var tessDataPath = ResolveTessDataPath();
+            if (tessDataPath == null)
                 return null;
+
+            // Bahasa Indonesia dipakai jika datanya tersedia, jika tidak cukup bahasa Inggris
+            var language = File.Exists(Path.Combine(tessDataPath, "ind.traineddata"))
+                ? "ind+eng"
+                : "eng";
+
+            using var engine = new TesseractEngine(tessDataPath, language, EngineMode.Default);
+
+            var all = new System.Text.StringBuilder();
+            foreach (var imageBytes in images)
+            {
+                using var img = Pix.LoadFromMemory(imageBytes);
+                using var page = engine.Process(img);
+                all.AppendLine(page.GetText());
             }
 
-            _logger.LogInformation(
-                "Tessdata path = {Path}",
-                tessDataPath);
-
-            using var engine =
-                new TesseractEngine(
-                    tessDataPath,
-                    "ind+eng",
-                    EngineMode.Default);
-
-            _logger.LogInformation(
-                "Tesseract engine berhasil dibuat");
-
-            using var img =
-                Pix.LoadFromMemory(imageBytes);
-
-            _logger.LogInformation(
-                "Image berhasil diload");
-
-            using var page =
-                engine.Process(img);
-
-            _logger.LogInformation(
-                "OCR process selesai");
-
-            var text = page.GetText();
-
-            _logger.LogInformation(
-                "Jumlah karakter OCR = {Count}",
-                text?.Length ?? 0);
-
-            _logger.LogInformation(
-                "HASIL OCR:\n{Text}",
-                text);
-
+            var text = all.ToString();
+            _logger.LogInformation("OCR selesai. Bahasa={Lang}, karakter={Count}", language, text.Length);
             return text;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(
-                ex,
-                "Tesseract gagal memproses gambar.");
-
+            _logger.LogWarning(ex, "Tesseract gagal memproses gambar.");
             return null;
         }
-    }
-
-    private async Task<byte[]?> ConvertToPngBytesAsync(byte[] fileBytes, string fileName)
-    {
-        var ext = Path.GetExtension(fileName).ToLowerInvariant();
-
-        if (ext is ".jpg" or ".jpeg" or ".png")
-            return fileBytes;
-
-        if (ext == ".pdf")
-        {
-            try
-            {
-                var tempPdf = Path.Combine(
-                    Path.GetTempPath(),
-                    $"{Guid.NewGuid()}.pdf");
-
-                await File.WriteAllBytesAsync(
-                    tempPdf,
-                    fileBytes);
-
-                _logger.LogInformation(
-                    "PDF berhasil dibuka");
-
-                using var docReader =
-                    DocLib.Instance.GetDocReader(
-                        tempPdf,
-                        new PageDimensions(2000, 2000));
-
-                using var pageReader =
-                    docReader.GetPageReader(0);
-
-                var rawBytes =
-                    pageReader.GetImage();
-
-                var width =
-                    pageReader.GetPageWidth();
-
-                var height =
-                    pageReader.GetPageHeight();
-
-                _logger.LogInformation(
-                    "PDF berhasil dibaca. Width={Width}, Height={Height}, Bytes={Bytes}",
-                     width,
-                    height,
-                    rawBytes.Length);
-
-                using var bitmap =
-                    new System.Drawing.Bitmap(
-                        width,
-                        height,
-                        System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-
-                var bitmapData =
-                    bitmap.LockBits(
-                        new Rectangle(0, 0, width, height),
-                        System.Drawing.Imaging.ImageLockMode.WriteOnly,
-                        bitmap.PixelFormat);
-
-                System.Runtime.InteropServices.Marshal.Copy(
-                    rawBytes,
-                    0,
-                    bitmapData.Scan0,
-                    rawBytes.Length);
-
-                bitmap.UnlockBits(bitmapData);
-
-                using var ms =
-                    new MemoryStream();
-
-                bitmap.Save(
-                    ms,
-                    System.Drawing.Imaging.ImageFormat.Png);
-
-                _logger.LogInformation(
-                    "PDF berhasil dikonversi ke PNG. Size={Size}",
-                    ms.Length);
-
-                return ms.ToArray();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Gagal convert PDF");
-
-                Console.WriteLine(ex.ToString());
-
-                return null;
-            }
-        }
-
-        _logger.LogWarning("Format file {Ext} tidak didukung untuk OCR.", ext);
-        return fileBytes;
     }
 
     private static OcrExtractionResult ParseStructuredFields(string text)

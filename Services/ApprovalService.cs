@@ -277,7 +277,7 @@ Sistem ASTRA");
             var path = reservation.NodinPath;
             string? physicalPath = path;
             if (!string.IsNullOrWhiteSpace(path) && !Path.IsPathRooted(path))
-                physicalPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", path.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
+                physicalPath = _pdfService.ToPhysicalPath(path);
             _ = Task.Run(async () =>
             {
                 try

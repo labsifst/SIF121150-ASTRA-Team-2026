@@ -575,7 +575,7 @@ public class MahasiswaController : BaseDashboardController
             return Json(new
             {
                 success = false,
-                message = ex.InnerException?.Message ?? ex.Message
+                message = UserFacingErrors.From(ex)
             });
         }
     }
@@ -609,7 +609,7 @@ public class MahasiswaController : BaseDashboardController
         }
         catch (Exception ex)
         {
-            return Json(new { success = false, message = ex.InnerException?.Message ?? ex.Message });
+            return Json(new { success = false, message = UserFacingErrors.From(ex) });
         }
     }
 
@@ -761,15 +761,41 @@ public class MahasiswaController : BaseDashboardController
             .ToList();
     }
 
+    private static readonly string[] AllowedUploadExtensions = { ".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png" };
+    private const long MaxUploadBytes = 10 * 1024 * 1024; // 10 MB
+
     private async Task<string?> SaveReservationFileAsync(IFormFile? file, string prefix)
     {
         if (file is null || file.Length == 0)
             return null;
 
-        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "reservations");
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+        if (!AllowedUploadExtensions.Contains(extension))
+            throw new UserFacingException("Format file tidak didukung. Gunakan PDF, DOC/DOCX, JPG, atau PNG.");
+
+        if (file.Length > MaxUploadBytes)
+            throw new UserFacingException("Ukuran file maksimal 10 MB.");
+
+        // File berekstensi .pdf harus benar-benar PDF (diawali "%PDF"), supaya tidak tersimpan file rusak
+        if (extension == ".pdf")
+        {
+            var header = new byte[4];
+            await using (var check = file.OpenReadStream())
+            {
+                var read = await check.ReadAsync(header, 0, header.Length);
+                if (read < 4 || header[0] != 0x25 || header[1] != 0x50 || header[2] != 0x44 || header[3] != 0x46)
+                    throw new UserFacingException("File PDF rusak atau bukan PDF yang valid. Silakan unggah ulang.");
+            }
+        }
+
+        // Pakai WebRootPath (sama seperti PdfService), bukan Directory.GetCurrentDirectory(),
+        // supaya file selalu tersimpan di folder yang benar-benar dilayani web server.
+        var env = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        var uploadsFolder = Path.Combine(webRoot, "uploads", "reservations");
         Directory.CreateDirectory(uploadsFolder);
 
-        var extension = Path.GetExtension(file.FileName);
         var safeFileName = $"{prefix}_{Guid.NewGuid():N}{extension}";
         var fullPath = Path.Combine(uploadsFolder, safeFileName);
 
